@@ -23,6 +23,7 @@ import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
 import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
+import org.xbery.artbeams.payments.service.CheckoutService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.simpleshop.config.SimpleShopConfig
@@ -50,16 +51,26 @@ class PaidProductController(
     private val simpleShopApiClient: SimpleShopApiClient,
     private val simpleShopConfig: SimpleShopConfig,
     private val callbackVerifier: SimpleShopCallbackVerifier,
-    private val bankTransferInstructionsService: BankTransferInstructionsService
+    private val bankTransferInstructionsService: BankTransferInstructionsService,
+    private val checkoutService: CheckoutService
 ) : BaseController(controllerComponents) {
 
     /**
      * Shows order page for given product (with possible details of order/integration of invoicing system).
+     * When a payment gateway is enabled, the page also offers the choice of the payment method
+     * (see docs/payments/payment-gateway-spec.md, section 6.1).
      */
     @GetMapping("/produkt/{slug}$ORDER_SUB_PATH")
     fun showProductOrder(request: HttpServletRequest, @PathVariable slug: String): Any {
         val product = productService.requireBySlug(slug)
-        return renderProductArticle(request, "productArticle", product, product.slug + "-objednavka")
+        return renderProductArticle(
+            request,
+            "productArticle",
+            product,
+            product.slug + "-objednavka",
+            null,
+            "checkoutOptions" to checkoutService.checkoutOptions(product)
+        )
     }
 
     /**

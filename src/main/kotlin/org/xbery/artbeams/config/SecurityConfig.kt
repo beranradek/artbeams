@@ -107,7 +107,9 @@ class SecurityConfig(
                                     "'strict-dynamic' https: 'unsafe-inline'; " +
                                     "font-src 'self' fonts.gstatic.com cdnjs.cloudflare.com cdn.jsdelivr.net data:; " +
                                     "object-src 'none'; " +
-                                    "form-action 'self'; " +
+                                    // Comgate: a form posted to our checkout is redirected to the hosted payment page,
+                                    // browsers apply form-action also to that redirect.
+                                    "form-action 'self' https://*.comgate.cz; " +
                                     "base-uri 'self'; " +
                                     "frame-src www.facebook.com web.facebook.com www.google.com www.recaptcha.net"
                             response.setHeader(CSP_HEADER_NAME, cspValue)

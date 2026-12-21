@@ -15,4 +15,6 @@ interface ProductService {
     fun findBySlug(slug: String): Product?
 
     fun requireBySlug(slug: String): Product
+
+    fun findById(id: String): Product?
 }

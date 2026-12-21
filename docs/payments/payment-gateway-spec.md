@@ -169,7 +169,7 @@ interface PaymentGateway {
 ### 6.1 Order page with payment method selection
 
 `GET /produkt/{slug}/objednavka` renders the order article as today. When at least one gateway is enabled, the page also shows
-a checkout form (template `products/productCheckout.ftl`):
+a checkout form (macro `payments/checkoutForm.ftl` in `productArticle.ftl`):
 
 - e-mail (prefilled for a logged-in user), full name (required by Comgate `fullName`), consent with terms (required),
   reCAPTCHA (existing `RecaptchaService`), CSRF token (existing Spring Security),
@@ -193,7 +193,11 @@ When no gateway is enabled the page is unchanged (current behavior).
    methods. No order e-mails are sent. The order stays `CREATED`.
 
 Retry: `POST /platba/{orderNumber}/znovu` creates a new attempt for an unpaid order of the logged-in owner, or of the
-browser that created it (order id kept in the HTTP session).
+browser that created it (order number kept in the HTTP session). Other requests get 404.
+
+Return URLs are built from config `web.baseUrl` (never from the request `Host` header, which a client can forge).
+The order page has no CSP header (SimpleShop embed); other pages allow `form-action https://*.comgate.cz`, because browsers
+apply `form-action` also to the redirect after the retry form.
 
 ### 6.3 Return from the gateway (never trusted)
 

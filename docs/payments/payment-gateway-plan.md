@@ -95,12 +95,14 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 8 - Checkout form and return page
 
-- [ ] `payments/service/CheckoutService.kt` (validation, user + order creation, payment start).
-- [ ] `payments/controller/PaymentCheckoutController.kt`: `POST /produkt/{slug}/objednavka/platba`,
+- [x] `payments/service/CheckoutService.kt` (validation, user + order creation, payment start).
+- [x] `payments/controller/PaymentCheckoutController.kt`: `POST /produkt/{slug}/objednavka/platba`,
       `POST /platba/{orderNumber}/znovu`, `GET /platba/vysledek`.
-- [ ] `PaidProductController.showProductOrder`: add checkout options to the model (no change when no gateway is enabled).
-- [ ] Templates: `products/productCheckout.ftl` (form, radio list, SimpleShop section), `products/paymentResult.ftl`;
-      styles in existing CSS; Czech texts in `insert_localisation.sql` / messages where the project keeps them.
+- [x] `PaidProductController.showProductOrder`: add checkout options to the model (no change when no gateway is enabled).
+- [x] Templates: `payments/checkoutForm.ftl` (macro used by `productArticle.ftl`: form, radio list, SimpleShop section),
+      `payments/paymentResult.ftl`; styles in `sales-styles.css`; Czech texts directly in templates (project convention).
+- [x] CSP `form-action` allows `https://*.comgate.cz` (retry form on the result page redirects to the gateway).
+- [x] Return URLs from config `web.baseUrl`, never from the request Host header.
 - Tests: `CheckoutServiceTest` (validation errors, server price used, disabled method rejected),
   `PaymentCheckoutControllerTest` (redirect to `redirect_url`; return page calls verification and ignores query status).
 
