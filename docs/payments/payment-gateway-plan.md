@@ -69,6 +69,7 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
       `handleNotification(provider, notification)`, `verifyAndApply(payment)`, `refund(paymentId, adminCtx)`,
       `cancelPendingPayments(orderId)`. Cross-checks of section 6.4/5; system events; activity log `PAYMENT_REFUNDED`.
 - [ ] New `SystemEventType` values and `ActionType.PAYMENT_REFUNDED`.
+- [ ] `GatewayPaymentConfirmedEvent` published after `CONFIRMED` (extension point for invoicing, spec 6.7).
 - Tests: `PaymentServiceTest` (MockK): create success / gateway error -> FAILED; verified PAID -> `confirmPayment` called;
   repeated PAID -> payment CAS false, `confirmPayment` returns ALREADY_PAID, no e-mail; CANCELLED; amount / refId / test
   mismatch -> no change + event; unknown transaction; ALREADY_PAID by another method -> `PAYMENT_DUPLICATE`; refund success
@@ -81,6 +82,15 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 - Tests: `ComgateNotificationIntegrationTest`: MockMvc standalone controller + real `PaymentService` with mocked repos +
   real `ComgateGateway`/`ComgateApiClient` against `MockWebServer`: valid push -> PAID once; repeated push -> e-mail once;
   invalid secret -> 403 and no status call; unknown transaction -> 200; status API timeout -> 503.
+
+## Step 7b - Notification source IP allow-list (spec 8.1)
+
+- [ ] `payments/comgate/ComgateIpAllowList.kt`: load `https://payments.comgate.cz/ips-v4` (24 h cache, keep last list,
+      retry at most once per minute when empty), parse IPv4 / CIDR, extra ranges from config.
+- [ ] `payments/common/ClientIpResolver.kt`: `payments.trustedProxyHops` + right-most `X-Forwarded-For` entries.
+- [ ] Notification controller: 403 for other IPs, 503 when the list is not available.
+- Tests: `ComgateIpAllowListTest` (MockWebServer list; CIDR match; invalid lines; refresh failure keeps the old list; never
+  loaded -> not available), `ClientIpResolverTest` (hops 0 ignores header; hops 1 takes right-most; forged left entries).
 
 ## Step 8 - Checkout form and return page
 
@@ -130,7 +140,9 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Risks
 
-- Heroku dynamic outbound IP vs Comgate IP whitelist (spec Q1) - can block production launch.
+- Comgate API whitelist `0.0.0.0/0` (decided, spec Q1): stolen credentials work from any IP; compensating controls in spec 8.
+- Notification IP check misconfigured (`payments.trustedProxyHops`) rejects all pushes; mitigated by the return page
+  verification and Comgate retries / error e-mails.
 - Merge conflicts with the "payment gaps" PR in `OrderRepository`, `Order`, mappers - mitigated by rebasing on it.
 - Accounting: Comgate payments have no SimpleShop invoice (spec Q4).
 - Apple Pay / Google Pay availability depends on Comgate production activation and the payer device.

@@ -32,7 +32,8 @@ Out of scope (possible later work):
   Apple Pay / Google Pay buttons (we use the documented `APPLEPAY_REDIRECT` / `GOOGLEPAY_REDIRECT` redirect methods).
 - Stripe implementation (only the extension path is described, section 12).
 - Shopping cart with more products. One order = one product (as today).
-- Invoices. SimpleShop stays the invoicing system for its own flow.
+- Invoices. SimpleShop stays the invoicing system for its own flow. Extension point for invoicing of gateway payments:
+  section 6.7.
 
 ## 3. Dependency on the "payment gaps" PR
 
@@ -137,8 +138,8 @@ interface PaymentGateway {
     fun getPaymentStatus(providerReference: String): ProviderPaymentState
     /** Parses and authenticates a notification. Returns the reference to verify; never the final status. */
     fun parseNotification(notification: IncomingNotification): NotificationReference
-    fun refund(request: RefundPaymentRequest): RefundResult
-    fun cancelPayment(providerReference: String): CancelResult
+    fun refund(request: RefundPaymentRequest)
+    fun cancelPayment(providerReference: String)
 }
 ```
 
@@ -150,7 +151,8 @@ interface PaymentGateway {
   `orderNumber` (provider `refId`), `test`, `usedMethod: PaymentMethod?`, `errorReason: String?`.
 - `IncomingNotification`: `contentType`, `body` (raw bytes), `remoteAddress`.
 - `NotificationReference`: `providerReference`.
-- `RefundPaymentRequest`: `providerReference`, `amount`, `orderNumber`. `RefundResult`/`CancelResult`: success flag + reason.
+- `RefundPaymentRequest`: `providerReference`, `amount`, `orderNumber`, `test` (test payments need a test refund).
+- `refund` / `cancelPayment` return normally when the provider accepted the operation, otherwise they throw.
 - Errors: `PaymentGatewayException(provider, code: String?, message, retryable: Boolean)`. Subtypes
   `PaymentGatewayAuthenticationException` (bad notification credentials) and `PaymentGatewayTimeoutException`.
   Messages never contain credentials.
@@ -210,22 +212,23 @@ The page shows no product access and no personal data except the order number.
 `POST /api/payments/comgate/notification` (`/api/**` is already excluded from CSRF; no login).
 
 1. Read the body (JSON for REST v2; `application/x-www-form-urlencoded` is also accepted, Comgate sends it for v1.0 payments).
-2. Authenticate: `merchant` equals the configured merchant id and `secret` equals the configured secret. Compare with
+2. Check the source IP: only Comgate IP ranges are accepted (8.1). Other source -> HTTP 403, warning log.
+3. Authenticate: `merchant` equals the configured merchant id and `secret` equals the configured secret. Compare with
    `MessageDigest.isEqual` on UTF-8 bytes (constant time). Failure -> HTTP 403, warning log without the values.
-3. Find the local payment by `transId`. Unknown -> HTTP 200 (stop Comgate retries) and an error system event
+4. Find the local payment by `transId`. Unknown -> HTTP 200 (stop Comgate retries) and an error system event
    `PAYMENT_NOTIFICATION_UNKNOWN_TRANSACTION`. Reason: we store `transId` before the payer is redirected, so a race is
    not possible; an unknown id means a foreign or forged transaction.
-4. Ignore the `status` in the notification. Call the status API (`GET /v2.0/payment/transId/{transId}.json`) as the docs
+5. Ignore the `status` in the notification. Call the status API (`GET /v2.0/payment/transId/{transId}.json`) as the docs
    require (https://apidoc.comgate.cz/en/push-notifikace, "Secure Verification of Payment Status").
-5. Cross-check the verified status against the local record: `transId`, `refId` = order number, `price` = `amount_minor`,
+6. Cross-check the verified status against the local record: `transId`, `refId` = order number, `price` = `amount_minor`,
    `curr` = `currency`, `test` = configured test mode. A mismatch -> no state change, error system event, HTTP 200.
-6. Apply the transition (`PaymentService.applyVerifiedState`):
+7. Apply the transition (`PaymentService.applyVerifiedState`):
    - payment row: compare-and-set `UPDATE payments SET status = :new WHERE id = :id AND status IN (:allowedPredecessors)`;
    - when the verified status is `PAID`: call `orderService.confirmPayment(orderId, method)` every time. It is idempotent
      (order compare-and-set), so a repeated push or a parallel return page do not resend e-mails. Reason: if an earlier
      run updated the payment but failed before the order update, the next push repairs the order.
    - `CANCELLED`: the order stays `CREATED` (the customer can retry or pay otherwise). No e-mail.
-7. Respond HTTP 200 with an empty body after successful processing. A technical error (status API timeout, DB error)
+8. Respond HTTP 200 with an empty body after successful processing. A technical error (status API timeout, DB error)
    -> HTTP 503, so Comgate repeats the notification (docs: up to 1,000 attempts).
 
 ### 6.5 Order state machine (summary)
@@ -254,6 +257,14 @@ The existing refund request workflow (`refunds` package) is not changed. The adm
 
 When the admin sets an order to `CANCELLED`, `PENDING` attempts are cancelled best-effort through `gateway.cancelPayment`
 (Comgate allows cancel only in PENDING; code 1400 is logged, not shown as an error).
+
+### 6.7 Extension point for invoicing
+
+After a verified gateway payment confirms an order (`confirmPayment` returns `CONFIRMED`), `PaymentService` publishes the
+Spring application event `GatewayPaymentConfirmedEvent(orderId, orderNumber, paymentId, provider, providerReference,
+method, amount, test)`. No listener exists in this PR. A future invoicing module (SimpleShop API or another system)
+adds an `@EventListener` (preferably `@TransactionalEventListener` / async with its own retry) without changes in the
+payment code. The event is published only once per order (not for `ALREADY_PAID`).
 
 ## 7. Comgate mapping
 
@@ -369,11 +380,33 @@ cancel: 0, 1400). `ComgateResultCode` enum holds all of them with the doc text. 
   logs only `transId`, `refId`, `code`, `status`.
 - The secret is also in the notification body: the raw body is never logged.
 - Checkout form: CSRF token, reCAPTCHA, server-side price, input length limits. The return page is read-only.
-- Comgate IP whitelist (portal): our outbound server IPs must be allowed for API calls. On Heroku outbound IPs are not
-  static: see open question Q1.
-- Optional defense in depth for notifications: allow-list of Comgate source ranges from
-  `http://payments.comgate.cz/ips-v4` (docs, "Comgate IP ranges"). Not enabled by default (status verification is the
-  primary control; Heroku router `X-Forwarded-For` handling must be confirmed first).
+- Comgate API IP whitelist (portal, "Allowed IP addresses"): Heroku outbound IPs are dynamic and Radek decided not to buy a
+  static IP add-on. The whitelist is set to `0.0.0.0/0`; the docs call this risky
+  (https://apidoc.comgate.cz/en/zabezpeceni, "Whitelist"). Accepted risk: anybody who steals the merchant id and secret can
+  call the API (create payments, refunds) from any IP. Compensating controls:
+  - the secret is only in env config (Heroku config vars), never in the repo, DB, logs or error messages;
+  - constant-time comparison of merchant and secret in notifications;
+  - an order is never paid from a notification or return URL alone - always verified by the status API + cross-checks;
+  - refunds are only possible from the admin UI (ADMIN role, CSRF) and are logged in the activity log;
+  - Comgate e-mails about connection errors go to Radek; Radek rotates the secret in the portal after any suspicion
+    (procedure in COMGATE.md);
+  - when the hosting gets static outbound IPs, the whitelist is narrowed (COMGATE.md).
+
+### 8.1 Notification source IP allow-list
+
+Push notifications are accepted only from Comgate IP ranges (https://apidoc.comgate.cz/en/zabezpeceni, "Comgate IP
+ranges": the list at `payments.comgate.cz/ips-v4` is only used for push notifications; loading it once a day is enough).
+
+- `ComgateIpAllowList` loads `https://payments.comgate.cz/ips-v4` (HTTPS; the plain HTTP URL returns 403) at first use and
+  then once per 24 hours. Format: one IPv4 address or CIDR range per line. Invalid lines are ignored and logged.
+- If a refresh fails, the last loaded list stays. If no list was ever loaded, notifications are rejected with HTTP 503
+  (fail closed; Comgate repeats the notification) and the load is tried again at most once per minute.
+- Optional config `payments.comgate.notificationIpRanges` (comma-separated) adds static ranges (e.g. for a local mock).
+  `payments.comgate.notificationIpCheck=false` turns the check off (only for local development).
+- Client IP behind a proxy: config `payments.trustedProxyHops` (default `0` = use the TCP remote address).
+  On Heroku set `1`: the client IP is the right-most `X-Forwarded-For` entry (the one appended by the Heroku router),
+  so a forged header from the client cannot pass. With `0` on Heroku all notifications fail closed (403), which is visible
+  in Comgate error e-mails; the return page verification still completes payments.
 
 ## 9. Configuration
 
@@ -388,6 +421,10 @@ Non-secret settings in the existing DB `config` table (`AppConfig`, editable in 
 | `payments.comgate.expirationTime`    | (empty = portal setting)       | Payment expiration, e.g. `2d`                          |
 | `payments.simpleshop.enabled`        | `true`                         | Offer SimpleShop (bank transfer with invoice) option   |
 | `payments.methodProviders`           | `COMGATE`                      | Provider priority when more gateways offer one method  |
+| `payments.comgate.notificationIpCheck` | `true`                       | Accept push notifications only from Comgate IPs        |
+| `payments.comgate.notificationIpRanges` | (empty)                     | Extra allowed notification source ranges              |
+| `payments.comgate.ipListUrl`         | `https://payments.comgate.cz/ips-v4` | Source of Comgate notification IP ranges       |
+| `payments.trustedProxyHops`          | `0`                            | Proxies in front of the app (Heroku: `1`)              |
 
 Secrets from Spring properties bound to environment variables:
 
@@ -434,12 +471,13 @@ No change in checkout, return page, order logic or tables.
 
 ## 13. Open questions
 
-- Q1: Heroku outbound IPs are dynamic. Comgate API requires an IP whitelist. Options: (a) a static outbound IP add-on
-  (e.g. QuotaGuard / Fixie), (b) `0.0.0.0/0` (docs say risky), (c) other hosting. Needs Radek's decision before production.
-- Q2: Credentials in env vars (this spec) vs the DB `config` table (current convention for other integrations). Env vars
-  chosen for secrets.
-- Q3: Which methods to offer at launch? Default card + bank buttons; Apple Pay / Google Pay after the shop is in production
-  in Comgate (docs: they activate only after production launch).
-- Q4: Should Comgate become the default and SimpleShop stay only for invoices? Invoice for Comgate payments is not
-  generated by this feature (accounting impact).
-- Q5: Notification source IP allow-list - enable after confirming client IP handling behind the Heroku router?
+Decided by Radek (2026-12-21):
+
+- Q1: No static IP add-on. Comgate API whitelist `0.0.0.0/0` with the compensating controls of section 8.
+- Q2: Credentials in env vars (`COMGATE_MERCHANT_ID`, `COMGATE_SECRET`).
+- Q3: Launch with card + bank buttons; Apple Pay / Google Pay after Comgate production activation.
+- Q5: Notifications only from Comgate IPs (section 8.1).
+
+Open:
+
+- Q4: Invoices for gateway payments (SimpleShop or another system). Out of this PR; extension point in section 6.7.
