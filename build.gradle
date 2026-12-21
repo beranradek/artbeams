@@ -164,6 +164,8 @@ dependencies {
     testImplementation("io.kotest:kotest-extensions-spring")
     // Mocking library for Kotlin. MockK builds proxies for mocked (typically final) classes.
     testImplementation("io.mockk:mockk:$mockkVersion")
+    // Mock HTTP server for integration tests of payment gateway clients (no real payments)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
 
 jooq {
