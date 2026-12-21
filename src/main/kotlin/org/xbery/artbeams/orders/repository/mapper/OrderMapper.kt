@@ -6,6 +6,7 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.jooq.schema.tables.records.OrdersRecord
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 
 /**
  * @author Radek Beran
@@ -25,7 +26,7 @@ class OrderMapper : RecordMapper<OrdersRecord, Order> {
         state = OrderState.valueOf(requireNotNull(record.state)),
         items = emptyList(),
         paidTime = record.paidTime,
-        paymentMethod = record.paymentMethod,
+        paymentMethod = PaymentMethod.fromStoredValue(record.paymentMethod),
         notes = record.notes
     )
 }

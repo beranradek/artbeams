@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.orders.admin.CreateOrderData
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.repository.ProductRepository
@@ -41,7 +42,7 @@ class OrderCreatingAdminServiceImpl(
                 "Product with id '${createData.productId}' not found"
             }
 
-            // Generate order number and use CREATED state
+            // Generate order number and use CONFIRMED state, payment is handled manually by administrator
             val orderNumber = orderService.generateOrderNumber()
             val orderState = OrderState.CONFIRMED
 
@@ -49,7 +50,8 @@ class OrderCreatingAdminServiceImpl(
                 user.id,
                 product,
                 orderNumber,
-                orderState
+                orderState,
+                PaymentMethod.ADMIN_MANUAL
             )
             userService.confirmConsent(user.id)
 

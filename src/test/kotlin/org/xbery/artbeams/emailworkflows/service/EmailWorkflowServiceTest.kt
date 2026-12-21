@@ -12,26 +12,31 @@ import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRepository
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 
-class EmailWorkflowServiceTest : StringSpec({
-    "rejects a system template in a product workflow" {
-        val workflows = mockk<EmailWorkflowRepository>(relaxed = true)
-        val templates = mockk<EmailTemplateRepository>()
-        val products = mockk<ProductService>()
-        every { products.findProducts() } returns listOf(mockk<Product> { every { id } returns "product-1" })
-        every { templates.findById("system-template") } returns EmailTemplate(AssetAttributes.EMPTY, "receipt", "Receipt", "<p>ok</p>", true)
+class EmailWorkflowServiceTest :
+    StringSpec({
+        "rejects a system template in a product workflow" {
+            val workflows = mockk<EmailWorkflowRepository>(relaxed = true)
+            val templates = mockk<EmailTemplateRepository>()
+            val products = mockk<ProductService>()
+            every { products.findProducts() } returns listOf(mockk<Product> { every { id } returns "product-1" })
+            every { templates.findById("system-template") } returns EmailTemplate(AssetAttributes.EMPTY, "receipt", "Receipt", "<p>ok</p>", true)
 
-        shouldThrow<IllegalArgumentException> {
-            EmailWorkflowService(workflows, templates, products).create("product-1", "Follow-up", true, listOf("system-template"), listOf(0), "admin")
+            shouldThrow<IllegalArgumentException> {
+                EmailWorkflowService(
+                    workflows,
+                    templates,
+                    products
+                ).create("product-1", "Follow-up", true, listOf("system-template"), listOf(0), "admin")
+            }
+
+            verify(exactly = 0) { workflows.save(any()) }
         }
 
-        verify(exactly = 0) { workflows.save(any()) }
-    }
+        "rejects a delay longer than one year" {
+            val service = EmailWorkflowService(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
 
-    "rejects a delay longer than one year" {
-        val service = EmailWorkflowService(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
-
-        shouldThrow<IllegalArgumentException> {
-            service.create("product-1", "Follow-up", true, listOf("template-1"), listOf(525_601), "admin")
+            shouldThrow<IllegalArgumentException> {
+                service.create("product-1", "Follow-up", true, listOf("template-1"), listOf(525_601), "admin")
+            }
         }
-    }
-})
+    })

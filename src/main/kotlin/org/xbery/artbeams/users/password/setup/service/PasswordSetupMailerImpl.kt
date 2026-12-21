@@ -3,9 +3,9 @@ package org.xbery.artbeams.users.password.setup.service
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.authcode.service.AuthorizationCodeGenerator
 import org.xbery.artbeams.common.mailer.service.TemplateMailer
-import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.common.security.SecureTokens
 import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.users.password.controller.PasswordSetupController
 import org.xbery.artbeams.users.password.domain.PasswordSetupData
 

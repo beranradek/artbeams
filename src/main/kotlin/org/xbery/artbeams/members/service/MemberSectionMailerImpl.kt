@@ -2,8 +2,8 @@ package org.xbery.artbeams.members.service
 
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.mailer.service.TemplateMailer
-import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.users.password.controller.PasswordRecoveryController
 
 /**

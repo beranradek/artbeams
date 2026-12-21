@@ -6,31 +6,38 @@
 <div>${article.body!}</div>
 
 <div class="container mt-5 text-center">
+  <#if bankTransfer??>
     <h1>QR kód pro provedení platby</h1>
     <div>
-        <canvas id="qr-code"></canvas>
+        <canvas id="qr-code" aria-label="QR kód pro platbu převodem"></canvas>
     </div>
+    <table class="table table-sm w-auto mx-auto mt-3 text-start">
+        <tbody>
+        <tr><th scope="row" class="pe-2 text-nowrap">Číslo účtu</th><td>${bankTransfer.accountNumber?html}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">IBAN</th><td class="text-break">${bankTransfer.iban?html}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">Částka</th><td>${bankTransfer.amount.toString()?html}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">Variabilní symbol</th><td>${bankTransfer.variableSymbol?html}</td></tr>
+        </tbody>
+    </table>
+  <#elseif paymentInfoMessage??>
+    <div class="alert alert-info" role="status">${paymentInfoMessage?html}</div>
+  </#if>
 </div>
 
-<script nonce="${_cspNonce}" src="https://cdn.jsdelivr.net/npm/qrious/dist/qrious.min.js"></script>
+<#if bankTransfer??>
+<script nonce="${_cspNonce}" src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"
+        integrity="sha384-Dr98ddmUw2QkdCarNQ+OL7xLty7cSxgR0T7v1tq4UErS/qLV0132sBYTolRAFuOV" crossorigin="anonymous"></script>
 
 <script nonce="${_cspNonce}">
-    const accountNumber = "${accountNumber}";
-    const bankCode = "${bankCode}";
-    const amount = "${amount}";
-    const currency = "${currency}";
-    const variableSymbol = "${variableSymbol}";
-    const message = "${message}";
-
-    // Generate QR Platba formatted data
+    // QR Platba payload is built on the server from real order data
     ready(function() {
-        const qrData = `SPD*1.0*ACC:${accountNumber}/${bankCode}*AM:${amount}*CC:${currency}*VS:${variableSymbol}*MSG:${message}`;
-        const qr = new QRious({
+        new QRious({
             element: document.getElementById('qr-code'),
-            value: qrData,
+            value: "${bankTransfer.spdPayload?js_string}",
             size: 250
         });
     });
 </script>
+</#if>
 
 </@layout.page>

@@ -6,23 +6,29 @@ import org.jooq.impl.DSL.name
 import org.jooq.impl.DSL.table
 import org.springframework.stereotype.Repository
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.persistence.jooq.instantField
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflow
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowStep
 import java.time.Instant
 import java.util.UUID
 
 @Repository
-class EmailWorkflowRepository(private val dsl: DSLContext) {
+class EmailWorkflowRepository(
+    private val dsl: DSLContext
+) {
     private val workflows = table(name("email_workflows"))
     private val steps = table(name("email_workflow_steps"))
     private val workflowId = field(name("id"), String::class.java)
-    private val created = field(name("created"), Instant::class.java)
+    private val created = instantField(name("created"))
     private val createdBy = field(name("created_by"), String::class.java)
-    private val modified = field(name("modified"), Instant::class.java)
+    private val modified = instantField(name("modified"))
     private val modifiedBy = field(name("modified_by"), String::class.java)
     private val productId = field(name("product_id"), String::class.java)
     private val workflowName = field(name("name"), String::class.java)
     private val active = field(name("active"), Boolean::class.java)
+
+    // Reason: Explicit typed fields (not selectFrom) so that timestamp columns are converted to Instant.
+    private val workflowFields = listOf(workflowId, created, createdBy, modified, modifiedBy, productId, workflowName, active)
     private val stepId = field(name("email_workflow_steps", "id"), String::class.java)
     private val stepWorkflowId = field(name("email_workflow_steps", "workflow_id"), String::class.java)
     private val templateId = field(name("email_template_id"), String::class.java)
@@ -33,20 +39,36 @@ class EmailWorkflowRepository(private val dsl: DSLContext) {
     private val deliveries = table(name("email_workflow_deliveries"))
     private val deliveryTemplateId = field(name("template_id"), String::class.java)
 
-    fun findActiveWorkflowIdsForProduct(id: String): List<String> = dsl.select(workflowId).from(workflows)
-        .where(productId.eq(id).and(active.isTrue)).fetch(workflowId).filterNotNull()
+    fun findActiveWorkflowIdsForProduct(id: String): List<String> = dsl
+        .select(workflowId)
+        .from(workflows)
+        .where(productId.eq(id).and(active.isTrue))
+        .fetch(workflowId)
+        .filterNotNull()
 
-    fun findSteps(workflow: String): List<EmailWorkflowStep> = dsl.selectFrom(steps)
-        .where(stepWorkflowId.eq(workflow)).orderBy(stepOrder.asc()).fetch {
+    fun findSteps(workflow: String): List<EmailWorkflowStep> = dsl
+        .selectFrom(steps)
+        .where(stepWorkflowId.eq(workflow))
+        .orderBy(stepOrder.asc())
+        .fetch {
             EmailWorkflowStep(it[stepId]!!, it[templateId]!!, it[stepOrder]!!, it[delayMinutes]!!)
         }
 
-    fun findAll(): List<EmailWorkflow> = dsl.selectFrom(workflows).orderBy(workflowName.asc()).fetch(::toEntity)
+    fun findAll(): List<EmailWorkflow> = dsl
+        .select(workflowFields)
+        .from(workflows)
+        .orderBy(workflowName.asc())
+        .fetch(::toEntity)
 
-    fun findById(idValue: String): EmailWorkflow? = dsl.selectFrom(workflows).where(workflowId.eq(idValue)).fetchOne(::toEntity)
+    fun findById(idValue: String): EmailWorkflow? = dsl
+        .select(workflowFields)
+        .from(workflows)
+        .where(workflowId.eq(idValue))
+        .fetchOne(::toEntity)
 
     fun save(workflow: EmailWorkflow): EmailWorkflow {
-        dsl.insertInto(workflows)
+        dsl
+            .insertInto(workflows)
             .set(workflowId, workflow.id)
             .set(created, workflow.common.created)
             .set(createdBy, workflow.common.createdBy)
@@ -61,7 +83,8 @@ class EmailWorkflowRepository(private val dsl: DSLContext) {
     }
 
     fun update(workflow: EmailWorkflow): EmailWorkflow {
-        dsl.update(workflows)
+        dsl
+            .update(workflows)
             .set(modified, workflow.common.modified)
             .set(modifiedBy, workflow.common.modifiedBy)
             .set(productId, workflow.productId)
@@ -85,7 +108,8 @@ class EmailWorkflowRepository(private val dsl: DSLContext) {
 
     private fun replaceSteps(idValue: String, workflowSteps: List<EmailWorkflowStep>) {
         workflowSteps.forEach { step ->
-            dsl.insertInto(steps)
+            dsl
+                .insertInto(steps)
                 .set(stepId, if (step.id.isBlank()) UUID.randomUUID().toString() else step.id)
                 .set(stepWorkflowId, idValue)
                 .set(templateId, step.emailTemplateId)

@@ -44,7 +44,7 @@ class ArticleServiceImpl(
         return articleRepository.findDraftArticles(pagination)
     }
 
-    @CacheEvict(value = [ Article.CACHE_NAME ], allEntries = true)
+    @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
     override fun saveArticle(
         edited: EditedArticle,
         ctx: OperationCtx
@@ -140,7 +140,7 @@ class ArticleServiceImpl(
         limit: Int
     ): List<Article> = articleRepository.findByQuery(query, limit)
 
-    @CacheEvict(value = [ Article.CACHE_NAME ], allEntries = true)
+    @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
     override fun deleteArticle(id: String, ctx: OperationCtx): Boolean {
         logger.info("Deleting article $id")
         // Remove category bindings first

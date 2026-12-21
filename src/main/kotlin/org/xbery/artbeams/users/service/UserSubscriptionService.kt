@@ -1,6 +1,7 @@
 package org.xbery.artbeams.users.service
 
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.users.domain.User
 
@@ -24,6 +25,7 @@ interface UserSubscriptionService {
         login: String,
         product: Product,
         orderNumber: String,
-        orderState: OrderState
+        orderState: OrderState,
+        paymentMethod: PaymentMethod
     ): User
 }

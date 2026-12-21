@@ -6,6 +6,8 @@ import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderInfo
 import org.xbery.artbeams.orders.domain.OrderItem
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.products.domain.Product
 import java.time.Instant
 
@@ -15,9 +17,17 @@ import java.time.Instant
 interface OrderService {
     fun generateOrderNumber(): String
 
-    fun createOrderOfProduct(userId: String, product: Product): Order
-
-    fun createOrderOfProduct(userId: String, product: Product, orderNumber: String, orderState: OrderState): Order
+    /**
+     * Creates order of one product.
+     * @param paymentMethod how the order is (or will be) paid
+     */
+    fun createOrderOfProduct(
+        userId: String,
+        product: Product,
+        orderNumber: String,
+        orderState: OrderState,
+        paymentMethod: PaymentMethod
+    ): Order
 
     fun createOrder(order: Order): Order
 
@@ -33,10 +43,21 @@ interface OrderService {
 
     fun requireByOrderNumber(orderNumber: String): Order
 
+    fun findByOrderNumber(orderNumber: String): Order?
+
     fun requireByOrderId(orderId: String): Order
 
-    fun updateOrderPaid(orderId: String): Boolean
+    /**
+     * Confirms payment of an order and records the payment method. Idempotent: only the first confirmation of a payable order
+     * marks it as paid and runs post-payment processing (e-mails, mailing groups, e-mail workflows).
+     * Repeated confirmations return [PaymentConfirmationResult.ALREADY_PAID] and change nothing.
+     */
+    fun confirmPayment(orderId: String, paymentMethod: PaymentMethod): PaymentConfirmationResult
 
+    /**
+     * Updates state of the order (administration). Changing state to [OrderState.PAID] confirms the payment
+     * with [PaymentMethod.ADMIN_MANUAL] when the order is not paid yet.
+     */
     fun updateOrderState(orderId: String, state: OrderState): Boolean
 
     /**

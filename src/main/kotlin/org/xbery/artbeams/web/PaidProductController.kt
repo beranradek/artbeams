@@ -1,5 +1,7 @@
 package org.xbery.artbeams.web
 
+import net.formio.validation.constraints.EmailValidation
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
@@ -7,18 +9,25 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.service.ArticleService
+import org.xbery.artbeams.banktransfer.domain.BankTransferInstructionsResult
+import org.xbery.artbeams.banktransfer.service.BankTransferInstructionsService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
-import org.xbery.artbeams.common.error.ForbiddenException
+import org.xbery.artbeams.common.error.InvalidInputException
+import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.seo.StructuredDataGenerator
-import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.simpleshop.config.SimpleShopConfig
 import org.xbery.artbeams.simpleshop.service.SimpleShopApiClient
+import org.xbery.artbeams.simpleshop.service.SimpleShopCallbackVerifier
 import org.xbery.artbeams.userproducts.service.UserProductService
 import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.service.UserService
@@ -38,8 +47,10 @@ class PaidProductController(
     private val userService: UserService,
     private val orderService: OrderService,
     private val userProductService: UserProductService,
-    private val appConfig: AppConfig,
-    private val simpleShopApiClient: SimpleShopApiClient
+    private val simpleShopApiClient: SimpleShopApiClient,
+    private val simpleShopConfig: SimpleShopConfig,
+    private val callbackVerifier: SimpleShopCallbackVerifier,
+    private val bankTransferInstructionsService: BankTransferInstructionsService
 ) : BaseController(controllerComponents) {
 
     /**
@@ -55,165 +66,266 @@ class PaidProductController(
      * "Thank you" page for given product, displayed AFTER confirmation of order form and possible related online
      * payment. This page is also shown in the case when an offline payment (such as bank transfer) should be performed yet,
      * thus it is NOT a page offering access to the paid product.
+     * Bank transfer QR code is rendered only from real data of the order; if they are missing, a message is shown instead.
      */
     @GetMapping("/produkt/{slug}/podekovani")
     fun showProductThankYouPage(
         request: HttpServletRequest,
         @PathVariable slug: String,
-        @RequestParam(name = "cislo_objednavky", required = false) orderNumber: String?
+        @RequestParam(name = PARAM_ORDER_NUMBER, required = false) orderNumber: String?
     ): Any {
-        val product = productService.findBySlug(slug)
-        return if (product != null) {
-            // Use the order number from request parameter, or try to find the latest order for this user and product
-            val variableSymbol = orderNumber ?: run {
-                val currentUser = controllerComponents.getLoggedUser(request)
-                if (currentUser != null) {
-                    try {
-                        val orderItems = orderService.findOrderItemsOfUserAndProduct(currentUser.common.id, product.id)
-                        if (orderItems.isNotEmpty()) {
-                            // Find the order for the most recent order item
-                            val latestOrderItem = orderItems.maxByOrNull { it.common.created }
-                            latestOrderItem?.orderId?.let { orderId ->
-                                orderService.requireByOrderId(orderId).orderNumber
-                            }
-                        } else {
-                            null
-                        }
-                    } catch (e: Exception) {
-                        logger.warn("Could not find order for user ${currentUser.login} and product ${product.slug}", e)
-                        null
-                    }
-                } else {
-                    null
-                }
-            } ?: "123456" // Fallback to default if order number cannot be determined
-
-            renderProductArticle(
-                request,
-                "products/productOrderConfirmed",
-                product,
-                product.slug + "-podekovani",
-                null,
-                "accountNumber" to appConfig.requireConfig("bankTransfer.accountNumber"),
-                "bankCode" to appConfig.requireConfig("bankTransfer.bankCode"),
-                "amount" to product.price.price,
-                "currency" to product.price.currency,
-                "variableSymbol" to variableSymbol,
-                "message" to "Order of product ${product.title}"
-            )
+        val product = productService.findBySlug(slug) ?: return notFound(request)
+        val order = findOrderForThankYouPage(request, product, orderNumber)
+        val paymentResult = if (order != null) {
+            bankTransferInstructionsService.prepareInstructions(order, "Objednavka ${order.orderNumber} - ${product.title}")
         } else {
-            notFound(request)
+            BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_ORDER_NOT_FOUND)
         }
+        return renderProductArticle(
+            request,
+            "products/productOrderConfirmed",
+            product,
+            product.slug + "-podekovani",
+            null,
+            "bankTransfer" to (paymentResult as? BankTransferInstructionsResult.Available)?.instructions,
+            "paymentInfoMessage" to (paymentResult as? BankTransferInstructionsResult.Unavailable)?.userMessage
+        )
     }
 
+    /**
+     * SimpleShop webhook "Webhook po objednání" - creates order of the product (idempotent).
+     */
     @GetMapping("/produkt/{slug}/ordered")
     fun createOrder(
         request: HttpServletRequest,
         @PathVariable slug: String,
-        @RequestParam("mail") mail: String,
-        @RequestParam("cislo_objednavky") orderNumber: String,
-        @RequestParam("state") state: String
-    ): Any {
-        checkInvoicingSystemSecret(state)
+        @RequestParam(PARAM_MAIL, required = false) mail: String?,
+        @RequestParam(PARAM_ORDER_NUMBER, required = false) orderNumber: String?,
+        @RequestParam(PARAM_SECRET, required = false) secret: String?
+    ): ResponseEntity<String> = handleCallback("ordered", slug) {
+        callbackVerifier.verifyWebhookSecret(secret)
+        val validMail = requireValidMail(mail)
+        val validOrderNumber = requireValidOrderNumber(orderNumber)
         val product = productService.requireBySlug(slug)
 
-        // Validate order data against SimpleShop API if SimpleShop product ID is configured
-        product.simpleShopProductId?.let { simpleShopProductId ->
-            try {
-                val simpleShopProduct = simpleShopApiClient.getProduct(simpleShopProductId)
-                if (simpleShopProduct == null) {
-                    logger.error("SimpleShop product validation failed: Product $simpleShopProductId not found in SimpleShop")
-                    return ResponseEntity
-                        .badRequest()
-                        .body("Order validation failed: Product not found in payment system")
-                }
-
-                // Validate product name/title matches
-                val productMatches = simpleShopProduct.name == product.slug ||
-                    simpleShopProduct.title?.contains(product.title, ignoreCase = true) == true
-                if (!productMatches) {
-                    logger.warn(
-                        "SimpleShop product validation: Product name/title mismatch. " +
-                            "Expected slug='${product.slug}' or title containing '${product.title}', " +
-                            "but got name='${simpleShopProduct.name}', title='${simpleShopProduct.title}'"
-                    )
-                }
-
-                // Validate price matches (if available in SimpleShop)
-                simpleShopProduct.price?.let { simpleShopPrice ->
-                    if (simpleShopPrice.compareTo(product.price.price) != 0) {
-                        logger.warn(
-                            "SimpleShop product validation: Price mismatch. " +
-                                "Expected ${product.price.price}, but SimpleShop has $simpleShopPrice"
-                        )
-                    }
-                }
-
-                logger.info("SimpleShop product validation successful for product $simpleShopProductId, order $orderNumber")
-            } catch (e: Exception) {
-                logger.error("SimpleShop product validation error for product $simpleShopProductId: ${e.message}", e)
-                // Don't block the order on validation errors, just log them
-                // The invoicing system has already confirmed the order
-            }
+        val existingOrder = orderService.findByOrderNumber(validOrderNumber)
+        if (existingOrder != null) {
+            // Reason: SimpleShop may call the webhook repeatedly; the order must not be created twice.
+            val user = userService.requireByLogin(normalizeMail(validMail))
+            requireOrderItemOfProductAndUser(existingOrder, product, user)
+            logger.info("Order $validOrderNumber of product ${product.slug} already exists, ignoring repeated callback")
+            return@handleCallback ResponseEntity.ok("Order already exists")
         }
 
+        validateAgainstSimpleShopProduct(product, validOrderNumber)
+
         // Creates or updates user (possible new registration can be created). Adds consent to user.
-        // Pull first and last name of the user.
         val user = userSubscriptionService.createOrUpdateUserWithOrderAndConsent(
             null,
-            mail,
+            validMail,
             product,
-            orderNumber,
-            OrderState.CONFIRMED
+            validOrderNumber,
+            OrderState.CONFIRMED,
+            PaymentMethod.SIMPLESHOP
         )
 
-        // Add product to user's library if not already there
+        // Add product to user's library if not already there (access is granted only after payment)
         userProductService.addProductToUserLibrary(user.id, product.id)
-        return ResponseEntity.ok("Order created")
+        ResponseEntity.ok("Order created")
     }
 
+    /**
+     * SimpleShop webhook "Webhook po uhrazení" - confirms payment of the order (idempotent).
+     * @param documentId SimpleShop document ID (variable {id}), used for verification of the payment via SimpleShop API
+     * @param simpleShopPaymentMethodId SimpleShop payment method ID (variable {id_payment_method})
+     */
     @GetMapping("/produkt/{slug}/paid")
     fun updateOrderPaid(
         request: HttpServletRequest,
         @PathVariable slug: String,
-        @RequestParam("mail") mail: String,
-        @RequestParam("cislo_objednavky") orderNumber: String,
-        @RequestParam("state") state: String
-    ): Any {
-        checkInvoicingSystemSecret(state)
+        @RequestParam(PARAM_MAIL, required = false) mail: String?,
+        @RequestParam(PARAM_ORDER_NUMBER, required = false) orderNumber: String?,
+        @RequestParam(PARAM_SECRET, required = false) secret: String?,
+        @RequestParam(PARAM_DOCUMENT_ID, required = false) documentId: String?,
+        @RequestParam(PARAM_PAYMENT_METHOD_ID, required = false) simpleShopPaymentMethodId: String?
+    ): ResponseEntity<String> = handleCallback("paid", slug) {
+        callbackVerifier.verifyWebhookSecret(secret)
+        val validMail = requireValidMail(mail)
+        val validOrderNumber = requireValidOrderNumber(orderNumber)
+        val validDocumentId = documentId?.trim()?.takeIf { it.isNotEmpty() }?.also {
+            requireInput(SimpleShopApiClient.DOCUMENT_ID_REGEX.matches(it)) { "Invalid parameter $PARAM_DOCUMENT_ID" }
+        }
         val product = productService.requireBySlug(slug)
-        val user = userService.requireByLogin(mail)
-        val order = orderService.requireByOrderNumber(orderNumber)
+        val user = userService.requireByLogin(normalizeMail(validMail))
+        val order = orderService.requireByOrderNumber(validOrderNumber)
         requireOrderItemOfProductAndUser(order, product, user)
-        orderService.updateOrderPaid(order.id)
-        return ResponseEntity.ok("Order updated as paid")
+        callbackVerifier.verifyPaymentViaApiIfEnabled(validDocumentId, validOrderNumber)
+
+        when (orderService.confirmPayment(order.id, resolveSimpleShopPaymentMethod(simpleShopPaymentMethodId))) {
+            PaymentConfirmationResult.CONFIRMED -> {
+                ResponseEntity.ok("Order updated as paid")
+            }
+
+            PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR -> {
+                ResponseEntity.ok("Order updated as paid, post-payment processing failed")
+            }
+
+            PaymentConfirmationResult.ALREADY_PAID -> {
+                ResponseEntity.ok("Order was already paid")
+            }
+
+            PaymentConfirmationResult.NOT_PAYABLE -> {
+                logger.error("SimpleShop payment callback for order $validOrderNumber in state ${order.state} was not applied")
+                ResponseEntity.status(HttpStatus.CONFLICT).body("Order cannot be paid in its current state")
+            }
+        }
     }
 
     /**
      * Shows instructions about product retrieval after product payment.
-     * Used by invoicing system after the product was paid.
+     * Used by invoicing system after the product was paid (customer's browser is redirected here).
      */
     @GetMapping("/produkt/{slug}/doruceni")
     fun showDeliveryInfo(
         request: HttpServletRequest,
         @PathVariable slug: String,
-        @RequestParam("mail") mail: String,
-        @RequestParam("cislo_objednavky") orderNumber: String,
-        @RequestParam("state") state: String
-    ): Any {
-        checkInvoicingSystemSecret(state)
+        @RequestParam(PARAM_MAIL, required = false) mail: String?,
+        @RequestParam(PARAM_ORDER_NUMBER, required = false) orderNumber: String?,
+        @RequestParam(PARAM_SECRET, required = false) secret: String?
+    ): Any = tryOrErrorResponse(request) {
+        callbackVerifier.verifyDeliveryPageSecret(secret)
+        val validMail = requireValidMail(mail)
+        val validOrderNumber = requireValidOrderNumber(orderNumber)
         val product = productService.requireBySlug(slug)
-        val user = userService.requireByLogin(mail)
-        val order = orderService.requireByOrderNumber(orderNumber)
+        val user = userService.requireByLogin(normalizeMail(validMail))
+        val order = orderService.requireByOrderNumber(validOrderNumber)
         requireOrderItemOfProductAndUser(order, product, user)
-        return renderProductArticle(request, "productArticle", product, product.slug + "-doruceni")
+        renderProductArticle(request, "productArticle", product, product.slug + "-doruceni")
     }
 
-    private fun checkInvoicingSystemSecret(state: String) {
-        if (state != appConfig.requireConfig("invoicingSystem.secret")) {
-            throw ForbiddenException("Invalid state parameter for integration with invoicing system")
+    private fun findOrderForThankYouPage(request: HttpServletRequest, product: Product, orderNumber: String?): Order? {
+        val order = if (!orderNumber.isNullOrBlank()) {
+            val trimmedOrderNumber = orderNumber.trim()
+            if (!ORDER_NUMBER_REGEX.matches(trimmedOrderNumber)) {
+                logger.warn("Invalid order number on thank-you page of product ${product.slug}")
+                return null
+            }
+            orderService.findByOrderNumber(trimmedOrderNumber)
+        } else {
+            findLatestOrderOfLoggedUser(request, product)
+        }
+        if (order == null) {
+            logger.error("Order for thank-you page of product ${product.slug} was not found (order number: $orderNumber)")
+            return null
+        }
+        if (order.items.none { it.productId == product.id }) {
+            logger.error("Order ${order.orderNumber} does not contain product ${product.slug}, payment data are not shown")
+            return null
+        }
+        return order
+    }
+
+    private fun findLatestOrderOfLoggedUser(request: HttpServletRequest, product: Product): Order? {
+        val currentUser = controllerComponents.getLoggedUser(request) ?: return null
+        val latestOrderItem = orderService
+            .findOrderItemsOfUserAndProduct(currentUser.common.id, product.id)
+            .maxByOrNull { it.common.created }
+            ?: return null
+        return orderService.requireByOrderId(latestOrderItem.orderId)
+    }
+
+    private fun validateAgainstSimpleShopProduct(product: Product, orderNumber: String) {
+        val simpleShopProductId = product.simpleShopProductId ?: return
+        try {
+            val simpleShopProduct = simpleShopApiClient.getProduct(simpleShopProductId)
+            if (simpleShopProduct == null) {
+                throw InvalidInputException("Order validation failed: Product not found in payment system")
+            }
+
+            // Validate product name/title matches
+            val productMatches = simpleShopProduct.name == product.slug ||
+                simpleShopProduct.title?.contains(product.title, ignoreCase = true) == true
+            if (!productMatches) {
+                logger.warn(
+                    "SimpleShop product validation: Product name/title mismatch. " +
+                        "Expected slug='${product.slug}' or title containing '${product.title}', " +
+                        "but got name='${simpleShopProduct.name}', title='${simpleShopProduct.title}'"
+                )
+            }
+
+            // Validate price matches (if available in SimpleShop)
+            simpleShopProduct.price?.let { simpleShopPrice ->
+                if (simpleShopPrice.compareTo(product.price.price) != 0) {
+                    logger.warn(
+                        "SimpleShop product validation: Price mismatch. " +
+                            "Expected ${product.price.price}, but SimpleShop has $simpleShopPrice"
+                    )
+                }
+            }
+
+            logger.info("SimpleShop product validation successful for product $simpleShopProductId, order $orderNumber")
+        } catch (e: InvalidInputException) {
+            throw e
+        } catch (e: Exception) {
+            // Don't block the order on validation errors, just log them
+            // The invoicing system has already confirmed the order
+            logger.error("SimpleShop product validation error for product $simpleShopProductId: ${e.message}", e)
         }
     }
+
+    private fun resolveSimpleShopPaymentMethod(simpleShopPaymentMethodId: String?): PaymentMethod {
+        val id = simpleShopPaymentMethodId?.trim()
+        return if (!id.isNullOrEmpty() && id in simpleShopConfig.getBankTransferPaymentMethodIds()) {
+            PaymentMethod.BANK_TRANSFER
+        } else {
+            PaymentMethod.SIMPLESHOP
+        }
+    }
+
+    /**
+     * Runs a callback from the invoicing system and maps errors to plain-text HTTP responses.
+     * Error messages never contain the provided secret.
+     */
+    private fun handleCallback(callbackName: String, slug: String, block: () -> ResponseEntity<String>): ResponseEntity<String> =
+        try {
+            block()
+        } catch (e: OperationException) {
+            val status = statusCodeToHttpStatus(e.statusCode)
+            if (e.statusCode == StatusCode.FORBIDDEN) {
+                logger.warn("Rejected SimpleShop '$callbackName' callback for product $slug: ${e.message}")
+            } else {
+                logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${e.message}", e)
+            }
+            ResponseEntity.status(status).body(status.toString())
+        } catch (e: IllegalArgumentException) {
+            logger.error("SimpleShop '$callbackName' callback for product $slug has invalid input: ${e.message}", e)
+            ResponseEntity.status(HttpStatus.BAD_REQUEST).body(HttpStatus.BAD_REQUEST.toString())
+        } catch (e: Exception) {
+            logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${e.message}", e)
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(HttpStatus.INTERNAL_SERVER_ERROR.toString())
+        }
+
+    private fun requireValidMail(mail: String?): String {
+        val trimmed = mail?.trim()
+        requireInput(!trimmed.isNullOrEmpty() && trimmed.length <= MAX_MAIL_LENGTH && EmailValidation.isEmail(trimmed)) {
+            "Missing or invalid parameter $PARAM_MAIL"
+        }
+        return trimmed!!
+    }
+
+    private fun requireValidOrderNumber(orderNumber: String?): String {
+        val trimmed = orderNumber?.trim()
+        requireInput(trimmed != null && ORDER_NUMBER_REGEX.matches(trimmed)) {
+            "Missing or invalid parameter $PARAM_ORDER_NUMBER"
+        }
+        return trimmed!!
+    }
+
+    private inline fun requireInput(condition: Boolean, lazyMessage: () -> String) {
+        if (!condition) throw InvalidInputException(lazyMessage())
+    }
+
+    private fun normalizeMail(mail: String): String = mail.lowercase()
 
     private fun requireOrderItemOfProductAndUser(
         order: Order,
@@ -299,5 +411,18 @@ class PaidProductController(
 
     companion object {
         const val ORDER_SUB_PATH = "/objednavka"
+
+        const val PARAM_MAIL = "mail"
+        const val PARAM_ORDER_NUMBER = "cislo_objednavky"
+
+        /** Name kept for compatibility with existing SimpleShop webhook URLs. */
+        const val PARAM_SECRET = "state"
+        const val PARAM_DOCUMENT_ID = "id"
+        const val PARAM_PAYMENT_METHOD_ID = "id_payment_method"
+
+        private const val MAX_MAIL_LENGTH = 128
+
+        /** Must fit into orders.order_number column. */
+        val ORDER_NUMBER_REGEX = Regex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,19}$")
     }
 }

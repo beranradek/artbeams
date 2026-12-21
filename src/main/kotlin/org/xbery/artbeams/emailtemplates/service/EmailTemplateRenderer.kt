@@ -7,6 +7,7 @@ object EmailTemplateRenderer {
     private val placeholder = Regex("\\{\\{([A-Za-z][A-Za-z0-9]*)}}")
 
     fun renderSubject(source: String, variables: Map<String, String>): String = render(source, variables, false)
+
     fun renderHtml(source: String, variables: Map<String, String>): String = render(source, variables, true)
 
     private fun render(source: String, variables: Map<String, String>, html: Boolean): String =

@@ -9,11 +9,12 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 
-class EmailWorkflowRunServiceTest : StringSpec({
-    "reports a duplicate acquisition without starting another run" {
-        val repository = mockk<EmailWorkflowRunRepository>()
-        every { repository.createIfAbsent(any(), any()) } returns false
-        val service = EmailWorkflowRunService(repository, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC))
-        service.startOnce("workflow", "user", "product", "order-item") shouldBe false
-    }
-})
+class EmailWorkflowRunServiceTest :
+    StringSpec({
+        "reports a duplicate acquisition without starting another run" {
+            val repository = mockk<EmailWorkflowRunRepository>()
+            every { repository.createIfAbsent(any(), any()) } returns false
+            val service = EmailWorkflowRunService(repository, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC))
+            service.startOnce("workflow", "user", "product", "order-item") shouldBe false
+        }
+    })

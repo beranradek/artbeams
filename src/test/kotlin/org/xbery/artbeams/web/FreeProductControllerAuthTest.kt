@@ -42,6 +42,7 @@ class FreeProductControllerAuthTest :
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 mockk(relaxed = true),
+                mockk(relaxed = true),
                 mockk(relaxed = true)
             )
 
@@ -85,6 +86,7 @@ class FreeProductControllerAuthTest :
                 components,
                 articleService,
                 productService,
+                mockk(relaxed = true),
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 mockk(relaxed = true),

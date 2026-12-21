@@ -6,22 +6,25 @@ import org.jooq.impl.DSL.name
 import org.jooq.impl.DSL.table
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import org.xbery.artbeams.common.persistence.jooq.instantField
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import java.time.Instant
 import java.util.UUID
 
 @Repository
-class EmailWorkflowDeliveryRepository(private val dsl: DSLContext) {
+class EmailWorkflowDeliveryRepository(
+    private val dsl: DSLContext
+) {
     private val deliveries = table(name("email_workflow_deliveries"))
     private val deliveryId = field(name("email_workflow_deliveries", "id"), String::class.java)
     private val deliveryRunId = field(name("email_workflow_deliveries", "run_id"), String::class.java)
     private val stepId = field(name("email_workflow_deliveries", "step_id"), String::class.java)
     private val templateId = field(name("email_workflow_deliveries", "template_id"), String::class.java)
-    private val scheduledAt = field(name("email_workflow_deliveries", "scheduled_at"), Instant::class.java)
-    private val sentAt = field(name("email_workflow_deliveries", "sent_at"), Instant::class.java)
-    private val cancelledAt = field(name("email_workflow_deliveries", "cancelled_at"), Instant::class.java)
+    private val scheduledAt = instantField(name("email_workflow_deliveries", "scheduled_at"))
+    private val sentAt = instantField(name("email_workflow_deliveries", "sent_at"))
+    private val cancelledAt = instantField(name("email_workflow_deliveries", "cancelled_at"))
     private val attempts = field(name("email_workflow_deliveries", "attempts"), Int::class.java)
-    private val nextAttemptAt = field(name("email_workflow_deliveries", "next_attempt_at"), Instant::class.java)
+    private val nextAttemptAt = instantField(name("email_workflow_deliveries", "next_attempt_at"))
     private val lastError = field(name("email_workflow_deliveries", "last_error"), String::class.java)
 
     private val runs = table(name("email_workflow_runs"))
@@ -42,28 +45,45 @@ class EmailWorkflowDeliveryRepository(private val dsl: DSLContext) {
     private val templateKey = field(name("email_templates", "template_key"), String::class.java)
 
     fun append(run: String, step: String, template: String, dueAt: Instant) {
-        dsl.insertInto(deliveries).set(deliveryId, UUID.randomUUID().toString()).set(deliveryRunId, run).set(stepId, step)
-            .set(templateId, template).set(scheduledAt, dueAt).set(nextAttemptAt, dueAt).onConflict(deliveryRunId, stepId).doNothing().execute()
+        dsl
+            .insertInto(deliveries)
+            .set(deliveryId, UUID.randomUUID().toString())
+            .set(deliveryRunId, run)
+            .set(stepId, step)
+            .set(templateId, template)
+            .set(scheduledAt, dueAt)
+            .set(nextAttemptAt, dueAt)
+            .onConflict(deliveryRunId, stepId)
+            .doNothing()
+            .execute()
     }
 
     /** Claims due entries before calling the external mail provider, so retries survive process restarts. */
     @Transactional
     fun claimDue(now: Instant, leaseUntil: Instant, limit: Int): List<PendingEmailWorkflowDelivery> {
-        val claimed = dsl.select(deliveryId, userEmail, userLogin, templateKey, firstName, lastName, productTitle, attempts)
+        val claimed = dsl
+            .select(deliveryId, userEmail, userLogin, templateKey, firstName, lastName, productTitle, attempts)
             .from(deliveries)
-            .join(runs).on(deliveryRunId.eq(workflowRunId))
-            .leftJoin(users).on(runUserId.eq(userId))
-            .leftJoin(products).on(runProductId.eq(productId))
-            .join(templates).on(templateId.eq(emailTemplateId))
+            .join(runs)
+            .on(deliveryRunId.eq(workflowRunId))
+            .leftJoin(users)
+            .on(runUserId.eq(userId))
+            .leftJoin(products)
+            .on(runProductId.eq(productId))
+            .join(templates)
+            .on(templateId.eq(emailTemplateId))
             .where(sentAt.isNull.and(cancelledAt.isNull).and(nextAttemptAt.le(now)))
             .orderBy(nextAttemptAt.asc())
             .limit(limit)
+            // Reason: PostgreSQL cannot lock rows of the nullable side of outer joins; lock only claimed deliveries.
             .forUpdate()
+            .of(deliveries)
             .skipLocked()
             .fetch()
 
         claimed.forEach { record ->
-            dsl.update(deliveries)
+            dsl
+                .update(deliveries)
                 .set(attempts, record[attempts]!! + 1)
                 .set(nextAttemptAt, leaseUntil)
                 .where(deliveryId.eq(record[deliveryId]!!).and(sentAt.isNull).and(cancelledAt.isNull))
@@ -84,17 +104,43 @@ class EmailWorkflowDeliveryRepository(private val dsl: DSLContext) {
     }
 
     fun markSent(deliveryId: String, at: Instant) {
-        dsl.update(deliveries).set(sentAt, at).set(nextAttemptAt, null as Instant?).set(lastError, null as String?)
-            .where(this.deliveryId.eq(deliveryId).and(sentAt.isNull).and(cancelledAt.isNull)).execute()
+        dsl
+            .update(deliveries)
+            .set(sentAt, at)
+            .set(nextAttemptAt, null as Instant?)
+            .set(lastError, null as String?)
+            .where(
+                this.deliveryId
+                    .eq(deliveryId)
+                    .and(sentAt.isNull)
+                    .and(cancelledAt.isNull)
+            ).execute()
     }
 
     fun markFailed(deliveryId: String, retryAt: Instant, error: String) {
-        dsl.update(deliveries).set(nextAttemptAt, retryAt).set(lastError, error.take(1000))
-            .where(this.deliveryId.eq(deliveryId).and(sentAt.isNull).and(cancelledAt.isNull)).execute()
+        dsl
+            .update(deliveries)
+            .set(nextAttemptAt, retryAt)
+            .set(lastError, error.take(1000))
+            .where(
+                this.deliveryId
+                    .eq(deliveryId)
+                    .and(sentAt.isNull)
+                    .and(cancelledAt.isNull)
+            ).execute()
     }
 
     fun cancel(deliveryId: String, at: Instant, reason: String) {
-        dsl.update(deliveries).set(cancelledAt, at).set(nextAttemptAt, null as Instant?).set(lastError, reason.take(1000))
-            .where(this.deliveryId.eq(deliveryId).and(sentAt.isNull).and(cancelledAt.isNull)).execute()
+        dsl
+            .update(deliveries)
+            .set(cancelledAt, at)
+            .set(nextAttemptAt, null as Instant?)
+            .set(lastError, reason.take(1000))
+            .where(
+                this.deliveryId
+                    .eq(deliveryId)
+                    .and(sentAt.isNull)
+                    .and(cancelledAt.isNull)
+            ).execute()
     }
 }

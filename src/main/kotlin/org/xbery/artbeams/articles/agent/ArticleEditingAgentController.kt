@@ -174,14 +174,21 @@ class ArticleEditingAgentController(
 
                 // Provide user-friendly error message
                 val userMessage = when {
-                    e.message?.contains("server had an error") == true ->
+                    e.message?.contains("server had an error") == true -> {
                         "The OpenAI server reported an error while processing. Please try again."
-                    e.message?.contains("rate limit") == true ->
+                    }
+
+                    e.message?.contains("rate limit") == true -> {
                         "Request limit exceeded. Please wait a moment and try again."
-                    e.message?.contains("timeout") == true ->
+                    }
+
+                    e.message?.contains("timeout") == true -> {
                         "The time limit expired. Please try again with a shorter request."
-                    else ->
+                    }
+
+                    else -> {
                         "An error occurred while communicating with the AI assistant: ${e.message ?: "Unknown error"}"
+                    }
                 }
 
                 job.error = userMessage

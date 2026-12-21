@@ -2,10 +2,10 @@ package org.xbery.artbeams.emailworkflows.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRun
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRunRepository
-import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRun
 import java.time.Clock
 import java.util.UUID
 

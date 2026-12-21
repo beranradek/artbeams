@@ -69,7 +69,11 @@ class ContactService(
         return normalizeDomain(trimmedEmail.substring(separatorIndex + 1)).ifEmpty { null }
     }
 
-    private fun normalizeDomain(domain: String): String = domain.trim().removePrefix("@").removeSuffix(".").lowercase()
+    private fun normalizeDomain(domain: String): String = domain
+        .trim()
+        .removePrefix("@")
+        .removeSuffix(".")
+        .lowercase()
 
     companion object {
         const val BLACKLISTED_EMAIL_DOMAINS_CONFIG_KEY = "contact.blacklistedEmailDomains"

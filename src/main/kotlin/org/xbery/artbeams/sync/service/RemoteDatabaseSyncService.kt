@@ -80,10 +80,12 @@ class RemoteDatabaseSyncService(
                     val jdbcUrl = "jdbc:postgresql://$hostAndDb"
                     DriverManager.getConnection(jdbcUrl, user, pass)
                 }
+
                 connectionString.startsWith("jdbc:postgresql://") -> {
                     // Already in JDBC format, use as-is
                     DriverManager.getConnection(connectionString)
                 }
+
                 else -> {
                     // Assume it's already in correct format or try as-is
                     DriverManager.getConnection(connectionString)
