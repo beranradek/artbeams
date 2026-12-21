@@ -139,6 +139,7 @@ class PaymentVerificationService(
                 )
                 VerificationResult(current, VerificationOutcome.APPLIED)
             }
+
             PaymentConfirmationResult.ALREADY_PAID -> {
                 if (transitioned && order.state.isAfterPayment()) {
                     // Order was paid before this payment became PAID: a second payment of one order.
@@ -154,6 +155,7 @@ class PaymentVerificationService(
                     VerificationResult(current, VerificationOutcome.APPLIED)
                 }
             }
+
             PaymentConfirmationResult.NOT_PAYABLE -> {
                 systemEventLogService.logWarn(
                     ctx = null,

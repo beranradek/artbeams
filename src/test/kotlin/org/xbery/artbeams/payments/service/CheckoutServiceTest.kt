@@ -125,8 +125,15 @@ class CheckoutServiceTest :
 
             service.retryPayment(order(), product, PaymentMethod.ONLINE_CARD)
 
-            verify { paymentService.startPayment(order(), product, PaymentMethod.ONLINE_CARD, PaymentCustomer("jan@example.com", "Jan Novák"), any()) }
+            verify {
+                paymentService.startPayment(
+                    order(),
+                    product,
+                    PaymentMethod.ONLINE_CARD,
+                    PaymentCustomer("jan@example.com", "Jan Novák"),
+                    any()
+                )
+            }
             shouldThrow<IllegalArgumentException> { service.retryPayment(order(OrderState.PAID), product, PaymentMethod.ONLINE_CARD) }
         }
     })
-

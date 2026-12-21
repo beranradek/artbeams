@@ -1,5 +1,9 @@
 # Payment gateway abstraction and Comgate - implementation plan
 
+> **Parked (2026-12-21):** possible future option if artbeams leaves SimpleShop. Not planned to merge now.
+> Card payments go through Comgate inside SimpleShop instead. Steps 1-10 are done; step 11 (local browser E2E) and
+> step 12 (review, ready) were stopped.
+
 Spec: [payment-gateway-spec.md](payment-gateway-spec.md). Each step is small, compiles, and has its own tests.
 Run only targeted tests per step (low-RAM machine). Check that no Gradle/Java process is left after each run.
 Mark a step `[x]` when its code and tests are done. If a step shows the spec is wrong, update the spec first.
@@ -124,11 +128,11 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 11 - Verification
 
-- [ ] Targeted tests of all new test classes; `./gradlew ktlintCheck`; one `./gradlew build` at the end.
+- [x] Targeted tests of all new test classes; `./gradlew ktlintCheck`. (One full `./gradlew build` at the end: not run, parked.)
 - [ ] Local E2E in a browser: app with local profile, a mock Comgate (MockWebServer-based dev script or WireMock jar under
       `scripts/`), checkout -> redirect -> mock "pay" -> push -> return page shows PAID -> order PAID, e-mail flow once.
       Screenshot check of checkout form and result pages (desktop + mobile width).
-- [ ] No leftover Gradle/Java processes.
+- [x] No leftover Gradle/Java processes.
 
 ## Step 12 - PR
 

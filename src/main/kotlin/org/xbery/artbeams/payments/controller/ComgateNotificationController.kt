@@ -1,6 +1,5 @@
 package org.xbery.artbeams.payments.controller
 
-import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -16,6 +15,7 @@ import org.xbery.artbeams.payments.service.PaymentVerificationService
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
 import java.net.URLEncoder
+import jakarta.servlet.http.HttpServletRequest
 
 /**
  * Receives Comgate push notifications (payment result in the background, "Result URL" in the Comgate Client Portal).
@@ -41,7 +41,10 @@ class ComgateNotificationController(
     ): ResponseEntity<Void> {
         val remoteAddress = request.remoteAddr
         when (ipAllowList.check(remoteAddress)) {
-            ComgateIpAllowList.Decision.ALLOWED -> Unit
+            ComgateIpAllowList.Decision.ALLOWED -> {
+                Unit
+            }
+
             ComgateIpAllowList.Decision.DENIED -> {
                 logger.warn("Comgate notification from not allowed address $remoteAddress rejected")
                 systemEventLogService.logWarn(
@@ -52,6 +55,7 @@ class ComgateNotificationController(
                 )
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
             }
+
             ComgateIpAllowList.Decision.LIST_UNAVAILABLE -> {
                 logger.error("Comgate notification cannot be checked, IP list is not available; Comgate will repeat it")
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()

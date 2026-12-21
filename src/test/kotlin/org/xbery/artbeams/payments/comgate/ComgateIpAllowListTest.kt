@@ -22,7 +22,9 @@ class ComgateIpAllowListTest :
 
         afterTest { server.shutdown() }
 
-        class MutableClock(var now: Instant) : Clock() {
+        class MutableClock(
+            var now: Instant
+        ) : Clock() {
             override fun getZone() = ZoneOffset.UTC
 
             override fun withZone(zone: java.time.ZoneId?) = this

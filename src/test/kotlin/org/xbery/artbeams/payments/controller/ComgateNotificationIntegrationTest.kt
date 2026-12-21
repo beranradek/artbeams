@@ -132,7 +132,10 @@ class ComgateNotificationIntegrationTest :
                 post(ComgateNotificationController.NOTIFICATION_PATH)
                     .contentType(contentType)
                     .content(body)
-                    .with { it.remoteAddr = ip; it }
+                    .with {
+                        it.remoteAddr = ip
+                        it
+                    }
             )
 
         test("valid push is verified by status API and pays the order") {

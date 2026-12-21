@@ -44,15 +44,17 @@ class ComgateGateway(
 
     override fun isEnabled(): Boolean = config.isEnabled()
 
-    override fun supportedMethods(): List<PaymentMethod> = config.methodNames().mapNotNull { name ->
-        val method = PaymentMethod.entries.find { it.name == name }
-        if (method == null || method !in ComgateMappings.SUPPORTED_METHODS) {
-            logger.error("Payment method '$name' in ${ComgateConfig.METHODS_KEY} is not supported by Comgate, ignoring it")
-            null
-        } else {
-            method
-        }
-    }.distinct()
+    override fun supportedMethods(): List<PaymentMethod> = config
+        .methodNames()
+        .mapNotNull { name ->
+            val method = PaymentMethod.entries.find { it.name == name }
+            if (method == null || method !in ComgateMappings.SUPPORTED_METHODS) {
+                logger.error("Payment method '$name' in ${ComgateConfig.METHODS_KEY} is not supported by Comgate, ignoring it")
+                null
+            } else {
+                method
+            }
+        }.distinct()
 
     /**
      * Creates a payment by Comgate "create" method.

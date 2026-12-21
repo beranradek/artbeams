@@ -60,7 +60,10 @@ class PaymentCheckoutControllerTest :
             every { checkoutService.checkoutOptions(any()) } returns emptyList()
         }
 
-        fun checkout(request: MockHttpServletRequest = MockHttpServletRequest(), attributes: RedirectAttributesModelMap = RedirectAttributesModelMap()) =
+        fun checkout(
+            request: MockHttpServletRequest = MockHttpServletRequest(),
+            attributes: RedirectAttributesModelMap = RedirectAttributesModelMap()
+        ) =
             controller.checkout(request, product.slug, "jan@example.com", "Jan Novák", "ONLINE_CARD", "1", attributes)
 
         test("valid checkout redirects to the hosted payment page and remembers the order in the session") {

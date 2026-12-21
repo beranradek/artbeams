@@ -1,6 +1,5 @@
 package org.xbery.artbeams.payments.controller
 
-import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -28,6 +27,7 @@ import org.xbery.artbeams.web.PaidProductController
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import jakarta.servlet.http.HttpServletRequest
 
 /**
  * Checkout with an online payment through a payment gateway and the return page from the gateway.
@@ -173,6 +173,7 @@ class PaymentCheckoutController(
 
     private fun rememberOrderInSession(request: HttpServletRequest, order: Order) {
         val session = request.getSession(true)
+
         @Suppress("UNCHECKED_CAST")
         val orderNumbers = (session.getAttribute(SESSION_ORDERS) as? Set<String>).orEmpty()
         session.setAttribute(SESSION_ORDERS, (orderNumbers + order.orderNumber).toList().takeLast(MAX_SESSION_ORDERS).toSet())

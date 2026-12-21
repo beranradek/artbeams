@@ -1,8 +1,12 @@
 # Payment gateway abstraction and Comgate integration - specification
 
-Status: draft for review. Author: Radek Beran (prepared with Claude Code). Date: 2026-12-21.
+> **Parked (2026-12-21):** possible future option if artbeams leaves SimpleShop. Not planned to merge now.
+> Card payments go through Comgate inside SimpleShop instead. Steps 1-10 are done; step 11 (local browser E2E) and
+> step 12 (review, ready) were stopped.
 
-Related: implementation plan [payment-gateway-plan.md](payment-gateway-plan.md), operator guide `COMGATE.md` (written in the plan).
+Status: parked (see note above). Author: Radek Beran (prepared with Claude Code). Date: 2026-12-21.
+
+Related: implementation plan [payment-gateway-plan.md](payment-gateway-plan.md), operator guide [COMGATE.md](COMGATE.md).
 
 ## 1. Goals
 

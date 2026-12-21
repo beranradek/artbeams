@@ -41,9 +41,13 @@ object ComgateMappings {
      */
     fun toPaymentStatus(comgateStatus: String?): PaymentStatus = when (comgateStatus) {
         "PENDING" -> PaymentStatus.PENDING
+
         "AUTHORIZED" -> PaymentStatus.AUTHORIZED
+
         "PAID" -> PaymentStatus.PAID
+
         "CANCELLED" -> PaymentStatus.CANCELLED
+
         else -> throw PaymentGatewayException(
             PaymentProvider.COMGATE,
             null,
