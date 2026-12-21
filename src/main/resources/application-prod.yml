@@ -7,3 +7,7 @@ spring.freemarker.cache: true
 openai.enabled: true
 
 # admin.allowed-ip: 89.177.133.190
+
+# Resolve client IP from X-Forwarded-For of the hosting router (Tomcat RemoteIpValve, trusts only internal proxies).
+# Required by the Comgate notification source IP check, see docs/payments/payment-gateway-spec.md section 8.1.
+server.forward-headers-strategy: native

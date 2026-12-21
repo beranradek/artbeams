@@ -37,7 +37,7 @@ import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_REFUND_REQUESTS_OPEN_ORDER
 import org.xbery.artbeams.jooq.schema.indexes.IDX_REFUND_REQUESTS_STATUS_REQUESTED
 import org.xbery.artbeams.jooq.schema.indexes.IDX_REFUND_REQUESTS_USER_REQUESTED
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_1
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_18
 import org.xbery.artbeams.jooq.schema.keys.REFUND_REQUEST_ORDER_FK
 import org.xbery.artbeams.jooq.schema.keys.REFUND_REQUEST_USER_FK
 import org.xbery.artbeams.jooq.schema.tables.Orders.OrdersPath
@@ -170,7 +170,7 @@ open class RefundRequests(
     }
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_REFUND_REQUESTS_OPEN_ORDER, IDX_REFUND_REQUESTS_STATUS_REQUESTED, IDX_REFUND_REQUESTS_USER_REQUESTED)
-    override fun getPrimaryKey(): UniqueKey<RefundRequestsRecord> = CONSTRAINT_1
+    override fun getPrimaryKey(): UniqueKey<RefundRequestsRecord> = CONSTRAINT_18
     override fun getReferences(): List<ForeignKey<RefundRequestsRecord, *>> = listOf(REFUND_REQUEST_ORDER_FK, REFUND_REQUEST_USER_FK)
 
     /**

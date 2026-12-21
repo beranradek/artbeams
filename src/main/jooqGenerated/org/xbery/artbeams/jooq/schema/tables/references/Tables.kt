@@ -15,6 +15,11 @@ import org.xbery.artbeams.jooq.schema.tables.Config
 import org.xbery.artbeams.jooq.schema.tables.Consents
 import org.xbery.artbeams.jooq.schema.tables.CourseModules
 import org.xbery.artbeams.jooq.schema.tables.Courses
+import org.xbery.artbeams.jooq.schema.tables.EmailTemplates
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowDeliveries
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowRuns
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowSteps
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflows
 import org.xbery.artbeams.jooq.schema.tables.EntityAccessCount
 import org.xbery.artbeams.jooq.schema.tables.FaqEntries
 import org.xbery.artbeams.jooq.schema.tables.Localisation
@@ -22,6 +27,7 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
+import org.xbery.artbeams.jooq.schema.tables.Payments
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.Queue
@@ -89,6 +95,31 @@ val COURSE_MODULES: CourseModules = CourseModules.COURSE_MODULES
 val COURSES: Courses = Courses.COURSES
 
 /**
+ * The table <code>email_templates</code>.
+ */
+val EMAIL_TEMPLATES: EmailTemplates = EmailTemplates.EMAIL_TEMPLATES
+
+/**
+ * The table <code>email_workflow_deliveries</code>.
+ */
+val EMAIL_WORKFLOW_DELIVERIES: EmailWorkflowDeliveries = EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES
+
+/**
+ * The table <code>email_workflow_runs</code>.
+ */
+val EMAIL_WORKFLOW_RUNS: EmailWorkflowRuns = EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS
+
+/**
+ * The table <code>email_workflow_steps</code>.
+ */
+val EMAIL_WORKFLOW_STEPS: EmailWorkflowSteps = EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS
+
+/**
+ * The table <code>email_workflows</code>.
+ */
+val EMAIL_WORKFLOWS: EmailWorkflows = EmailWorkflows.EMAIL_WORKFLOWS
+
+/**
  * The table <code>entity_access_count</code>.
  */
 val ENTITY_ACCESS_COUNT: EntityAccessCount = EntityAccessCount.ENTITY_ACCESS_COUNT
@@ -122,6 +153,11 @@ val ORDER_ITEMS: OrderItems = OrderItems.ORDER_ITEMS
  * The table <code>orders</code>.
  */
 val ORDERS: Orders = Orders.ORDERS
+
+/**
+ * The table <code>payments</code>.
+ */
+val PAYMENTS: Payments = Payments.PAYMENTS
 
 /**
  * The table <code>product_course</code>.

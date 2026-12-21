@@ -81,6 +81,7 @@ class PaidProductControllerCallbackTest :
                 simpleShopApiClient,
                 simpleShopConfig,
                 callbackVerifier,
+                mockk(relaxed = true),
                 mockk(relaxed = true)
             )
 

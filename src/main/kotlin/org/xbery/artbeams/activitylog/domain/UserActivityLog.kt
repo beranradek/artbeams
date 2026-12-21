@@ -38,6 +38,9 @@ enum class ActionType(
     /** Payment was confirmed for an order */
     PAYMENT_CONFIRMED("PAYMENT_CONFIRMED"),
 
+    /** Payment of an order was refunded through a payment gateway */
+    PAYMENT_REFUNDED("PAYMENT_REFUNDED"),
+
     /** Product was downloaded (free or paid) */
     PRODUCT_DOWNLOADED("PRODUCT_DOWNLOADED"),
 

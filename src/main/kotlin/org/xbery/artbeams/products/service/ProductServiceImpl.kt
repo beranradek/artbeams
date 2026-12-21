@@ -43,4 +43,6 @@ class ProductServiceImpl(
     override fun findBySlug(slug: String): Product? = productRepository.findBySlug(slug)
 
     override fun requireBySlug(slug: String): Product = productRepository.requireBySlug(slug)
+
+    override fun findById(id: String): Product? = productRepository.findById(id)
 }

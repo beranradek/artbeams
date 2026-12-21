@@ -99,7 +99,8 @@ class PaidProductControllerThankYouPageTest :
                     mockk(relaxed = true),
                     mockk(relaxed = true),
                     mockk(relaxed = true),
-                    BankTransferInstructionsService(appConfig)
+                    BankTransferInstructionsService(appConfig),
+                    mockk(relaxed = true)
                 )
             }
         }

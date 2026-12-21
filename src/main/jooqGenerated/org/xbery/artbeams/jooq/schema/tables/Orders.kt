@@ -41,8 +41,10 @@ import org.xbery.artbeams.jooq.schema.indexes.IDX_ORDERS_PAYMENT_METHOD
 import org.xbery.artbeams.jooq.schema.indexes.IDX_ORDERS_STATE
 import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3
 import org.xbery.artbeams.jooq.schema.keys.ORDER_FK
+import org.xbery.artbeams.jooq.schema.keys.PAYMENT_ORDER_FK
 import org.xbery.artbeams.jooq.schema.keys.REFUND_REQUEST_ORDER_FK
 import org.xbery.artbeams.jooq.schema.tables.OrderItems.OrderItemsPath
+import org.xbery.artbeams.jooq.schema.tables.Payments.PaymentsPath
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests.RefundRequestsPath
 import org.xbery.artbeams.jooq.schema.tables.records.OrdersRecord
 
@@ -134,6 +136,16 @@ open class Orders(
      */
     val NOTES: TableField<OrdersRecord, String?> = createField(DSL.name("notes"), SQLDataType.CLOB.defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.CLOB)), this, "")
 
+    /**
+     * The column <code>orders.payment_provider</code>.
+     */
+    val PAYMENT_PROVIDER: TableField<OrdersRecord, String?> = createField(DSL.name("payment_provider"), SQLDataType.VARCHAR(16).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+
+    /**
+     * The column <code>orders.payment_reference</code>.
+     */
+    val PAYMENT_REFERENCE: TableField<OrdersRecord, String?> = createField(DSL.name("payment_reference"), SQLDataType.VARCHAR(64).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+
     private constructor(alias: Name, aliased: Table<OrdersRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<OrdersRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<OrdersRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)
@@ -183,6 +195,21 @@ open class Orders(
 
     val orderItems: OrderItemsPath
         get(): OrderItemsPath = orderItems()
+
+    private lateinit var _payments: PaymentsPath
+
+    /**
+     * Get the implicit to-many join path to the <code>payments</code> table
+     */
+    fun payments(): PaymentsPath {
+        if (!this::_payments.isInitialized)
+            _payments = PaymentsPath(this, null, PAYMENT_ORDER_FK.inverseKey)
+
+        return _payments;
+    }
+
+    val payments: PaymentsPath
+        get(): PaymentsPath = payments()
 
     private lateinit var _refundRequests: RefundRequestsPath
 

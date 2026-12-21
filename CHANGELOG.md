@@ -1,5 +1,11 @@
 # Changelog
 
+Unreleased
+
+* Payment gateway abstraction and Comgate online payments (docs/payments/COMGATE.md). Database migration:
+  `src/main/resources/sql/migrations/payments_table.sql` (table `payments`, columns `orders.payment_provider`,
+  `orders.payment_reference`, default `payments.*` config entries with Comgate disabled and in test mode).
+
 1.8.0 (28.11.2025)
 
 * User email as informative optional field only:

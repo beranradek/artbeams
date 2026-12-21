@@ -34,7 +34,7 @@ import org.jooq.impl.TableImpl
 import org.xbery.artbeams.common.persistence.jooq.converter.InstantConverter
 import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_USER_ACCESS_UNIQUE
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_D
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_D7
 import org.xbery.artbeams.jooq.schema.tables.records.UserAccessRecord
 
 
@@ -130,7 +130,7 @@ open class UserAccess(
     constructor(): this(DSL.name("user_access"), null)
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_USER_ACCESS_UNIQUE)
-    override fun getPrimaryKey(): UniqueKey<UserAccessRecord> = CONSTRAINT_D
+    override fun getPrimaryKey(): UniqueKey<UserAccessRecord> = CONSTRAINT_D7
     override fun `as`(alias: String): UserAccess = UserAccess(DSL.name(alias), this)
     override fun `as`(alias: Name): UserAccess = UserAccess(alias, this)
     override fun `as`(alias: Table<*>): UserAccess = UserAccess(alias.qualifiedName, this)

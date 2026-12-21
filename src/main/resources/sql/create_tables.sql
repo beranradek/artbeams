@@ -258,7 +258,9 @@ CREATE TABLE orders (
 	state VARCHAR(16) NOT NULL,
 	paid_time timestamp DEFAULT NULL,
 	payment_method VARCHAR(32) DEFAULT NULL,
-	notes TEXT DEFAULT NULL
+	notes TEXT DEFAULT NULL,
+	payment_provider VARCHAR(16) DEFAULT NULL,
+	payment_reference VARCHAR(64) DEFAULT NULL
 );
 CREATE UNIQUE INDEX idx_orders_order_number ON orders (order_number);
 CREATE INDEX idx_orders_paid_time ON orders (paid_time);
@@ -287,6 +289,31 @@ ALTER TABLE refund_requests ADD CONSTRAINT refund_request_user_fk FOREIGN KEY (u
 CREATE INDEX idx_refund_requests_status_requested ON refund_requests (status, requested_at DESC);
 CREATE INDEX idx_refund_requests_user_requested ON refund_requests (user_id, requested_at DESC);
 CREATE UNIQUE INDEX idx_refund_requests_open_order ON refund_requests (order_id) WHERE status = 'REQUESTED';
+
+-- Payment attempts of orders through payment gateways (Comgate, later Stripe). See docs/payments/payment-gateway-spec.md.
+CREATE TABLE payments (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    created timestamp NOT NULL,
+    created_by VARCHAR(40) NOT NULL,
+    modified timestamp NOT NULL,
+    modified_by VARCHAR(40) NOT NULL,
+    order_id VARCHAR(40) NOT NULL,
+    provider VARCHAR(16) NOT NULL,
+    method VARCHAR(32) NOT NULL,
+    provider_reference VARCHAR(64) DEFAULT NULL,
+    status VARCHAR(16) NOT NULL,
+    amount_minor BIGINT NOT NULL,
+    currency VARCHAR(3) NOT NULL,
+    test BOOLEAN NOT NULL,
+    redirect_url TEXT DEFAULT NULL,
+    provider_status VARCHAR(32) DEFAULT NULL,
+    error_reason VARCHAR(64) DEFAULT NULL,
+    status_checked_time timestamp DEFAULT NULL
+);
+ALTER TABLE payments ADD CONSTRAINT payment_order_fk FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE;
+CREATE UNIQUE INDEX idx_payments_provider_reference ON payments (provider, provider_reference);
+CREATE INDEX idx_payments_order_id ON payments (order_id, created DESC);
+CREATE INDEX idx_payments_status ON payments (status);
 
 CREATE TABLE order_items (
 	id VARCHAR(40) NOT NULL PRIMARY KEY,

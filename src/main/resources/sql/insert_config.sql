@@ -77,3 +77,9 @@ VALUES (
     ON CONFLICT (entry_key) DO UPDATE SET entry_value = EXCLUDED.entry_value;
 
 -- Note: The AI agent requires OPENAI_API_KEY environment variable to be set
+
+-- Payment gateways (docs/payments/COMGATE.md). Credentials are only in env vars COMGATE_MERCHANT_ID, COMGATE_SECRET.
+INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.enabled', 'false');
+INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.test', 'true');
+INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.methods', 'ONLINE_CARD,ONLINE_BANK');
+INSERT INTO config (entry_key, entry_value) VALUES ('payments.simpleshop.enabled', 'true');
