@@ -33,7 +33,7 @@ Run only targeted tests (low-RAM machine), e.g. `./gradlew test --tests "org.xbe
       mailing failure), `MemberSectionMailerImplTest`, `PasswordSetupMailerImplTest`.
 - [x] 12. Docs: README feature list, spec status. `ktlintCheck`, targeted tests, full `./gradlew test` once at the end.
 - [x] 13. Local verification in a browser: admin page (create series, edit steps), e-mail preview, unsubscribe page.
-- [ ] 14. PR ready: checks green, review comments fixed.
+- [x] 14. PR ready: checks green, review comments fixed.
 
 ## Deployment notes
 

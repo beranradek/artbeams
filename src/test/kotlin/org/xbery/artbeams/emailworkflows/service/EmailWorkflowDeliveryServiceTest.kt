@@ -120,6 +120,16 @@ class EmailWorkflowDeliveryServiceTest :
             verify { f.repository.markSent("delivery-1", now) }
         }
 
+        "fixed time delivery without a stored zone uses the default zone and does not fail the batch" {
+            val now = Instant.parse("2026-12-21T09:30:00Z") // 10:30 CET
+            val f = Fixture(now)
+            f.delivery(sendTime = LocalTime.of(9, 0), zone = null)
+
+            f.service.deliverDue()
+
+            verify { f.repository.markSent("delivery-1", now) }
+        }
+
         "moves a late fixed time delivery to the next day instead of sending it at night" {
             val now = Instant.parse("2026-12-21T22:30:00Z") // 23:30 CET
             val f = Fixture(now)

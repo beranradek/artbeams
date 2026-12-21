@@ -6,6 +6,7 @@ import org.xbery.artbeams.common.web.WebLinkBuilder
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflow
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import java.time.Clock
@@ -40,7 +41,7 @@ class EmailWorkflowDeliveryService(
             return
         }
         val nextWindow = delivery.sendTime?.let { sendTime ->
-            EmailWorkflowSchedule.nextSendWindowStart(now, sendTime, requireNotNull(delivery.timeZone))
+            EmailWorkflowSchedule.nextSendWindowStart(now, sendTime, delivery.timeZone ?: EmailWorkflow.DEFAULT_TIME_ZONE)
         }
         if (nextWindow != null) {
             // Reason: a late delivery (downtime, retry backoff) must not reach the recipient at night.
