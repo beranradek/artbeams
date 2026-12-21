@@ -8,6 +8,7 @@ import org.xbery.artbeams.banktransfer.domain.CzechBankAccount
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.Normalizer
@@ -15,6 +16,8 @@ import java.text.Normalizer
 /**
  * Prepares bank transfer instructions (incl. QR Platba payload) for an order.
  * Uses only real data of the order and configured bank account; never falls back to any default value.
+ * Instructions are prepared only for an order recorded as paid by bank transfer: a customer who pays (or paid)
+ * online through a payment gateway, or whose payment method is unknown, must not be asked to transfer money.
  *
  * @author Radek Beran
  */
@@ -30,6 +33,16 @@ class BankTransferInstructionsService(
         }
         if (order.state != OrderState.CREATED && order.state != OrderState.CONFIRMED) {
             return BankTransferInstructionsResult.Unavailable(MSG_NOT_PAYABLE)
+        }
+        if (order.paymentMethod == PaymentMethod.PAYMENT_GATEWAY) {
+            return BankTransferInstructionsResult.Unavailable(MSG_GATEWAY_PAYMENT_PENDING)
+        }
+        if (order.paymentMethod != PaymentMethod.BANK_TRANSFER) {
+            logger.info(
+                "Bank transfer instructions are not shown for order ${order.orderNumber} with payment method " +
+                    "${order.paymentMethod}, only for ${PaymentMethod.BANK_TRANSFER}"
+            )
+            return BankTransferInstructionsResult.Unavailable(MSG_PAYMENT_METHOD_UNKNOWN)
         }
 
         val account = findBankAccount() ?: return unavailable(order, "bank account is not configured or is invalid")
@@ -90,9 +103,17 @@ class BankTransferInstructionsService(
         const val MSG_PAYMENT_DATA_MISSING =
             "Platební údaje teď nelze zobrazit. Pro platbu použijte údaje z e-mailu s potvrzením objednávky, " +
                 "nebo nás prosím kontaktujte."
+        const val MSG_GATEWAY_PAYMENT_PENDING =
+            "Platbu online zpracovává platební brána. Nic dalšího převádět nemusíte. Jakmile platbu obdržíme, " +
+                "pošleme vám e-mail s přístupem k produktu."
+        const val MSG_PAYMENT_METHOD_UNKNOWN =
+            "Pokud jste platili online (např. kartou), nic dalšího převádět nemusíte - o přijetí platby vás budeme " +
+                "informovat e-mailem. Pokud jste zvolili platbu převodem, platební údaje najdete v e-mailu " +
+                "s potvrzením objednávky."
         const val MSG_ORDER_NOT_FOUND =
-            "Objednávku jsme zatím nenašli, a proto nelze zobrazit platební údaje. Pro platbu použijte údaje " +
-                "z e-mailu s potvrzením objednávky, nebo nás prosím kontaktujte."
+            "Objednávku jsme zatím nenašli. Pokud jste platili online (např. kartou), nic dalšího převádět nemusíte - " +
+                "o přijetí platby vás budeme informovat e-mailem. Pokud jste zvolili platbu převodem, platební údaje " +
+                "najdete v e-mailu s potvrzením objednávky."
 
         /** Czech variable symbol: up to 10 digits. */
         private val VARIABLE_SYMBOL_REGEX = Regex("^[0-9]{1,10}$")

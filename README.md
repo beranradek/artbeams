@@ -29,6 +29,7 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * SimpleShop.cz order and payment callbacks (secret-protected, idempotent, optional payment verification via SimpleShop API),
   payment method recorded for every order and bank transfer QR code (QR Platba) built from real order data.
   See [docs/SIMPLESHOP_INTEGRATION.md](docs/SIMPLESHOP_INTEGRATION.md#order-and-payment-callbacks).
+  Card payments through Comgate in SimpleShop: [docs/payments/SIMPLESHOP_COMGATE_SETUP.md](docs/payments/SIMPLESHOP_COMGATE_SETUP.md).
 
 ## MailerLite Webhook Configuration
 

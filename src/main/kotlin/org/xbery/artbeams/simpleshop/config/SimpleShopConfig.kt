@@ -53,8 +53,16 @@ class SimpleShopConfig(
     /**
      * IDs of SimpleShop payment methods (SimpleShop variable {id_payment_method}) that represent a bank transfer.
      */
-    fun getBankTransferPaymentMethodIds(): Set<String> = appConfig
-        .findConfig(BANK_TRANSFER_PAYMENT_METHOD_IDS_KEY)
+    fun getBankTransferPaymentMethodIds(): Set<String> = findIdSet(BANK_TRANSFER_PAYMENT_METHOD_IDS_KEY)
+
+    /**
+     * IDs of SimpleShop payment methods (SimpleShop variable {id_payment_method}) that represent an online payment
+     * through a payment gateway connected in SimpleShop (e.g. Comgate card payment).
+     */
+    fun getGatewayPaymentMethodIds(): Set<String> = findIdSet(GATEWAY_PAYMENT_METHOD_IDS_KEY)
+
+    private fun findIdSet(key: String): Set<String> = appConfig
+        .findConfig(key)
         ?.split(',')
         ?.map { it.trim() }
         ?.filter { it.isNotEmpty() }
@@ -68,6 +76,7 @@ class SimpleShopConfig(
         const val DELIVERY_PAGE_SECRET_KEY = "invoicingSystem.secret"
         const val VERIFY_PAYMENT_VIA_API_KEY = "simpleshop.callback.verifyPaymentViaApi"
         const val BANK_TRANSFER_PAYMENT_METHOD_IDS_KEY = "simpleshop.bankTransferPaymentMethodIds"
+        const val GATEWAY_PAYMENT_METHOD_IDS_KEY = "simpleshop.gatewayPaymentMethodIds"
 
         /** Recommended minimal length of a secret; shorter secrets are accepted (compatibility), but logged as weak. */
         const val RECOMMENDED_MIN_SECRET_LENGTH = 32

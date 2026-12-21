@@ -21,13 +21,12 @@ import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
-import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
-import org.xbery.artbeams.simpleshop.config.SimpleShopConfig
 import org.xbery.artbeams.simpleshop.service.SimpleShopApiClient
 import org.xbery.artbeams.simpleshop.service.SimpleShopCallbackVerifier
+import org.xbery.artbeams.simpleshop.service.SimpleShopPaymentMethodResolver
 import org.xbery.artbeams.userproducts.service.UserProductService
 import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.service.UserService
@@ -48,7 +47,7 @@ class PaidProductController(
     private val orderService: OrderService,
     private val userProductService: UserProductService,
     private val simpleShopApiClient: SimpleShopApiClient,
-    private val simpleShopConfig: SimpleShopConfig,
+    private val paymentMethodResolver: SimpleShopPaymentMethodResolver,
     private val callbackVerifier: SimpleShopCallbackVerifier,
     private val bankTransferInstructionsService: BankTransferInstructionsService
 ) : BaseController(controllerComponents) {
@@ -66,7 +65,10 @@ class PaidProductController(
      * "Thank you" page for given product, displayed AFTER confirmation of order form and possible related online
      * payment. This page is also shown in the case when an offline payment (such as bank transfer) should be performed yet,
      * thus it is NOT a page offering access to the paid product.
-     * Bank transfer QR code is rendered only from real data of the order; if they are missing, a message is shown instead.
+     * Bank transfer QR code is rendered only for an unpaid order recorded as paid by bank transfer, from real data
+     * of the order. Otherwise (e.g. online gateway payment, unknown payment method), a message is shown instead.
+     * Reason: SimpleShop redirects a customer who pays online to this page only after the payment, possibly before
+     * the payment callback arrives, so the customer must never be asked to transfer money again.
      */
     @GetMapping("/produkt/{slug}/podekovani")
     fun showProductThankYouPage(
@@ -94,6 +96,7 @@ class PaidProductController(
 
     /**
      * SimpleShop webhook "Webhook po objednání" - creates order of the product (idempotent).
+     * @param simpleShopPaymentMethodId SimpleShop payment method ID chosen by the customer (variable {id_payment_method})
      */
     @GetMapping("/produkt/{slug}/ordered")
     fun createOrder(
@@ -101,7 +104,8 @@ class PaidProductController(
         @PathVariable slug: String,
         @RequestParam(PARAM_MAIL, required = false) mail: String?,
         @RequestParam(PARAM_ORDER_NUMBER, required = false) orderNumber: String?,
-        @RequestParam(PARAM_SECRET, required = false) secret: String?
+        @RequestParam(PARAM_SECRET, required = false) secret: String?,
+        @RequestParam(PARAM_PAYMENT_METHOD_ID, required = false) simpleShopPaymentMethodId: String?
     ): ResponseEntity<String> = handleCallback("ordered", slug) {
         callbackVerifier.verifyWebhookSecret(secret)
         val validMail = requireValidMail(mail)
@@ -126,7 +130,7 @@ class PaidProductController(
             product,
             validOrderNumber,
             OrderState.CONFIRMED,
-            PaymentMethod.SIMPLESHOP
+            paymentMethodResolver.resolveOrderedPaymentMethod(simpleShopPaymentMethodId)
         )
 
         // Add product to user's library if not already there (access is granted only after payment)
@@ -161,7 +165,8 @@ class PaidProductController(
         requireOrderItemOfProductAndUser(order, product, user)
         callbackVerifier.verifyPaymentViaApiIfEnabled(validDocumentId, validOrderNumber)
 
-        when (orderService.confirmPayment(order.id, resolveSimpleShopPaymentMethod(simpleShopPaymentMethodId))) {
+        val paymentMethod = paymentMethodResolver.resolvePaidPaymentMethod(simpleShopPaymentMethodId, order.paymentMethod)
+        when (orderService.confirmPayment(order.id, paymentMethod)) {
             PaymentConfirmationResult.CONFIRMED -> {
                 ResponseEntity.ok("Order updated as paid")
             }
@@ -270,15 +275,6 @@ class PaidProductController(
             // Don't block the order on validation errors, just log them
             // The invoicing system has already confirmed the order
             logger.error("SimpleShop product validation error for product $simpleShopProductId: ${e.message}", e)
-        }
-    }
-
-    private fun resolveSimpleShopPaymentMethod(simpleShopPaymentMethodId: String?): PaymentMethod {
-        val id = simpleShopPaymentMethodId?.trim()
-        return if (!id.isNullOrEmpty() && id in simpleShopConfig.getBankTransferPaymentMethodIds()) {
-            PaymentMethod.BANK_TRANSFER
-        } else {
-            PaymentMethod.SIMPLESHOP
         }
     }
 
