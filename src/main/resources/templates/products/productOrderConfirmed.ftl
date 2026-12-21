@@ -22,6 +22,11 @@
   <#elseif paymentInfoMessage??>
     <div class="alert alert-info" role="status">${paymentInfoMessage?html}</div>
   </#if>
+  <#-- Reason: soft opt-in (act 480/2004 Sb., section 7(3)) - product info e-mails are part of the purchase. -->
+  <p class="text-muted small mt-4">
+    Součástí nákupu jsou informační e-maily k zakoupenému produktu. Jejich zasílání můžete kdykoli zrušit
+    odkazem pro odhlášení v každém z nich.
+  </p>
 </div>
 
 <#if bankTransfer??>

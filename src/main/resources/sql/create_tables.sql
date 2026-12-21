@@ -146,7 +146,11 @@ CREATE TABLE email_workflows (
     modified_by VARCHAR(40) NOT NULL,
     product_id VARCHAR(40) NOT NULL,
     name VARCHAR(160) NOT NULL,
-    active boolean NOT NULL DEFAULT TRUE
+    active boolean NOT NULL DEFAULT TRUE,
+    -- ACQUISITION (order item acquired) or DOWNLOAD (product downloaded, "e-mail series").
+    trigger_event VARCHAR(20) NOT NULL DEFAULT 'ACQUISITION' CHECK (trigger_event IN ('ACQUISITION', 'DOWNLOAD')),
+    -- IANA time zone of fixed send times of steps.
+    time_zone VARCHAR(64) NOT NULL DEFAULT 'Europe/Prague'
 );
 CREATE INDEX idx_email_workflows_product_active ON email_workflows (product_id, active);
 
@@ -156,6 +160,9 @@ CREATE TABLE email_workflow_steps (
     email_template_id VARCHAR(40) NOT NULL REFERENCES email_templates (id),
     step_order integer NOT NULL,
     delay_minutes integer NOT NULL CHECK (delay_minutes >= 0),
+    delay_days integer NOT NULL DEFAULT 0 CHECK (delay_days BETWEEN 0 AND 3650),
+    -- Local time of day in the workflow time zone; NULL means relative delay (days + minutes after the trigger).
+    send_time time DEFAULT NULL,
     UNIQUE (workflow_id, step_order)
 );
 
@@ -164,12 +171,19 @@ CREATE TABLE email_workflow_runs (
     workflow_id VARCHAR(40) NOT NULL REFERENCES email_workflows (id),
     user_id VARCHAR(40) NOT NULL,
     product_id VARCHAR(40) NOT NULL,
+    -- Trigger key: order item ID for ACQUISITION; for DOWNLOAD the paid order item ID (a new purchase after a refund
+    -- starts a new run) or the user ID for a free product (one run per user and workflow).
     acquisition_id VARCHAR(40) NOT NULL,
     started_at timestamp NOT NULL,
     completed_at timestamp DEFAULT NULL,
     cancelled_at timestamp DEFAULT NULL,
+    cancel_reason VARCHAR(200) DEFAULT NULL,
+    unsubscribe_token VARCHAR(64) NOT NULL,
+    -- NEWS (NEWS consent required at send time) or PURCHASE (paid order, soft opt-in, unsubscribe link only).
+    consent_basis VARCHAR(16) NOT NULL DEFAULT 'NEWS' CHECK (consent_basis IN ('NEWS', 'PURCHASE')),
     UNIQUE (workflow_id, acquisition_id)
 );
+CREATE UNIQUE INDEX idx_email_workflow_runs_unsubscribe_token ON email_workflow_runs (unsubscribe_token);
 CREATE INDEX idx_email_workflow_runs_user_product ON email_workflow_runs (user_id, product_id);
 
 CREATE TABLE email_workflow_deliveries (
@@ -184,6 +198,9 @@ CREATE TABLE email_workflow_deliveries (
     attempts integer NOT NULL DEFAULT 0,
     next_attempt_at timestamp DEFAULT NULL,
     last_error VARCHAR(1000) DEFAULT NULL,
+    -- Copied from the step and workflow: a fixed time delivery is sent only within its daily send window.
+    send_time time DEFAULT NULL,
+    time_zone VARCHAR(64) DEFAULT NULL,
     UNIQUE (run_id, step_id)
 );
 CREATE INDEX idx_email_workflow_deliveries_due ON email_workflow_deliveries (next_attempt_at) WHERE sent_at IS NULL;

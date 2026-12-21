@@ -129,6 +129,7 @@ class UserProductController(
             // Update order item as downloaded
             orderService.updateOrderItemDownloaded(orderItem.id, Instant.now())
             freeProductController.sendProductDownloadedNotification(product, user)
+            freeProductController.startEmailSeriesAfterDownload(product, user)
 
             // Log product download activity
             try {

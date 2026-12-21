@@ -30,7 +30,7 @@ import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
-import org.xbery.artbeams.emailworkflows.service.EmailWorkflowAcquisitionService
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowTriggerService
 import org.xbery.artbeams.faq.domain.FaqEntityType
 import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.mailing.api.MailingApi
@@ -66,7 +66,7 @@ class FreeProductController(
     private val userService: UserService,
     private val consentService: ConsentService,
     private val orderService: OrderService,
-    private val emailWorkflowAcquisitionService: EmailWorkflowAcquisitionService,
+    private val emailWorkflowTriggerService: EmailWorkflowTriggerService,
     private val userProductService: UserProductService,
     private val mediaRepository: MediaRepository,
     private val mailSender: MailgunMailSender,
@@ -173,7 +173,7 @@ class FreeProductController(
             if (orderItems.isNotEmpty()) {
                 val latestOrderItem = orderItems.maxByOrNull { it.common.created }
                 latestOrderItem?.let { item ->
-                    emailWorkflowAcquisitionService.startForAcquisition(user.id, product.id, item.id)
+                    emailWorkflowTriggerService.startForAcquisition(user.id, product.id, item.id, purchased = false)
                 }
                 latestOrderItem?.orderId?.let { orderId ->
                     orderService.updateOrderState(orderId, OrderState.SHIPPED)
@@ -245,6 +245,7 @@ class FreeProductController(
             logger.info("Order ${orderItem.orderId} state updated to SHIPPED after user downloaded free product ${product.slug}")
 
             sendProductDownloadedNotification(product, user)
+            startEmailSeriesAfterDownload(product, user)
 
             ResponseEntity
                 .ok()
@@ -448,6 +449,18 @@ class FreeProductController(
             value
         } else {
             null
+        }
+    }
+
+    /**
+     * Starts e-mail series of the product for the user (once per user, repeated downloads do nothing).
+     * A failure is logged and never breaks the download.
+     */
+    fun startEmailSeriesAfterDownload(product: Product, user: User) {
+        try {
+            emailWorkflowTriggerService.startForDownload(user.id, product.id, paidProduct = !product.priceRegular.isZero())
+        } catch (ex: Exception) {
+            logger.error("Error while starting e-mail series of product ${product.slug} for user ${user.id}: ${ex.message}", ex)
         }
     }
 

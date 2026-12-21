@@ -25,6 +25,11 @@ Evernote API for Evernote integration, Google reCaptcha and more.
   (real applications authenticate with Evernote using OAuth, but for the purpose of exploring the API, you can get a developer token that allows you to access your own Evernote account. To get a developer token, visit https://www.evernote.com/api/DeveloperToken.action).
 * Mailer for Mailgun transactional emails.
 * Product e-mail workflows: administrators can compose delayed sequences from non-system templates; deliveries use a durable, consent-aware retrying outbox with at-least-once delivery semantics.
+* Product e-mail series: a workflow can start on product download (once per purchase of a paid product, once per user
+  for a free one; paying customers get it on the purchase basis, free products need NEWS consent). Steps are sent on a
+  day offset at a fixed local time (e.g. 09:00 Europe/Prague, DST-safe, never at night), every e-mail has an unsubscribe
+  link and one-click `List-Unsubscribe` headers, and a refund stops the series and sends a refund e-mail to the customer.
+  See [docs/email-series/email-series-spec.md](docs/email-series/email-series-spec.md).
 * MailerLite webhook integration for real-time subscriber status synchronization.
 * SimpleShop.cz order and payment callbacks (secret-protected, idempotent, optional payment verification via SimpleShop API),
   payment method recorded for every order and bank transfer QR code (QR Platba) built from real order data.
@@ -101,6 +106,7 @@ This involves also changes in templates (but change in a template does not invok
 * Configure database in application.properties.
 * Create DB tables using sql/create*.sql scripts.
 * On an existing database, apply `src/main/resources/sql/migrations/add_email_templates.sql` and then `src/main/resources/sql/migrations/add_email_workflows.sql` before deploying the workflow feature.
+* Then apply `src/main/resources/sql/migrations/add_email_series.sql` before deploying the e-mail series feature.
 * Fill in DB tables using sql/insert*.sql scripts, fill in your own configuration and translations.
 * Run application with local config: `./gradlew :bootRun --args='--spring.profiles.active=local'`, or:
 * Run Application main class with VM options: `-DJDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/<db-name> -DJDBC_DATABASE_USERNAME=... -DJDBC_DATABASE_PASSWORD=...`

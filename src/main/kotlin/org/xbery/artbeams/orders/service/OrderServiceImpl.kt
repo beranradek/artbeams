@@ -10,7 +10,7 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
-import org.xbery.artbeams.emailworkflows.service.EmailWorkflowAcquisitionService
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowTriggerService
 import org.xbery.artbeams.members.service.MemberSectionMailer
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderInfo
@@ -44,7 +44,7 @@ class OrderServiceImpl(
     private val activityLogService: UserActivityLogService,
     private val adminNotificationService: org.xbery.artbeams.admin.notification.AdminNotificationService,
     private val systemEventLogService: SystemEventLogService,
-    private val emailWorkflowAcquisitionService: EmailWorkflowAcquisitionService
+    private val emailWorkflowTriggerService: EmailWorkflowTriggerService
 ) : OrderService {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -183,7 +183,7 @@ class OrderServiceImpl(
         // Subscribe user to final mailing groups for paid products
         val orderItems = orderItemRepository.findByOrderId(orderId)
         orderItems.forEach { item ->
-            emailWorkflowAcquisitionService.startForAcquisition(userId, item.productId, item.id)
+            emailWorkflowTriggerService.startForAcquisition(userId, item.productId, item.id, purchased = true)
         }
         val products by lazy { productService.findProducts() }
         orderItems.forEach { orderItem ->
