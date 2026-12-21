@@ -296,7 +296,10 @@ class ArticleEditingAgent(
                             builder.addUserMessage(msg.content)
                         }
                     }
-                    MessageRole.ASSISTANT -> builder.addAssistantMessage(msg.content)
+
+                    MessageRole.ASSISTANT -> {
+                        builder.addAssistantMessage(msg.content)
+                    }
                 }
             }
 

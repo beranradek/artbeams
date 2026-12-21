@@ -1,6 +1,5 @@
 package org.xbery.artbeams.emailworkflows.admin
 
-import jakarta.servlet.http.HttpServletRequest
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -13,6 +12,7 @@ import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.emailtemplates.repository.EmailTemplateRepository
 import org.xbery.artbeams.emailworkflows.service.EmailWorkflowService
 import org.xbery.artbeams.products.service.ProductService
+import jakarta.servlet.http.HttpServletRequest
 
 @Controller
 @RequestMapping("/admin/email-workflows")

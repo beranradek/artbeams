@@ -109,16 +109,25 @@ class ImageGeneratingAgentController(
 
                 // Provide user-friendly error message
                 val userMessage = when {
-                    e.message?.contains("server had an error") == true ->
+                    e.message?.contains("server had an error") == true -> {
                         "The OpenAI server reported an error while processing. Please try again."
-                    e.message?.contains("rate limit") == true ->
+                    }
+
+                    e.message?.contains("rate limit") == true -> {
                         "Request limit exceeded. Please wait a moment and try again."
-                    e.message?.contains("timeout") == true ->
+                    }
+
+                    e.message?.contains("timeout") == true -> {
                         "The time limit expired. Please try again."
-                    e.message?.contains("content policy") == true ->
+                    }
+
+                    e.message?.contains("content policy") == true -> {
                         "Your request was rejected due to OpenAI safety rules. Try a different image description."
-                    else ->
+                    }
+
+                    else -> {
                         "An error occurred while generating the image: ${e.message ?: "Unknown error"}"
+                    }
                 }
 
                 job.error = userMessage
@@ -161,9 +170,11 @@ class ImageGeneratingAgentController(
                     response["tempImageId"] = tempImageId
                 }
             }
+
             JobStatus.ERROR -> {
                 response["error"] = job.error ?: "Unknown error"
             }
+
             else -> {} // PROCESSING or CANCELLED
         }
 

@@ -162,6 +162,7 @@ class EmailValidator {
                     }
 
                     EmailValidationError.BAD_CHARACTER -> {}
+
                     EmailValidationError.DOUBLE_PERIOD_IN_DOMAIN -> {
                         if (domainSuggestion.isNotEmpty()) {
                             domainSuggestion = domainSuggestion.replace("\\.{2,}".toRegex(), ".")
@@ -320,10 +321,9 @@ class EmailValidator {
                 }
             } else if (isHyphen(ch)) { //spojovnik/minus
                 sb.append(ch)
-                if (part === EmailPart.DOMAIN && sb.length == 1) //spojovnik nemuze byt na zacatku domeny
-                    {
-                        addError(email, EmailValidationError.HYPHEN_FOLLOWING_AT)
-                    }
+                if (part === EmailPart.DOMAIN && sb.length == 1) { //spojovnik nemuze byt na zacatku domeny
+                    addError(email, EmailValidationError.HYPHEN_FOLLOWING_AT)
+                }
                 if (part === EmailPart.DOMAIN) {
                     domainStr.append(ch)
                 }
@@ -358,10 +358,9 @@ class EmailValidator {
                 if (part === EmailPart.DOMAIN) {
                     domainStr.append(ch)
                 }
-                if (part === EmailPart.DOMAIN || part === EmailPart.LOCAL_PART) //mezera je povolena pouze v uvozovkach
-                    {
-                        addError(email, EmailValidationError.BAD_CHARACTER)
-                    }
+                if (part === EmailPart.DOMAIN || part === EmailPart.LOCAL_PART) { //mezera je povolena pouze v uvozovkach
+                    addError(email, EmailValidationError.BAD_CHARACTER)
+                }
             } else if (isNameSpecialCharacter(ch)) {
                 sb.append(ch)
                 if (part === EmailPart.DOMAIN) {

@@ -82,7 +82,7 @@ class UserAccessServiceImpl(
 
     // Cron pattern: second, minute, hour, day, month, weekday
     @Scheduled(cron = "0 1 0 * * *", zone = APP_ZONE_ID)
-    @CacheEvict(value = [ EntityAccessCount.CacheName ], allEntries = true)
+    @CacheEvict(value = [EntityAccessCount.CacheName], allEntries = true)
     override fun aggregateUserAccesses() {
         val operationMsg = "User access aggregation task"
         logger.info("$operationMsg - started")

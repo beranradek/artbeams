@@ -19,15 +19,25 @@ class EmailWorkflowService(
 
     @Transactional
     fun create(productId: String, name: String, active: Boolean, templateIds: List<String>, delays: List<Int>, actorId: String): EmailWorkflow {
-        val workflow = EmailWorkflow(AssetAttributes.EMPTY.updatedWith(actorId), productId, normalizedName(name), active, validatedSteps(templateIds, delays))
+        val workflow =
+            EmailWorkflow(AssetAttributes.EMPTY.updatedWith(actorId), productId, normalizedName(name), active, validatedSteps(templateIds, delays))
         validateReferences(workflow)
         return workflows.save(workflow)
     }
 
     @Transactional
-    fun update(id: String, productId: String, name: String, active: Boolean, templateIds: List<String>, delays: List<Int>, actorId: String): EmailWorkflow {
+    fun update(
+        id: String,
+        productId: String,
+        name: String,
+        active: Boolean,
+        templateIds: List<String>,
+        delays: List<Int>,
+        actorId: String
+    ): EmailWorkflow {
         val existing = requireNotNull(workflows.findById(id)) { "E-mail workflow not found" }
-        val workflow = EmailWorkflow(existing.common.updatedWith(actorId), productId, normalizedName(name), active, validatedSteps(templateIds, delays))
+        val workflow =
+            EmailWorkflow(existing.common.updatedWith(actorId), productId, normalizedName(name), active, validatedSteps(templateIds, delays))
         validateReferences(workflow)
         return workflows.update(workflow)
     }

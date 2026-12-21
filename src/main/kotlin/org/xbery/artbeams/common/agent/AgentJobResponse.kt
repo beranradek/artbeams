@@ -38,9 +38,11 @@ object AgentJobResponse {
                     response["articleContent"] = job.articleContent!!
                 }
             }
+
             JobStatus.ERROR -> {
                 response["error"] = job.error ?: "Neznámá chyba"
             }
+
             else -> {} // No additional data for PROCESSING or CANCELLED
         }
 

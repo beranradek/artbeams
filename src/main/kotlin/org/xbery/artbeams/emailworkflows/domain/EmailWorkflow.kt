@@ -8,7 +8,9 @@ data class EmailWorkflow(
     val name: String,
     val active: Boolean,
     val steps: List<EmailWorkflowStep>
-) { val id: String get() = common.id }
+) {
+    val id: String get() = common.id
+}
 
 data class EmailWorkflowStep(
     val id: String,
@@ -16,7 +18,10 @@ data class EmailWorkflowStep(
     val order: Int,
     val delayMinutes: Int
 ) {
-    init { require(order >= 0); require(delayMinutes >= 0) }
+    init {
+        require(order >= 0)
+        require(delayMinutes >= 0)
+    }
 }
 
 data class EmailWorkflowRun(
