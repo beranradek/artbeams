@@ -13,6 +13,8 @@ import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.orders.admin.service.OrderCreatingAdminService
 import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.service.OrderService
+import org.xbery.artbeams.payments.admin.PaymentAdminController
+import org.xbery.artbeams.payments.service.PaymentService
 import org.xbery.artbeams.refunds.service.RefundRequestService
 import jakarta.servlet.http.HttpServletRequest
 
@@ -26,6 +28,7 @@ class OrderAdminController(
     private val orderService: OrderService,
     private val orderCreatingAdminService: OrderCreatingAdminService,
     private val refundRequestService: RefundRequestService,
+    private val paymentService: PaymentService,
     private val common: ControllerComponents
 ) : BaseController(common) {
     private val tplBasePath: String = "admin/orders"
@@ -109,6 +112,10 @@ class OrderAdminController(
     ): Any = tryOrErrorResponse(request) {
         require(state != OrderState.REFUNDED) { "Confirm the order refund through the refund request." }
         orderService.updateOrderState(id, state)
+        if (state == OrderState.CANCELLED) {
+            // Pending gateway payments of a cancelled order must not be paid any more (best effort).
+            paymentService.cancelPendingPayments(id, common.getLoggedUser(request)?.id ?: id)
+        }
         redirect("/admin/orders")
     }
 
@@ -118,7 +125,9 @@ class OrderAdminController(
         val model = createModel(
             request,
             "order" to order,
-            "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name }
+            "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name },
+            "payments" to paymentService.findPaymentsOfOrder(id),
+            "paymentMessage" to request.getParameter(PaymentAdminController.PARAM_MESSAGE)
         )
         return ModelAndView("$tplBasePath/orderDetail", model)
     }

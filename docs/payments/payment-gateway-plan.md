@@ -108,10 +108,11 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 9 - Admin
 
-- [ ] Order detail: list of payment attempts (provider, reference, method, status, amount, test, checked time),
-      "Check status" and "Refund through Comgate" buttons (POST + CSRF, confirm dialog). Order list shows provider/reference.
-- [ ] Admin cancel of an order calls `cancelPendingPayments`.
-- Tests: `OrderAdminController` payment action tests (refund calls service; non-admin denied by existing security).
+- [x] Order detail: list of payment attempts (provider, reference, method, status, amount, test, checked time),
+      "Check status" and "Refund full amount" buttons (POST + CSRF, confirm dialog) in `payments/admin/PaymentAdminController`.
+- [x] Admin cancel of an order calls `cancelPendingPayments`.
+- Tests: `PaymentAdminControllerTest` (refund calls service; Comgate error shown; payment of another order 404;
+  status check). Non-admin access is denied by the existing `/admin/**` security rule.
 
 ## Step 10 - Config and docs
 

@@ -99,6 +99,75 @@
   </div>
 </div>
 
+<#if paymentMessage??>
+  <div class="alert alert-info" role="status">${paymentMessage?html}</div>
+</#if>
+
+<#if payments?? && payments?has_content>
+<div class="row mb-4">
+  <div class="col-md-12">
+    <h3>Gateway Payments</h3>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Created</th>
+            <th>Provider</th>
+            <th>Reference</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Amount</th>
+            <th>Mode</th>
+            <th>Last check</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <#list payments as payment>
+            <tr>
+              <td>${payment.created?string["d.M.yyyy, HH:mm:ss"]}</td>
+              <td>${payment.provider.name()}</td>
+              <td>${(payment.providerReference!"-")?html}</td>
+              <td>${payment.method.label?html}</td>
+              <td>
+                <span class="badge <#if payment.status.name() == "PAID">text-bg-success<#elseif payment.status.name() == "PENDING">text-bg-info<#elseif payment.status.name() == "REFUNDED">text-bg-warning<#else>text-bg-secondary</#if>">${payment.status.name()}</span>
+                <#if payment.errorReason??><br/><small class="text-muted">${payment.errorReason?html}</small></#if>
+              </td>
+              <td>${(payment.amount.value / 100)?string["0.00"]} ${payment.amount.currency}</td>
+              <td><#if payment.test><span class="badge text-bg-warning">TEST</span><#else>production</#if></td>
+              <td><#if payment.statusChecked??>${payment.statusChecked?string["d.M.yyyy, HH:mm:ss"]}<#else>-</#if></td>
+              <td class="text-nowrap">
+                <#if payment.providerReference??>
+                  <form action="/admin/orders/${order.id}/payments/${payment.id}/check" method="POST" class="d-inline">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Check status</button>
+                  </form>
+                </#if>
+                <#if payment.status.name() == "PAID" && order.state.name() != "REFUNDED">
+                  <form action="/admin/orders/${order.id}/payments/${payment.id}/refund" method="POST" class="d-inline admin-refund-form">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Refund full amount</button>
+                  </form>
+                </#if>
+              </td>
+            </tr>
+          </#list>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script nonce="${_cspNonce}">
+  document.querySelectorAll('.admin-refund-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (!confirm('Refund the full amount through the payment gateway? This cannot be undone.')) {
+        event.preventDefault();
+      }
+    });
+  });
+</script>
+</#if>
+
 <div class="row">
   <div class="col-md-12">
     <h3>Admin Notes</h3>
