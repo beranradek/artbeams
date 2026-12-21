@@ -27,6 +27,14 @@ class PaymentGatewayRegistry(
     fun anyGatewayEnabled(): Boolean = gatewaysByProvider.values.any { it.isEnabled() }
 
     /**
+     * Returns gateway of the provider even when it is disabled for new checkouts.
+     * Reason: notifications and status checks of existing payments must be processed after a gateway is disabled.
+     * @throws PaymentGatewayException if no gateway is registered for the provider
+     */
+    fun requireRegistered(provider: PaymentProvider): PaymentGateway = gatewaysByProvider[provider]
+        ?: throw PaymentGatewayException(provider, null, "Payment gateway $provider is not registered", retryable = false)
+
+    /**
      * Returns enabled gateway of the provider.
      * @throws PaymentGatewayException if the provider has no gateway or the gateway is disabled
      */

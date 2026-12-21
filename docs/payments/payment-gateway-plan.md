@@ -65,11 +65,12 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 6 - Payment service
 
-- [ ] `payments/service/PaymentService.kt`: `startPayment(order, method, customer, returnUrls)`,
-      `handleNotification(provider, notification)`, `verifyAndApply(payment)`, `refund(paymentId, adminCtx)`,
-      `cancelPendingPayments(orderId)`. Cross-checks of section 6.4/5; system events; activity log `PAYMENT_REFUNDED`.
-- [ ] New `SystemEventType` values and `ActionType.PAYMENT_REFUNDED`.
-- [ ] `GatewayPaymentConfirmedEvent` published after `CONFIRMED` (extension point for invoicing, spec 6.7).
+- [x] `payments/service/PaymentService.kt`: `startPayment(order, product, method, customer, returnUrls)`,
+      `refund(paymentId, adminUserId)`, `cancelPendingPayments(orderId)`; activity log `PAYMENT_REFUNDED`.
+- [x] `payments/service/PaymentVerificationService.kt`: `handleNotification(provider, notification)`,
+      `verifyAndApply(payment)` with the cross-checks of spec 6.4; system events.
+- [x] New `SystemEventType` values and `ActionType.PAYMENT_REFUNDED`.
+- [x] `GatewayPaymentConfirmedEvent` published after `CONFIRMED` (extension point for invoicing, spec 6.7).
 - Tests: `PaymentServiceTest` (MockK): create success / gateway error -> FAILED; verified PAID -> `confirmPayment` called;
   repeated PAID -> payment CAS false, `confirmPayment` returns ALREADY_PAID, no e-mail; CANCELLED; amount / refId / test
   mismatch -> no change + event; unknown transaction; ALREADY_PAID by another method -> `PAYMENT_DUPLICATE`; refund success
