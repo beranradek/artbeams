@@ -12,10 +12,10 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 1 - Domain types
 
-- [ ] `orders/domain/PaymentMethod.kt`: add `ONLINE_CARD`, `ONLINE_BANK`, `APPLE_PAY`, `GOOGLE_PAY` with Czech labels.
-- [ ] `payments/domain/PaymentProvider.kt`, `PaymentStatus.kt` (with `canTransitionTo` and `allowedPredecessors`),
+- [x] `orders/domain/PaymentMethod.kt`: add `ONLINE_CARD`, `ONLINE_BANK`, `APPLE_PAY`, `GOOGLE_PAY` with Czech labels.
+- [x] `payments/domain/PaymentProvider.kt`, `PaymentStatus.kt` (with `canTransitionTo` and `allowedPredecessors`),
       `MinorUnitAmount.kt` (from `Price`, validation), `Payment.kt`.
-- [ ] `payments/gateway/` value types: `CreatePaymentRequest`, `ReturnUrls`, `CreatedPayment`, `ProviderPaymentState`,
+- [x] `payments/gateway/` value types: `CreatePaymentRequest`, `ReturnUrls`, `CreatedPayment`, `ProviderPaymentState`,
       `IncomingNotification`, `NotificationReference`, `RefundPaymentRequest`, `RefundResult`, `CancelResult`,
       `PaymentGatewayException` (+ `...AuthenticationException`, `...TimeoutException`).
 - Tests: `PaymentStatusTest` (every allowed and forbidden transition), `MinorUnitAmountTest` (199.00 CZK -> 19900,
@@ -23,8 +23,8 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 2 - Gateway interface and registry
 
-- [ ] `payments/gateway/PaymentGateway.kt`, `PaymentGatewayRegistry.kt`, `CheckoutOption.kt`.
-- [ ] `payments/config/PaymentsConfig.kt` (AppConfig keys `payments.simpleshop.enabled`, `payments.methodProviders`).
+- [x] `payments/gateway/PaymentGateway.kt`, `PaymentGatewayRegistry.kt`, `CheckoutOption.kt`.
+- [x] `payments/config/PaymentsConfig.kt` (AppConfig keys `payments.simpleshop.enabled`, `payments.methodProviders`).
 - Tests: `PaymentGatewayRegistryTest` (only enabled gateways; method order; SimpleShop option on/off; `require` of a disabled
   provider fails; duplicate method -> provider priority).
 
@@ -41,23 +41,23 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 4 - Comgate API data types and client
 
-- [ ] `payments/comgate/config/ComgateConfig.kt`: AppConfig keys + `ComgateCredentials` from Spring properties
+- [x] `payments/comgate/config/ComgateConfig.kt`: AppConfig keys + `ComgateCredentials` from Spring properties
       `artbeams.payments.comgate.merchant-id|secret` (env `COMGATE_MERCHANT_ID`, `COMGATE_SECRET`); masked `toString`.
-- [ ] `payments/comgate/api/`: `ComgateCreatePaymentRequest`, `ComgateCreatePaymentResponse`,
+- [x] `payments/comgate/api/`: `ComgateCreatePaymentRequest`, `ComgateCreatePaymentResponse`,
       `ComgatePaymentStatusResponse`, `ComgateRefundRequest`, `ComgateResultResponse`, `ComgatePushNotification`,
       `ComgateResultCode`, `ComgateApiException`. KDoc on each class/field links the exact doc section.
-- [ ] `payments/comgate/api/ComgateApiClient.kt` (Java `HttpClient`, Jackson): `createPayment`, `getStatus`, `refund`,
+- [x] `payments/comgate/api/ComgateApiClient.kt` (Java `HttpClient`, Jackson): `createPayment`, `getStatus`, `refund`,
       `cancel`. KDoc with the doc URL per method. No logging of headers or bodies.
-- [ ] Test dependency `com.squareup.okhttp3:mockwebserver:4.12.0` in `build.gradle`.
+- [x] Test dependency `com.squareup.okhttp3:mockwebserver:4.12.0` in `build.gradle`.
 - Tests: `ComgateApiClientTest` with `MockWebServer`: path + method + Basic auth header + JSON fields for each call;
   success; every create error code group; status/refund/cancel error codes (1400, 1401, 1402); HTTP 400/403/500/204;
   read timeout -> `PaymentGatewayTimeoutException`; secret not present in exception messages.
 
 ## Step 5 - Comgate gateway
 
-- [ ] `payments/comgate/ComgateStatusMapper.kt` (status + used method mapping), `ComgateMethodMapper.kt`,
+- [x] `payments/comgate/ComgateStatusMapper.kt` (status + used method mapping), `ComgateMethodMapper.kt`,
       `ComgateLabel.kt` (1-16 code points), price range check per currency.
-- [ ] `payments/comgate/ComgateGateway.kt : PaymentGateway` (enabled only with credentials), `parseNotification`
+- [x] `payments/comgate/ComgateGateway.kt : PaymentGateway` (enabled only with credentials), `parseNotification`
       (JSON and form body; constant-time `merchant`/`secret` check).
 - Tests: `ComgateStatusMapperTest` (PENDING, AUTHORIZED, PAID, CANCELLED, unknown, null), `ComgateMethodMapperTest`,
   `ComgateGatewayTest` (request built from `CreatePaymentRequest`; notification valid / wrong secret / wrong merchant /
