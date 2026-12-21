@@ -24,6 +24,7 @@ class EmailWorkflowRunRepository(
     private val cancelledAt = instantField(name("email_workflow_runs", "cancelled_at"))
     private val cancelReason = field(name("email_workflow_runs", "cancel_reason"), String::class.java)
     private val unsubscribeToken = field(name("email_workflow_runs", "unsubscribe_token"), String::class.java)
+    private val consentBasis = field(name("email_workflow_runs", "consent_basis"), String::class.java)
 
     private val products = table(name("products"))
     private val productsId = field(name("products", "id"), String::class.java)
@@ -40,6 +41,7 @@ class EmailWorkflowRunRepository(
             .set(triggerKey, run.triggerKey)
             .set(startedAt, at)
             .set(unsubscribeToken, run.unsubscribeToken)
+            .set(consentBasis, run.consentBasis.name)
             .onConflict(workflowId, triggerKey)
             .doNothing()
             .execute() == 1

@@ -171,13 +171,16 @@ CREATE TABLE email_workflow_runs (
     workflow_id VARCHAR(40) NOT NULL REFERENCES email_workflows (id),
     user_id VARCHAR(40) NOT NULL,
     product_id VARCHAR(40) NOT NULL,
-    -- Trigger key: order item ID for ACQUISITION, user ID for DOWNLOAD (one run per user and workflow).
+    -- Trigger key: order item ID for ACQUISITION; for DOWNLOAD the paid order item ID (a new purchase after a refund
+    -- starts a new run) or the user ID for a free product (one run per user and workflow).
     acquisition_id VARCHAR(40) NOT NULL,
     started_at timestamp NOT NULL,
     completed_at timestamp DEFAULT NULL,
     cancelled_at timestamp DEFAULT NULL,
     cancel_reason VARCHAR(200) DEFAULT NULL,
     unsubscribe_token VARCHAR(64) NOT NULL,
+    -- NEWS (NEWS consent required at send time) or PURCHASE (paid order, soft opt-in, unsubscribe link only).
+    consent_basis VARCHAR(16) NOT NULL DEFAULT 'NEWS' CHECK (consent_basis IN ('NEWS', 'PURCHASE')),
     UNIQUE (workflow_id, acquisition_id)
 );
 CREATE UNIQUE INDEX idx_email_workflow_runs_unsubscribe_token ON email_workflow_runs (unsubscribe_token);

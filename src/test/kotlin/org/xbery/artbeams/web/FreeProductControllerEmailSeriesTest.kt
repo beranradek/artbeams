@@ -10,6 +10,7 @@ import org.xbery.artbeams.emailworkflows.service.EmailWorkflowTriggerService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.users.domain.User
+import java.math.BigDecimal
 
 class FreeProductControllerEmailSeriesTest :
     StringSpec({
@@ -34,17 +35,26 @@ class FreeProductControllerEmailSeriesTest :
             mockk(relaxed = true)
         )
 
-        "download starts the e-mail series of the product for the user" {
+        "download of a free product starts the e-mail series on the NEWS consent basis" {
             val trigger = mockk<EmailWorkflowTriggerService>(relaxed = true)
 
             controller(trigger).startEmailSeriesAfterDownload(product, user)
 
-            verify(exactly = 1) { trigger.startForDownload("user-1", "product-1") }
+            verify(exactly = 1) { trigger.startForDownload("user-1", "product-1", false) }
+        }
+
+        "download of a paid product starts the e-mail series on the purchase basis" {
+            val trigger = mockk<EmailWorkflowTriggerService>(relaxed = true)
+            val paidProduct = product.copy(priceRegular = Price(BigDecimal("490"), "CZK"))
+
+            controller(trigger).startEmailSeriesAfterDownload(paidProduct, user)
+
+            verify(exactly = 1) { trigger.startForDownload("user-1", "product-1", true) }
         }
 
         "failure of the e-mail series does not break the download" {
             val trigger = mockk<EmailWorkflowTriggerService>()
-            every { trigger.startForDownload(any(), any()) } throws IllegalStateException("DB down")
+            every { trigger.startForDownload(any(), any(), any()) } throws IllegalStateException("DB down")
 
             controller(trigger).startEmailSeriesAfterDownload(product, user)
         }

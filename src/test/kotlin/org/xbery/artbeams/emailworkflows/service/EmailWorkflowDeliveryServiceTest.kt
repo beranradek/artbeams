@@ -14,6 +14,7 @@ import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.domain.EmailTemplate
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.emailtemplates.service.RenderedEmail
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import java.time.Clock
@@ -51,7 +52,8 @@ class EmailWorkflowDeliveryServiceTest :
                 login: String = "radek@example.test",
                 attempts: Int = 1,
                 sendTime: LocalTime? = null,
-                zone: ZoneId? = null
+                zone: ZoneId? = null,
+                basis: EmailWorkflowConsentBasis = EmailWorkflowConsentBasis.NEWS
             ) = PendingEmailWorkflowDelivery(
                 "delivery-1",
                 email,
@@ -63,7 +65,8 @@ class EmailWorkflowDeliveryServiceTest :
                 attempts,
                 token,
                 sendTime,
-                zone
+                zone,
+                basis
             ).also { every { repository.claimDue(now, any(), 20) } returns listOf(it) }
         }
 
@@ -181,6 +184,17 @@ class EmailWorkflowDeliveryServiceTest :
 
             verify { f.repository.cancel("delivery-1", Instant.EPOCH, "Recipient has no e-mail address") }
             verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
+        }
+
+        "sends a purchase based delivery without NEWS consent" {
+            val f = Fixture()
+            f.delivery(basis = EmailWorkflowConsentBasis.PURCHASE)
+            every { f.consents.hasValidConsent(any(), any()) } returns false
+
+            f.service.deliverDue()
+
+            verify { f.repository.markSent("delivery-1", Instant.EPOCH) }
+            verify(exactly = 0) { f.consents.hasValidConsent(any(), any()) }
         }
 
         "cancels a delivery after the recipient revokes NEWS consent" {

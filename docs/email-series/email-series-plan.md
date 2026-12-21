@@ -35,6 +35,10 @@ Run only targeted tests (low-RAM machine), e.g. `./gradlew test --tests "org.xbe
 - [x] 13. Local verification in a browser: admin page (create series, edit steps), e-mail preview, unsubscribe page.
 - [x] 14. PR ready: checks green, review comments fixed.
 
+- [x] 15. Decisions of section 15: run `consent_basis` (PURCHASE skips NEWS check), paid download key = paid order item
+      (new purchase after refund restarts), notice on the thank-you page, SimpleShop notice text for Radek.
+      Tests: `EmailWorkflowTriggerServiceTest`, `EmailWorkflowDeliveryServiceTest`, `FreeProductControllerEmailSeriesTest`.
+
 ## Deployment notes
 
 1. Run `add_email_series.sql` on the production database before the deploy (new columns have defaults, old code

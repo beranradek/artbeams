@@ -7,6 +7,7 @@ ALTER TABLE email_workflow_steps ADD COLUMN delay_days integer NOT NULL DEFAULT 
 ALTER TABLE email_workflow_steps ADD COLUMN send_time time DEFAULT NULL;
 ALTER TABLE email_workflow_runs ADD COLUMN cancel_reason VARCHAR(200) DEFAULT NULL;
 ALTER TABLE email_workflow_runs ADD COLUMN unsubscribe_token VARCHAR(64);
+ALTER TABLE email_workflow_runs ADD COLUMN consent_basis VARCHAR(16) NOT NULL DEFAULT 'NEWS' CHECK (consent_basis IN ('NEWS', 'PURCHASE'));
 -- gen_random_uuid() uses a cryptographically strong random generator (PostgreSQL 13+).
 UPDATE email_workflow_runs SET unsubscribe_token = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') WHERE unsubscribe_token IS NULL;
 ALTER TABLE email_workflow_runs ALTER COLUMN unsubscribe_token SET NOT NULL;

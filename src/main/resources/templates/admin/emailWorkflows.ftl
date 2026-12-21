@@ -42,7 +42,7 @@
           <label class="form-label">Start</label>
           <select class="form-select" name="trigger" required>
             <#assign selectedTrigger = workflow?is_hash?then(workflow.trigger.name(), 'DOWNLOAD')>
-            <option value="DOWNLOAD" <#if selectedTrigger == 'DOWNLOAD'>selected</#if>>On product download (once per user)</option>
+            <option value="DOWNLOAD" <#if selectedTrigger == 'DOWNLOAD'>selected</#if>>On product download (once per purchase, free product once per user)</option>
             <option value="ACQUISITION" <#if selectedTrigger == 'ACQUISITION'>selected</#if>>On product acquisition (once per order item)</option>
           </select>
         </div>
@@ -62,7 +62,7 @@
 </#macro>
 <@layout.page>
   <@c.pageHeader title="E-mail workflows"/>
-  <p class="text-muted">A workflow (e-mail series) starts once for a user when the product is downloaded, or once per order item when
+  <p class="text-muted">A workflow (e-mail series) starts when the product is downloaded (once per purchase; once per user for a free product, which also needs NEWS consent), or once per order item when
     it is acquired. A step with a send time is sent on the given day after the start at this local time (if the time already passed
     on day 0, the next day); a late e-mail is sent at most 3 hours after its send time, otherwise the next day. A step without a send
     time is sent the given days and minutes after the start. Changes apply only to workflows started later. Every e-mail

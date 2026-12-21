@@ -183,7 +183,7 @@ class OrderServiceImpl(
         // Subscribe user to final mailing groups for paid products
         val orderItems = orderItemRepository.findByOrderId(orderId)
         orderItems.forEach { item ->
-            emailWorkflowTriggerService.startForAcquisition(userId, item.productId, item.id)
+            emailWorkflowTriggerService.startForAcquisition(userId, item.productId, item.id, purchased = true)
         }
         val products by lazy { productService.findProducts() }
         orderItems.forEach { orderItem ->

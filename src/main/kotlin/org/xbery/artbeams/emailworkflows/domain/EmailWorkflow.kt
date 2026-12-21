@@ -9,8 +9,20 @@ enum class EmailWorkflowTrigger {
     /** Product was acquired (free product confirmed or paid order). One run per order item. */
     ACQUISITION,
 
-    /** Product was downloaded ("e-mail series"). One run per user. */
+    /** Product was downloaded ("e-mail series"). One run per paid order item, or per user for a free product. */
     DOWNLOAD
+}
+
+/** Legal basis for sending e-mails of a workflow run. */
+enum class EmailWorkflowConsentBasis {
+    /** Valid NEWS consent of the recipient is required when each e-mail is sent (free products). */
+    NEWS,
+
+    /**
+     * Purchase of the product (soft opt-in, Czech act 480/2004 Sb., section 7(3)): no NEWS consent is needed,
+     * the customer can stop the series by the unsubscribe link in every e-mail.
+     */
+    PURCHASE
 }
 
 data class EmailWorkflow(
@@ -59,9 +71,13 @@ data class EmailWorkflowRun(
     val workflowId: String,
     val userId: String,
     val productId: String,
-    /** Order item ID for [EmailWorkflowTrigger.ACQUISITION], user ID for [EmailWorkflowTrigger.DOWNLOAD]. */
+    /**
+     * Order item ID for [EmailWorkflowTrigger.ACQUISITION]; for [EmailWorkflowTrigger.DOWNLOAD] the paid order item ID
+     * of a purchased product, or the user ID of a free product.
+     */
     val triggerKey: String,
-    val unsubscribeToken: String
+    val unsubscribeToken: String,
+    val consentBasis: EmailWorkflowConsentBasis = EmailWorkflowConsentBasis.NEWS
 )
 
 /** Run identified by its unsubscribe token, with data for the public unsubscribe page. */
@@ -83,5 +99,6 @@ data class PendingEmailWorkflowDelivery(
     val attempts: Int = 1,
     val unsubscribeToken: String = "",
     val sendTime: LocalTime? = null,
-    val timeZone: ZoneId? = null
+    val timeZone: ZoneId? = null,
+    val consentBasis: EmailWorkflowConsentBasis = EmailWorkflowConsentBasis.NEWS
 )

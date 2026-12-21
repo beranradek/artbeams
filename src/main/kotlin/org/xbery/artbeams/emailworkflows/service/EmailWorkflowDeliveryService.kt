@@ -7,6 +7,7 @@ import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflow
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import java.time.Clock
@@ -36,7 +37,7 @@ class EmailWorkflowDeliveryService(
             deliveries.cancel(delivery.id, now, "Recipient has no e-mail address")
             return
         }
-        if (delivery.recipientLogin == null || !consents.hasValidConsent(delivery.recipientLogin, ConsentType.NEWS)) {
+        if (delivery.consentBasis == EmailWorkflowConsentBasis.NEWS && !hasNewsConsent(delivery)) {
             deliveries.cancel(delivery.id, now, "Recipient has no valid NEWS consent")
             return
         }
@@ -69,6 +70,10 @@ class EmailWorkflowDeliveryService(
             }
         }
     }
+
+    // Reason: a purchase is the legal basis of PURCHASE runs (soft opt-in); the unsubscribe link stops them.
+    private fun hasNewsConsent(delivery: PendingEmailWorkflowDelivery): Boolean =
+        delivery.recipientLogin != null && consents.hasValidConsent(delivery.recipientLogin, ConsentType.NEWS)
 
     companion object {
         private const val BATCH_SIZE = 20

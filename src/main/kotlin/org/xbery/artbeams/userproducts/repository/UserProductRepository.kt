@@ -91,6 +91,21 @@ class UserProductRepository(
             )
     )
 
+    /** The oldest paid (not refunded) order item of the user and product, or null. */
+    fun findFirstEligibleOrderItemId(userId: String, productId: String): String? = dsl
+        .select(ORDER_ITEMS.ID)
+        .from(ORDER_ITEMS)
+        .innerJoin(ORDERS)
+        .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
+        .where(
+            ORDERS.CREATED_BY
+                .eq(userId)
+                .and(ORDER_ITEMS.PRODUCT_ID.eq(productId))
+                .and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES))
+        ).orderBy(ORDER_ITEMS.CREATED.asc(), ORDER_ITEMS.ID.asc())
+        .limit(1)
+        .fetchOne(ORDER_ITEMS.ID)
+
     fun findUserProducts(userId: String): List<UserProductInfo> = dsl
         .select(
             USER_PRODUCT.ID,

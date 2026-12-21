@@ -8,6 +8,7 @@ import org.jooq.impl.SQLDataType
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
 import org.xbery.artbeams.common.persistence.jooq.instantField
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import java.time.Instant
 import java.time.LocalTime
@@ -41,6 +42,7 @@ class EmailWorkflowDeliveryRepository(
     private val runProductId = field(name("email_workflow_runs", "product_id"), String::class.java)
     private val runCancelledAt = instantField(name("email_workflow_runs", "cancelled_at"))
     private val runUnsubscribeToken = field(name("email_workflow_runs", "unsubscribe_token"), String::class.java)
+    private val runConsentBasis = field(name("email_workflow_runs", "consent_basis"), String::class.java)
     private val userId = field(name("users", "id"), String::class.java)
     private val userLogin = field(name("users", "login"), String::class.java)
     private val userEmail = field(name("users", "email"), String::class.java)
@@ -81,6 +83,7 @@ class EmailWorkflowDeliveryRepository(
                 productTitle,
                 attempts,
                 runUnsubscribeToken,
+                runConsentBasis,
                 deliverySendTime,
                 deliveryTimeZone
             ).from(deliveries)
@@ -125,7 +128,8 @@ class EmailWorkflowDeliveryRepository(
                 attempts = record[attempts]!! + 1,
                 unsubscribeToken = record[runUnsubscribeToken]!!,
                 sendTime = record[deliverySendTime],
-                timeZone = record[deliveryTimeZone]?.let(ZoneId::of)
+                timeZone = record[deliveryTimeZone]?.let(ZoneId::of),
+                consentBasis = EmailWorkflowConsentBasis.valueOf(record[runConsentBasis]!!)
             )
         }
     }

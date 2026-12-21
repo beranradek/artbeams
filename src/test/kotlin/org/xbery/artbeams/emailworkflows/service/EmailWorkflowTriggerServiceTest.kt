@@ -8,12 +8,14 @@ import io.mockk.slot
 import io.mockk.verify
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflow
+import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRun
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowStep
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowTrigger
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRunRepository
+import org.xbery.artbeams.userproducts.repository.UserProductRepository
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalTime
@@ -34,7 +36,20 @@ class EmailWorkflowTriggerServiceTest :
             val workflows = mockk<EmailWorkflowRepository>()
             val runs = mockk<EmailWorkflowRunRepository>()
             val deliveries = mockk<EmailWorkflowDeliveryRepository>(relaxed = true)
-            val service = EmailWorkflowTriggerService(workflows, runs, deliveries, Clock.fixed(now, ZoneOffset.UTC))
+            val userProducts = mockk<UserProductRepository>()
+            val service = EmailWorkflowTriggerService(workflows, runs, deliveries, userProducts, Clock.fixed(now, ZoneOffset.UTC))
+
+            /** Simulates the unique run key (workflow_id, acquisition_id) of the database. */
+            fun inMemoryRuns(): MutableList<EmailWorkflowRun> {
+                val created = mutableListOf<EmailWorkflowRun>()
+                every { runs.createIfAbsent(any(), any()) } answers {
+                    val run = firstArg<EmailWorkflowRun>()
+                    val absent = created.none { it.workflowId == run.workflowId && it.triggerKey == run.triggerKey }
+                    if (absent) created.add(run)
+                    absent
+                }
+                return created
+            }
         }
 
         "creates durable deliveries only for a newly started acquisition run" {
@@ -43,18 +58,20 @@ class EmailWorkflowTriggerServiceTest :
                 listOf(workflow(EmailWorkflowTrigger.ACQUISITION, EmailWorkflowStep("step-1", "template-1", 0, 60)))
             every { f.runs.createIfAbsent(any(), any()) } returns true
 
-            f.service.startForAcquisition("user-1", "product-1", "order-item-1")
+            f.service.startForAcquisition("user-1", "product-1", "order-item-1", purchased = false)
 
             verify {
                 f.runs.createIfAbsent(
-                    match<EmailWorkflowRun> { it.workflowId == "workflow-1" && it.triggerKey == "order-item-1" },
+                    match<EmailWorkflowRun> {
+                        it.workflowId == "workflow-1" && it.triggerKey == "order-item-1" && it.consentBasis == EmailWorkflowConsentBasis.NEWS
+                    },
                     Instant.EPOCH
                 )
             }
             verify { f.deliveries.append(any(), "step-1", "template-1", Instant.parse("1970-01-01T01:00:00Z"), null, prague) }
         }
 
-        "download starts a series once per user with fixed time steps" {
+        "download of a free product starts a series once per user with fixed time steps" {
             val f = Fixture(downloadedAt)
             val run = slot<EmailWorkflowRun>()
             every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.DOWNLOAD) } returns listOf(
@@ -67,9 +84,10 @@ class EmailWorkflowTriggerServiceTest :
             )
             every { f.runs.createIfAbsent(capture(run), downloadedAt) } returns true
 
-            f.service.startForDownload("user-1", "product-1")
+            f.service.startForDownload("user-1", "product-1", paidProduct = false)
 
             run.captured.triggerKey shouldBe "user-1"
+            run.captured.consentBasis shouldBe EmailWorkflowConsentBasis.NEWS
             run.captured.userId shouldBe "user-1"
             run.captured.unsubscribeToken.length shouldBe EmailWorkflowTriggerService.UNSUBSCRIBE_TOKEN_LENGTH
             verify { f.deliveries.append(run.captured.id, "step-1", "template-1", downloadedAt, null, prague) }
@@ -87,7 +105,7 @@ class EmailWorkflowTriggerServiceTest :
                 listOf(workflow(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowStep("step-1", "template-1", 0, 0)))
             every { f.runs.createIfAbsent(any(), any()) } returns false
 
-            f.service.startForDownload("user-1", "product-1")
+            f.service.startForDownload("user-1", "product-1", paidProduct = false)
 
             verify(exactly = 0) { f.deliveries.append(any(), any(), any(), any(), any(), any()) }
         }
@@ -96,7 +114,7 @@ class EmailWorkflowTriggerServiceTest :
             val f = Fixture(downloadedAt)
             every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.DOWNLOAD) } returns emptyList()
 
-            f.service.startForDownload("user-1", "product-1")
+            f.service.startForDownload("user-1", "product-1", paidProduct = false)
 
             verify(exactly = 0) { f.runs.createIfAbsent(any(), any()) }
         }
@@ -111,9 +129,63 @@ class EmailWorkflowTriggerServiceTest :
                 true
             }
 
-            f.service.startForDownload("user-1", "product-1")
-            f.service.startForDownload("user-2", "product-1")
+            f.service.startForDownload("user-1", "product-1", paidProduct = false)
+            f.service.startForDownload("user-2", "product-1", paidProduct = false)
 
             tokens.distinct().size shouldBe 2
+        }
+
+        "paid order acquisition starts a run on the purchase basis" {
+            val f = Fixture()
+            every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.ACQUISITION) } returns
+                listOf(workflow(EmailWorkflowTrigger.ACQUISITION, EmailWorkflowStep("step-1", "template-1", 0, 0)))
+            val created = f.inMemoryRuns()
+
+            f.service.startForAcquisition("user-1", "product-1", "order-item-1", purchased = true)
+
+            created.single().consentBasis shouldBe EmailWorkflowConsentBasis.PURCHASE
+        }
+
+        "download of a paid product starts a series per paid order item on the purchase basis" {
+            val f = Fixture(downloadedAt)
+            every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.DOWNLOAD) } returns
+                listOf(workflow(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowStep("step-1", "template-1", 0, 0)))
+            every { f.userProducts.findFirstEligibleOrderItemId("user-1", "product-1") } returns "paid-item-1"
+            val created = f.inMemoryRuns()
+
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+
+            created.single().triggerKey shouldBe "paid-item-1"
+            created.single().consentBasis shouldBe EmailWorkflowConsentBasis.PURCHASE
+            verify(exactly = 1) { f.deliveries.append(any(), "step-1", "template-1", any(), any(), any()) }
+        }
+
+        "new purchase after a refund starts the series again, further downloads do not" {
+            val f = Fixture(downloadedAt)
+            every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.DOWNLOAD) } returns
+                listOf(workflow(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowStep("step-1", "template-1", 0, 0)))
+            val created = f.inMemoryRuns()
+            // first purchase, then it is refunded and the customer buys the product again
+            every { f.userProducts.findFirstEligibleOrderItemId("user-1", "product-1") } returnsMany
+                listOf("paid-item-1", "paid-item-2", "paid-item-2")
+
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+
+            created.map { it.triggerKey } shouldBe listOf("paid-item-1", "paid-item-2")
+            verify(exactly = 2) { f.deliveries.append(any(), any(), any(), any(), any(), any()) }
+        }
+
+        "download of a paid product without a paid order starts no series" {
+            val f = Fixture(downloadedAt)
+            every { f.workflows.findActiveWorkflowsForProduct("product-1", EmailWorkflowTrigger.DOWNLOAD) } returns
+                listOf(workflow(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowStep("step-1", "template-1", 0, 0)))
+            every { f.userProducts.findFirstEligibleOrderItemId("user-1", "product-1") } returns null
+
+            f.service.startForDownload("user-1", "product-1", paidProduct = true)
+
+            verify(exactly = 0) { f.runs.createIfAbsent(any(), any()) }
         }
     })

@@ -1,6 +1,6 @@
 # Product e-mail series - specification
 
-Status: implemented in PR #136, open questions in section 15. Author: Radek Beran (Etnetera). Date: 2026-12-21.
+Status: implemented in PR #136, decisions in section 15. Author: Radek Beran (Etnetera). Date: 2026-12-21.
 
 ## 1. Goals
 
@@ -60,19 +60,26 @@ Delivery rows copy `template_id`, `send_time` and `time_zone`, so later edits of
 
 ## 5. Trigger
 
-- `EmailWorkflowTriggerService.startForDownload(userId, productId)` is called by both download endpoints after
-  a successful authorization, before the response is returned.
+- `EmailWorkflowTriggerService.startForDownload(userId, productId, paidProduct)` is called by both download endpoints
+  after a successful authorization, before the response is returned (`paidProduct` = regular price is not zero).
 - It loads active workflows of the product with trigger `DOWNLOAD`. No workflow: nothing happens.
 - A failure of the trigger is logged and never breaks the download (try/catch in the controller).
 - Trigger time = `clock.instant()` at the download.
 
 ## 6. Idempotency
 
-- Run key for `DOWNLOAD` = `(workflow_id, user_id)` through the existing unique index `(workflow_id, acquisition_id)`
-  with `acquisition_id = user_id`. `INSERT ... ON CONFLICT DO NOTHING`; steps are queued only when a new run
-  was inserted, in the same transaction.
-- Consequence: a series starts once per user and workflow - also after unsubscribe, refund and a new purchase
-  (repeated downloads must not restart an unsubscribed series).
+All runs use the unique index `(workflow_id, acquisition_id)` ("trigger key") with `INSERT ... ON CONFLICT DO NOTHING`;
+steps are queued only when a new run was inserted, in the same transaction.
+
+| Trigger | Product | Trigger key | Effect |
+|---------|---------|-------------|--------|
+| `DOWNLOAD` | paid | oldest paid (not refunded) order item of the user and product | once per purchase |
+| `DOWNLOAD` | free | user ID | once per user |
+| `ACQUISITION` | any | order item ID | once per order item |
+
+- Repeated downloads without a new purchase do nothing, also after unsubscribe (decision 15.2).
+- A refund cancels the run (section 10) and changes the order to `REFUNDED`. A new purchase creates a new paid order
+  item, so the next download starts the series again (decision 15.3). A paid product without a paid order starts nothing.
 - Delivery rows are unique per `(run_id, step_id)`.
 - Concurrent downloads: the unique index decides, the second insert does nothing.
 
@@ -120,15 +127,27 @@ Steps of a run are sent in due order. Two steps with the same due time can come 
 
 ## 9. Consent
 
-Today: a download requires a valid NEWS consent; deliveries check NEWS consent again at send time and are cancelled
-without it; MailerLite unsubscribe revokes NEWS consent.
+Each run stores its legal basis in `email_workflow_runs.consent_basis` (decision 15.1):
 
-Proposal: keep both checks. So series e-mails go only to users with NEWS consent plus a series-level unsubscribe.
-This is the safe variant under the Czech act 480/2004 Sb. (§ 7) and GDPR.
+- `PURCHASE` - paid product (download of a paid product, or `ACQUISITION` from a paid order). The purchase is the basis
+  (customer soft opt-in, Czech act 480/2004 Sb., § 7 odst. 3). No NEWS consent is checked at send time.
+  The customer can stop the series at any time by the unsubscribe link in every e-mail.
+- `NEWS` - free product. A valid NEWS consent is required at download (already part of the free e-book request)
+  and again when each e-mail is sent; without it the delivery is cancelled. MailerLite unsubscribe revokes NEWS consent.
+- Runs created before the migration get `NEWS` (the safe default).
 
-Open question (legal decision, Radek): may product info e-mails go to paying customers without NEWS consent
-(customer "soft opt-in" § 7 odst. 3, or pure service e-mails about the purchased product)? If yes, the consent check
-can be relaxed per workflow later; this spec does not do it.
+Notice to the customer (required by § 7 odst. 3 at the time the e-mail address is collected):
+
+- ArtBeams: the thank-you page after the order (`products/productOrderConfirmed.ftl`, `/produkt/{slug}/podekovani`)
+  shows: "Součástí nákupu jsou informační e-maily k zakoupenému produktu. Jejich zasílání můžete kdykoli zrušit
+  odkazem pro odhlášení v každém z nich."
+- SimpleShop (action for Radek): the order form, where the customer enters the e-mail, is a SimpleShop form, not an
+  ArtBeams page (the buy button on the ArtBeams sales page is commented out). Add the same sentence to the order form of
+  each paid product in SimpleShop administration, close to the e-mail field or the order button, as a plain text
+  (not a checkbox, the purchase is the basis). Suggested text:
+  "Součástí nákupu jsou informační e-maily k zakoupenému produktu (tipy, jak ho co nejlépe využít).
+  Jejich zasílání můžete kdykoli zrušit odkazem pro odhlášení v každém z nich."
+  Please also add it to the terms (obchodní podmínky / zásady zpracování osobních údajů), if they list e-mail purposes.
 
 ## 10. Refund
 
@@ -143,11 +162,9 @@ In `RefundRequestService.markRefunded` (same transaction):
 ## 11. Bank transfer instructions e-mail
 
 SimpleShop creates the order and the proforma invoice and sends its own order e-mail to the customer; ArtBeams shows
-the QR code on `/produkt/{slug}/podekovani` (see `docs/SIMPLESHOP_INTEGRATION.md`). Our docs do not say what the
-SimpleShop e-mail contains. Proposal: do not build it now.
-
-Open question (Radek): please confirm in SimpleShop admin that the order e-mail contains the bank account,
-amount and variable symbol. If not, add a system template `order-bank-transfer` sent from `/ordered`.
+the QR code on `/produkt/{slug}/podekovani` (see `docs/SIMPLESHOP_INTEGRATION.md`). Decision: do not build an own
+e-mail. Open check for Radek: confirm in SimpleShop administration (or with a test order) that the order e-mail contains
+the bank account, amount and variable symbol. If not, add a system template `order-bank-transfer` sent from `/ordered`.
 
 ## 12. Admin UI (`/admin/email-workflows`)
 
@@ -183,9 +200,14 @@ amount and variable symbol. If not, add a system template `order-bank-transfer` 
 - `PaidProductControllerCallbackTest` already covers `/paid` -> `confirmPayment` (verified, no change needed).
 - Manual: admin UI and e-mail preview in a local browser.
 
-## 15. Open questions
+## 15. Decisions (Radek, 2026-12-21)
 
-1. Consent for paying customers (section 9) - legal decision.
-2. SimpleShop order e-mail content (section 11).
-3. Unsubscribe scope: one series (proposed) or all series of the user?
-4. Restart after refund and new purchase: proposed no restart (one run per user and series).
+1. Consent: paying customers get the series on the purchase basis (soft opt-in) without NEWS consent, with a notice in
+   the order flow (section 9); free products keep the NEWS consent gate.
+2. Unsubscribe stops only that one series.
+3. A new purchase after a refund starts the series again (also for `DOWNLOAD`); repeated downloads without a new
+   purchase do not (section 6).
+4. Bank transfer e-mail: not built; open check for Radek in SimpleShop (section 11).
+
+Open actions for Radek: add the notice to the SimpleShop order forms (section 9); check the SimpleShop order e-mail
+(section 11).

@@ -81,7 +81,7 @@ class OrderServiceImplPaymentTest :
             f.service.confirmPayment("order-1", confirmation) shouldBe PaymentConfirmationResult.CONFIRMED
 
             verify(exactly = 1) { f.passwordSetupMailer.sendPasswordSetupMail("jana@example.com") }
-            verify(exactly = 1) { f.emailWorkflowTriggerService.startForAcquisition("user-1", "product-1", "item-1") }
+            verify(exactly = 1) { f.emailWorkflowTriggerService.startForAcquisition("user-1", "product-1", "item-1", true) }
         }
 
         "repeated payment confirmation changes nothing and sends no e-mail" {
@@ -93,7 +93,7 @@ class OrderServiceImplPaymentTest :
 
             verify(exactly = 0) { f.passwordSetupMailer.sendPasswordSetupMail(any()) }
             verify(exactly = 0) { f.memberSectionMailer.sendMemberSectionLoginMail(any()) }
-            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any()) }
+            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any(), any()) }
         }
 
         "payment confirmation of refunded order is not applied" {
@@ -217,6 +217,6 @@ class OrderServiceImplPaymentTest :
 
             verify(exactly = 0) { f.memberSectionMailer.sendMemberSectionLoginMail(any()) }
             verify(exactly = 0) { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) }
-            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any()) }
+            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any(), any()) }
         }
     })

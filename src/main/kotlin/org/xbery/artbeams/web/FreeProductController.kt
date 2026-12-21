@@ -173,7 +173,7 @@ class FreeProductController(
             if (orderItems.isNotEmpty()) {
                 val latestOrderItem = orderItems.maxByOrNull { it.common.created }
                 latestOrderItem?.let { item ->
-                    emailWorkflowTriggerService.startForAcquisition(user.id, product.id, item.id)
+                    emailWorkflowTriggerService.startForAcquisition(user.id, product.id, item.id, purchased = false)
                 }
                 latestOrderItem?.orderId?.let { orderId ->
                     orderService.updateOrderState(orderId, OrderState.SHIPPED)
@@ -458,7 +458,7 @@ class FreeProductController(
      */
     fun startEmailSeriesAfterDownload(product: Product, user: User) {
         try {
-            emailWorkflowTriggerService.startForDownload(user.id, product.id)
+            emailWorkflowTriggerService.startForDownload(user.id, product.id, paidProduct = !product.priceRegular.isZero())
         } catch (ex: Exception) {
             logger.error("Error while starting e-mail series of product ${product.slug} for user ${user.id}: ${ex.message}", ex)
         }
