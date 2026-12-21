@@ -57,6 +57,14 @@ open class OrdersRecord() : UpdatableRecordImpl<OrdersRecord>(Orders.ORDERS) {
         set(value): Unit = set(9, value)
         get(): String? = get(9) as String?
 
+    open var paymentProvider: String?
+        set(value): Unit = set(10, value)
+        get(): String? = get(10) as String?
+
+    open var paymentReference: String?
+        set(value): Unit = set(11, value)
+        get(): String? = get(11) as String?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -66,7 +74,7 @@ open class OrdersRecord() : UpdatableRecordImpl<OrdersRecord>(Orders.ORDERS) {
     /**
      * Create a detached, initialised OrdersRecord
      */
-    constructor(id: String? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, orderNumber: String? = null, state: String? = null, paidTime: Instant? = null, paymentMethod: String? = null, notes: String? = null): this() {
+    constructor(id: String? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, orderNumber: String? = null, state: String? = null, paidTime: Instant? = null, paymentMethod: String? = null, notes: String? = null, paymentProvider: String? = null, paymentReference: String? = null): this() {
         this.id = id
         this.created = created
         this.createdBy = createdBy
@@ -77,6 +85,8 @@ open class OrdersRecord() : UpdatableRecordImpl<OrdersRecord>(Orders.ORDERS) {
         this.paidTime = paidTime
         this.paymentMethod = paymentMethod
         this.notes = notes
+        this.paymentProvider = paymentProvider
+        this.paymentReference = paymentReference
         resetTouchedOnNotNull()
     }
 }

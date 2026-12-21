@@ -112,13 +112,14 @@ One payment attempt of one order. An order can have more attempts (e.g. the firs
 | `redirect_url`          | TEXT             | Hosted payment page URL returned by the provider (kept unchanged)  |
 | `provider_status`       | VARCHAR(32)      | Last raw provider status (diagnostics)                             |
 | `error_reason`          | VARCHAR(64)      | Last provider error / rejection reason (e.g. `paymentErrorReason`) |
-| `status_checked`        | TIMESTAMP        | Last server-side status verification                               |
+| `status_checked_time`   | TIMESTAMP        | Last server-side status verification                               |
 
 Unique index `(provider, provider_reference)`. Index `order_id`, `status`.
 
 The provider transaction reference is also stored on the order: new nullable columns `orders.payment_provider` (VARCHAR(16))
-and `orders.payment_reference` (VARCHAR(64)), set to the reference of the latest attempt. Admin order list and detail show
-them. `payments` keeps the full history.
+and `orders.payment_reference` (VARCHAR(64)), set to the reference of the latest attempt (written by `PaymentRepository`).
+Admin order detail shows all attempts from `payments`, which keeps the full history. FK `payments.order_id` uses
+`ON DELETE CASCADE`, so deleting an order in admin (existing behavior) keeps working.
 
 ### 4.5 Money
 

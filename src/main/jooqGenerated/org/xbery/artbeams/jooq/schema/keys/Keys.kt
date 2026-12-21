@@ -19,6 +19,11 @@ import org.xbery.artbeams.jooq.schema.tables.Config
 import org.xbery.artbeams.jooq.schema.tables.Consents
 import org.xbery.artbeams.jooq.schema.tables.CourseModules
 import org.xbery.artbeams.jooq.schema.tables.Courses
+import org.xbery.artbeams.jooq.schema.tables.EmailTemplates
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowDeliveries
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowRuns
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowSteps
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflows
 import org.xbery.artbeams.jooq.schema.tables.EntityAccessCount
 import org.xbery.artbeams.jooq.schema.tables.FaqEntries
 import org.xbery.artbeams.jooq.schema.tables.Localisation
@@ -26,6 +31,7 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
+import org.xbery.artbeams.jooq.schema.tables.Payments
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.Queue
@@ -48,6 +54,11 @@ import org.xbery.artbeams.jooq.schema.tables.records.ConfigRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ConsentsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.CourseModulesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.CoursesRecord
+import org.xbery.artbeams.jooq.schema.tables.records.EmailTemplatesRecord
+import org.xbery.artbeams.jooq.schema.tables.records.EmailWorkflowDeliveriesRecord
+import org.xbery.artbeams.jooq.schema.tables.records.EmailWorkflowRunsRecord
+import org.xbery.artbeams.jooq.schema.tables.records.EmailWorkflowStepsRecord
+import org.xbery.artbeams.jooq.schema.tables.records.EmailWorkflowsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.EntityAccessCountRecord
 import org.xbery.artbeams.jooq.schema.tables.records.FaqEntriesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.LocalisationRecord
@@ -55,6 +66,7 @@ import org.xbery.artbeams.jooq.schema.tables.records.MediaRecord
 import org.xbery.artbeams.jooq.schema.tables.records.NewsSubscriptionRecord
 import org.xbery.artbeams.jooq.schema.tables.records.OrderItemsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.OrdersRecord
+import org.xbery.artbeams.jooq.schema.tables.records.PaymentsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductCourseRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.QueueRecord
@@ -82,8 +94,16 @@ val CONSTRAINT_4: UniqueKey<CategoriesRecord> = Internal.createUniqueKey(Categor
 val CONSTRAINT_DC: UniqueKey<CommentsRecord> = Internal.createUniqueKey(Comments.COMMENTS, DSL.name("CONSTRAINT_DC"), arrayOf(Comments.COMMENTS.ID), true)
 val CONSTRAINT_AF: UniqueKey<ConfigRecord> = Internal.createUniqueKey(Config.CONFIG, DSL.name("CONSTRAINT_AF"), arrayOf(Config.CONFIG.ENTRY_KEY), true)
 val CONSTRAINT_DE: UniqueKey<ConsentsRecord> = Internal.createUniqueKey(Consents.CONSENTS, DSL.name("CONSTRAINT_DE"), arrayOf(Consents.CONSENTS.ID), true)
-val CONSTRAINT_A: UniqueKey<CourseModulesRecord> = Internal.createUniqueKey(CourseModules.COURSE_MODULES, DSL.name("CONSTRAINT_A"), arrayOf(CourseModules.COURSE_MODULES.ID), true)
+val CONSTRAINT_A7: UniqueKey<CourseModulesRecord> = Internal.createUniqueKey(CourseModules.COURSE_MODULES, DSL.name("CONSTRAINT_A7"), arrayOf(CourseModules.COURSE_MODULES.ID), true)
 val CONSTRAINT_3: UniqueKey<CoursesRecord> = Internal.createUniqueKey(Courses.COURSES, DSL.name("CONSTRAINT_3"), arrayOf(Courses.COURSES.ID), true)
+val CONSTRAINT_1: UniqueKey<EmailTemplatesRecord> = Internal.createUniqueKey(EmailTemplates.EMAIL_TEMPLATES, DSL.name("CONSTRAINT_1"), arrayOf(EmailTemplates.EMAIL_TEMPLATES.ID), true)
+val CONSTRAINT_A: UniqueKey<EmailWorkflowDeliveriesRecord> = Internal.createUniqueKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.ID), true)
+val CONSTRAINT_A2813: UniqueKey<EmailWorkflowDeliveriesRecord> = Internal.createUniqueKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A2813"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.RUN_ID, EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.STEP_ID), true)
+val CONSTRAINT_E: UniqueKey<EmailWorkflowRunsRecord> = Internal.createUniqueKey(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS, DSL.name("CONSTRAINT_E"), arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.ID), true)
+val CONSTRAINT_E97: UniqueKey<EmailWorkflowRunsRecord> = Internal.createUniqueKey(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS, DSL.name("CONSTRAINT_E97"), arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.WORKFLOW_ID, EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.ACQUISITION_ID), true)
+val CONSTRAINT_45: UniqueKey<EmailWorkflowStepsRecord> = Internal.createUniqueKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_45"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.ID), true)
+val CONSTRAINT_4559F9: UniqueKey<EmailWorkflowStepsRecord> = Internal.createUniqueKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_4559F9"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.WORKFLOW_ID, EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.STEP_ORDER), true)
+val CONSTRAINT_D: UniqueKey<EmailWorkflowsRecord> = Internal.createUniqueKey(EmailWorkflows.EMAIL_WORKFLOWS, DSL.name("CONSTRAINT_D"), arrayOf(EmailWorkflows.EMAIL_WORKFLOWS.ID), true)
 val CONSTRAINT_34: UniqueKey<EntityAccessCountRecord> = Internal.createUniqueKey(EntityAccessCount.ENTITY_ACCESS_COUNT, DSL.name("CONSTRAINT_34"), arrayOf(EntityAccessCount.ENTITY_ACCESS_COUNT.ENTITY_TYPE, EntityAccessCount.ENTITY_ACCESS_COUNT.ENTITY_ID), true)
 val CONSTRAINT_8: UniqueKey<FaqEntriesRecord> = Internal.createUniqueKey(FaqEntries.FAQ_ENTRIES, DSL.name("CONSTRAINT_8"), arrayOf(FaqEntries.FAQ_ENTRIES.ID), true)
 val CONSTRAINT_C3A: UniqueKey<LocalisationRecord> = Internal.createUniqueKey(Localisation.LOCALISATION, DSL.name("CONSTRAINT_C3A"), arrayOf(Localisation.LOCALISATION.ENTRY_KEY), true)
@@ -91,15 +111,16 @@ val CONSTRAINT_62: UniqueKey<MediaRecord> = Internal.createUniqueKey(Media.MEDIA
 val CONSTRAINT_7A: UniqueKey<NewsSubscriptionRecord> = Internal.createUniqueKey(NewsSubscription.NEWS_SUBSCRIPTION, DSL.name("CONSTRAINT_7A"), arrayOf(NewsSubscription.NEWS_SUBSCRIPTION.ID), true)
 val CONSTRAINT_7: UniqueKey<OrderItemsRecord> = Internal.createUniqueKey(OrderItems.ORDER_ITEMS, DSL.name("CONSTRAINT_7"), arrayOf(OrderItems.ORDER_ITEMS.ID), true)
 val CONSTRAINT_C3: UniqueKey<OrdersRecord> = Internal.createUniqueKey(Orders.ORDERS, DSL.name("CONSTRAINT_C3"), arrayOf(Orders.ORDERS.ID), true)
-val CONSTRAINT_E: UniqueKey<ProductCourseRecord> = Internal.createUniqueKey(ProductCourse.PRODUCT_COURSE, DSL.name("CONSTRAINT_E"), arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID, ProductCourse.PRODUCT_COURSE.COURSE_ID), true)
+val CONSTRAINT_5: UniqueKey<PaymentsRecord> = Internal.createUniqueKey(Payments.PAYMENTS, DSL.name("CONSTRAINT_5"), arrayOf(Payments.PAYMENTS.ID), true)
+val CONSTRAINT_E5: UniqueKey<ProductCourseRecord> = Internal.createUniqueKey(ProductCourse.PRODUCT_COURSE, DSL.name("CONSTRAINT_E5"), arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID, ProductCourse.PRODUCT_COURSE.COURSE_ID), true)
 val CONSTRAINT_C: UniqueKey<ProductsRecord> = Internal.createUniqueKey(Products.PRODUCTS, DSL.name("CONSTRAINT_C"), arrayOf(Products.PRODUCTS.ID), true)
 val CONSTRAINT_66: UniqueKey<QueueRecord> = Internal.createUniqueKey(Queue.QUEUE, DSL.name("CONSTRAINT_66"), arrayOf(Queue.QUEUE.ID), true)
-val CONSTRAINT_1: UniqueKey<RefundRequestsRecord> = Internal.createUniqueKey(RefundRequests.REFUND_REQUESTS, DSL.name("CONSTRAINT_1"), arrayOf(RefundRequests.REFUND_REQUESTS.ID), true)
+val CONSTRAINT_18: UniqueKey<RefundRequestsRecord> = Internal.createUniqueKey(RefundRequests.REFUND_REQUESTS, DSL.name("CONSTRAINT_18"), arrayOf(RefundRequests.REFUND_REQUESTS.ID), true)
 val CONSTRAINT_6: UniqueKey<RolesRecord> = Internal.createUniqueKey(Roles.ROLES, DSL.name("CONSTRAINT_6"), arrayOf(Roles.ROLES.ID), true)
 val CONSTRAINT_1B: UniqueKey<SearchIndexRecord> = Internal.createUniqueKey(SearchIndex.SEARCH_INDEX, DSL.name("CONSTRAINT_1B"), arrayOf(SearchIndex.SEARCH_INDEX.ID), true)
 val CONSTRAINT_BD: UniqueKey<SequencesRecord> = Internal.createUniqueKey(Sequences.SEQUENCES, DSL.name("CONSTRAINT_BD"), arrayOf(Sequences.SEQUENCES.SEQUENCE_NAME), true)
 val CONSTRAINT_6E: UniqueKey<SystemEventLogRecord> = Internal.createUniqueKey(SystemEventLog.SYSTEM_EVENT_LOG, DSL.name("CONSTRAINT_6E"), arrayOf(SystemEventLog.SYSTEM_EVENT_LOG.ID), true)
-val CONSTRAINT_D: UniqueKey<UserAccessRecord> = Internal.createUniqueKey(UserAccess.USER_ACCESS, DSL.name("CONSTRAINT_D"), arrayOf(UserAccess.USER_ACCESS.ID), true)
+val CONSTRAINT_D7: UniqueKey<UserAccessRecord> = Internal.createUniqueKey(UserAccess.USER_ACCESS, DSL.name("CONSTRAINT_D7"), arrayOf(UserAccess.USER_ACCESS.ID), true)
 val CONSTRAINT_1E: UniqueKey<UserActivityLogRecord> = Internal.createUniqueKey(UserActivityLog.USER_ACTIVITY_LOG, DSL.name("CONSTRAINT_1E"), arrayOf(UserActivityLog.USER_ACTIVITY_LOG.ID), true)
 val CONSTRAINT_48: UniqueKey<UserProductRecord> = Internal.createUniqueKey(UserProduct.USER_PRODUCT, DSL.name("CONSTRAINT_48"), arrayOf(UserProduct.USER_PRODUCT.ID), true)
 val CONSTRAINT_6A: UniqueKey<UsersRecord> = Internal.createUniqueKey(Users.USERS, DSL.name("CONSTRAINT_6A"), arrayOf(Users.USERS.ID), true)
@@ -110,8 +131,15 @@ val CONSTRAINT_6A: UniqueKey<UsersRecord> = Internal.createUniqueKey(Users.USERS
 
 val PARENT_ID_FK: ForeignKey<CommentsRecord, CommentsRecord> = Internal.createForeignKey(Comments.COMMENTS, DSL.name("parent_id_fk"), arrayOf(Comments.COMMENTS.PARENT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_DC, arrayOf(Comments.COMMENTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val FK_COURSE_MODULES_COURSE_ID: ForeignKey<CourseModulesRecord, CoursesRecord> = Internal.createForeignKey(CourseModules.COURSE_MODULES, DSL.name("fk_course_modules_course_id"), arrayOf(CourseModules.COURSE_MODULES.COURSE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_3, arrayOf(Courses.COURSES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_A2: ForeignKey<EmailWorkflowDeliveriesRecord, EmailWorkflowRunsRecord> = Internal.createForeignKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A2"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.RUN_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_E, arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_A28: ForeignKey<EmailWorkflowDeliveriesRecord, EmailWorkflowStepsRecord> = Internal.createForeignKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A28"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.STEP_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_45, arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.ID), true, ForeignKeyRule.SET_NULL, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_A281: ForeignKey<EmailWorkflowDeliveriesRecord, EmailTemplatesRecord> = Internal.createForeignKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A281"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.TEMPLATE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_1, arrayOf(EmailTemplates.EMAIL_TEMPLATES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_E9: ForeignKey<EmailWorkflowRunsRecord, EmailWorkflowsRecord> = Internal.createForeignKey(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS, DSL.name("CONSTRAINT_E9"), arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.WORKFLOW_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_D, arrayOf(EmailWorkflows.EMAIL_WORKFLOWS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_455: ForeignKey<EmailWorkflowStepsRecord, EmailWorkflowsRecord> = Internal.createForeignKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_455"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.WORKFLOW_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_D, arrayOf(EmailWorkflows.EMAIL_WORKFLOWS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)
+val CONSTRAINT_4559: ForeignKey<EmailWorkflowStepsRecord, EmailTemplatesRecord> = Internal.createForeignKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_4559"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.EMAIL_TEMPLATE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_1, arrayOf(EmailTemplates.EMAIL_TEMPLATES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val ORDER_FK: ForeignKey<OrderItemsRecord, OrdersRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("order_fk"), arrayOf(OrderItems.ORDER_ITEMS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val ORDERED_PRODUCT_FK: ForeignKey<OrderItemsRecord, ProductsRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("ordered_product_fk"), arrayOf(OrderItems.ORDER_ITEMS.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val PAYMENT_ORDER_FK: ForeignKey<PaymentsRecord, OrdersRecord> = Internal.createForeignKey(Payments.PAYMENTS, DSL.name("payment_order_fk"), arrayOf(Payments.PAYMENTS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_ORDER_FK: ForeignKey<RefundRequestsRecord, OrdersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_order_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_USER_FK: ForeignKey<RefundRequestsRecord, UsersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_user_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val USER_ACTIVITY_LOG_USER_FK: ForeignKey<UserActivityLogRecord, UsersRecord> = Internal.createForeignKey(UserActivityLog.USER_ACTIVITY_LOG, DSL.name("user_activity_log_user_fk"), arrayOf(UserActivityLog.USER_ACTIVITY_LOG.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)

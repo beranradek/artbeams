@@ -20,6 +20,11 @@ import org.xbery.artbeams.jooq.schema.tables.Config
 import org.xbery.artbeams.jooq.schema.tables.Consents
 import org.xbery.artbeams.jooq.schema.tables.CourseModules
 import org.xbery.artbeams.jooq.schema.tables.Courses
+import org.xbery.artbeams.jooq.schema.tables.EmailTemplates
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowDeliveries
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowRuns
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowSteps
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflows
 import org.xbery.artbeams.jooq.schema.tables.EntityAccessCount
 import org.xbery.artbeams.jooq.schema.tables.FaqEntries
 import org.xbery.artbeams.jooq.schema.tables.Localisation
@@ -27,6 +32,7 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
+import org.xbery.artbeams.jooq.schema.tables.Payments
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.Queue
@@ -106,6 +112,31 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
     val COURSES: Courses get() = Courses.COURSES
 
     /**
+     * The table <code>email_templates</code>.
+     */
+    val EMAIL_TEMPLATES: EmailTemplates get() = EmailTemplates.EMAIL_TEMPLATES
+
+    /**
+     * The table <code>email_workflow_deliveries</code>.
+     */
+    val EMAIL_WORKFLOW_DELIVERIES: EmailWorkflowDeliveries get() = EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES
+
+    /**
+     * The table <code>email_workflow_runs</code>.
+     */
+    val EMAIL_WORKFLOW_RUNS: EmailWorkflowRuns get() = EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS
+
+    /**
+     * The table <code>email_workflow_steps</code>.
+     */
+    val EMAIL_WORKFLOW_STEPS: EmailWorkflowSteps get() = EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS
+
+    /**
+     * The table <code>email_workflows</code>.
+     */
+    val EMAIL_WORKFLOWS: EmailWorkflows get() = EmailWorkflows.EMAIL_WORKFLOWS
+
+    /**
      * The table <code>entity_access_count</code>.
      */
     val ENTITY_ACCESS_COUNT: EntityAccessCount get() = EntityAccessCount.ENTITY_ACCESS_COUNT
@@ -139,6 +170,11 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
      * The table <code>orders</code>.
      */
     val ORDERS: Orders get() = Orders.ORDERS
+
+    /**
+     * The table <code>payments</code>.
+     */
+    val PAYMENTS: Payments get() = Payments.PAYMENTS
 
     /**
      * The table <code>product_course</code>.
@@ -218,6 +254,11 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
         Consents.CONSENTS,
         CourseModules.COURSE_MODULES,
         Courses.COURSES,
+        EmailTemplates.EMAIL_TEMPLATES,
+        EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES,
+        EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS,
+        EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS,
+        EmailWorkflows.EMAIL_WORKFLOWS,
         EntityAccessCount.ENTITY_ACCESS_COUNT,
         FaqEntries.FAQ_ENTRIES,
         Localisation.LOCALISATION,
@@ -225,6 +266,7 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
         NewsSubscription.NEWS_SUBSCRIPTION,
         OrderItems.ORDER_ITEMS,
         Orders.ORDERS,
+        Payments.PAYMENTS,
         ProductCourse.PRODUCT_COURSE,
         Products.PRODUCTS,
         Queue.QUEUE,

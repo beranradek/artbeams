@@ -30,13 +30,13 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 3 - Persistence
 
-- [ ] `create_tables.sql`: table `payments`, columns `orders.payment_provider`, `orders.payment_reference`.
-- [ ] Migration `sql/migrations/payments_table.sql` (`IF NOT EXISTS`).
-- [ ] `./gradlew jooqCodegen`.
-- [ ] `payments/repository/PaymentRepository.kt` + `PaymentMapper`, `PaymentUnmapper`: `create`, `findByProviderReference`,
+- [x] `create_tables.sql`: table `payments`, columns `orders.payment_provider`, `orders.payment_reference`.
+- [x] Migration `sql/migrations/payments_table.sql` (`IF NOT EXISTS`).
+- [x] `./gradlew jooqCodegen`.
+- [x] `payments/repository/PaymentRepository.kt` + `PaymentMapper`, `PaymentUnmapper`: `create`, `findByProviderReference`,
       `findByOrderId`, `setProviderReference`, `compareAndSetStatus(id, newStatus, allowedFrom)`, `recordCheck(...)`.
-- [ ] `OrderRepository.updatePaymentReference(orderId, provider, reference)`; `Order`/`OrderInfo` + mappers get
-      `paymentProvider`, `paymentReference`.
+- [x] `PaymentRepository.updateOrderPaymentReference(orderId, provider, reference)` (payments feature owns these order
+      columns; `Order`/`OrderInfo` stay unchanged to avoid churn in the order domain; admin reads attempts from `payments`).
 - Tests: `PaymentMapperTest` (round trip). Compare-and-set is covered by service tests with mocks; SQL is reviewed.
 
 ## Step 4 - Comgate API data types and client
