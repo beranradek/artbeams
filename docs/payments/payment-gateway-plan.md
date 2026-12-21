@@ -88,10 +88,10 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 - [ ] `payments/comgate/ComgateIpAllowList.kt`: load `https://payments.comgate.cz/ips-v4` (24 h cache, keep last list,
       retry at most once per minute when empty), parse IPv4 / CIDR, extra ranges from config.
-- [ ] `payments/common/ClientIpResolver.kt`: `payments.trustedProxyHops` + right-most `X-Forwarded-For` entries.
+- [ ] Client IP = `request.remoteAddr`; `server.forward-headers-strategy: native` in `application-prod.yml` (spec 8.1).
 - [ ] Notification controller: 403 for other IPs, 503 when the list is not available.
 - Tests: `ComgateIpAllowListTest` (MockWebServer list; CIDR match; invalid lines; refresh failure keeps the old list; never
-  loaded -> not available), `ClientIpResolverTest` (hops 0 ignores header; hops 1 takes right-most; forged left entries).
+  loaded -> not available).
 
 ## Step 8 - Checkout form and return page
 
@@ -142,7 +142,7 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 ## Risks
 
 - Comgate API whitelist `0.0.0.0/0` (decided, spec Q1): stolen credentials work from any IP; compensating controls in spec 8.
-- Notification IP check misconfigured (`payments.trustedProxyHops`) rejects all pushes; mitigated by the return page
+- Wrong proxy setup on the hosting rejects all pushes (403); visible as system events, mitigated by the return page
   verification and Comgate retries / error e-mails.
 - Merge conflicts with the "payment gaps" PR in `OrderRepository`, `Order`, mappers - mitigated by rebasing on it.
 - Accounting: Comgate payments have no SimpleShop invoice (spec Q4).

@@ -404,10 +404,14 @@ ranges": the list at `payments.comgate.cz/ips-v4` is only used for push notifica
   (fail closed; Comgate repeats the notification) and the load is tried again at most once per minute.
 - Optional config `payments.comgate.notificationIpRanges` (comma-separated) adds static ranges (e.g. for a local mock).
   `payments.comgate.notificationIpCheck=false` turns the check off (only for local development).
-- Client IP behind a proxy: config `payments.trustedProxyHops` (default `0` = use the TCP remote address).
-  On Heroku set `1`: the client IP is the right-most `X-Forwarded-For` entry (the one appended by the Heroku router),
-  so a forged header from the client cannot pass. With `0` on Heroku all notifications fail closed (403), which is visible
-  in Comgate error e-mails; the return page verification still completes payments.
+- Client IP: `request.remoteAddr`, as everywhere else in the application. In production the Spring Boot
+  `server.forward-headers-strategy: native` (set explicitly in `application-prod.yml`; also the Heroku default) makes Tomcat
+  `RemoteIpValve` resolve the client from `X-Forwarded-For`: it walks the header from the right and trusts only internal
+  proxy addresses (10/8, 172.16/12, 192.168/16, 127/8, ...). The right-most entry is appended by the Heroku router, so a
+  forged header from the client cannot pass. Reason for not parsing `X-Forwarded-For` in our code: the valve removes the
+  entries it consumed, so own parsing would read client-controlled entries.
+- A rejected notification logs the source address and creates a `PAYMENT_NOTIFICATION_REJECTED` system event, so a wrong
+  proxy setup is visible. The return page verification still completes payments in that case.
 
 ## 9. Configuration
 
@@ -425,7 +429,6 @@ Non-secret settings in the existing DB `config` table (`AppConfig`, editable in 
 | `payments.comgate.notificationIpCheck` | `true`                       | Accept push notifications only from Comgate IPs        |
 | `payments.comgate.notificationIpRanges` | (empty)                     | Extra allowed notification source ranges              |
 | `payments.comgate.ipListUrl`         | `https://payments.comgate.cz/ips-v4` | Source of Comgate notification IP ranges       |
-| `payments.trustedProxyHops`          | `0`                            | Proxies in front of the app (Heroku: `1`)              |
 
 Secrets from Spring properties bound to environment variables:
 

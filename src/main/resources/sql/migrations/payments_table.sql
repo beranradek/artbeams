@@ -34,4 +34,3 @@ INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.enabled', 
 INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.test', 'true') ON CONFLICT DO NOTHING;
 INSERT INTO config (entry_key, entry_value) VALUES ('payments.comgate.methods', 'ONLINE_CARD,ONLINE_BANK') ON CONFLICT DO NOTHING;
 INSERT INTO config (entry_key, entry_value) VALUES ('payments.simpleshop.enabled', 'true') ON CONFLICT DO NOTHING;
-INSERT INTO config (entry_key, entry_value) VALUES ('payments.trustedProxyHops', '1') ON CONFLICT DO NOTHING;
