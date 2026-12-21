@@ -89,7 +89,7 @@
 
                 <#if order.paymentMethod??>
                   <div class="mt-2">
-                    <small><strong>Způsob platby:</strong> ${order.paymentMethod}</small>
+                    <small><strong>Způsob platby:</strong> ${order.paymentMethod.label}</small>
                   </div>
                 </#if>
                 <#if (order.state.name() == "PAID" || order.state.name() == "PROCESSING" || order.state.name() == "SHIPPED" || order.state.name() == "DELIVERED") && !(refundRequest??)>

@@ -22,7 +22,7 @@ class OrderUnmapper : RecordUnmapper<Order, OrdersRecord> {
         record.orderNumber = order.orderNumber
         record.state = order.state.name
         record.paidTime = order.paidTime
-        record.paymentMethod = order.paymentMethod
+        record.paymentMethod = order.paymentMethod?.name
         record.notes = order.notes
         return record
     }

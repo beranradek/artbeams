@@ -13,7 +13,12 @@ import org.xbery.artbeams.jooq.schema.tables.references.ORDERS
 import org.xbery.artbeams.jooq.schema.tables.references.ORDER_ITEMS
 import org.xbery.artbeams.jooq.schema.tables.references.PRODUCTS
 import org.xbery.artbeams.jooq.schema.tables.references.USERS
-import org.xbery.artbeams.orders.domain.*
+import org.xbery.artbeams.orders.domain.Order
+import org.xbery.artbeams.orders.domain.OrderInfo
+import org.xbery.artbeams.orders.domain.OrderItemInfo
+import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
+import org.xbery.artbeams.orders.domain.UserInfo
 import org.xbery.artbeams.orders.repository.mapper.OrderMapper
 import org.xbery.artbeams.orders.repository.mapper.OrderUnmapper
 import org.xbery.artbeams.prices.domain.Price
@@ -37,12 +42,12 @@ class OrderRepository(
     override val idField: Field<String?> = ORDERS.ID
 
     fun requireByOrderNumber(orderNumber: String): Order =
-        requireFound(
-            dsl
-                .selectFrom(ORDERS)
-                .where(ORDERS.ORDER_NUMBER.eq(orderNumber))
-                .fetchOne(mapper)
-        ) { "Order with number $orderNumber was not found" }
+        requireFound(findByOrderNumber(orderNumber)) { "Order with number $orderNumber was not found" }
+
+    fun findByOrderNumber(orderNumber: String): Order? = dsl
+        .selectFrom(ORDERS)
+        .where(ORDERS.ORDER_NUMBER.eq(orderNumber))
+        .fetchOne(mapper)
 
     fun findOrders(): List<OrderInfo> = findOrdersWithFilter(null)
 
@@ -126,7 +131,7 @@ class OrderRepository(
                 state = OrderState.valueOf(requireNotNull(groupedRecords.first()[ORDERS.STATE])),
                 price = items.fold(Price.ZERO) { acc, item -> acc + item.price },
                 paidTime = groupedRecords.first()[ORDERS.PAID_TIME],
-                paymentMethod = groupedRecords.first()[ORDERS.PAYMENT_METHOD],
+                paymentMethod = PaymentMethod.fromStoredValue(groupedRecords.first()[ORDERS.PAYMENT_METHOD]),
                 notes = groupedRecords.first()[ORDERS.NOTES]
             )
         }
@@ -251,7 +256,7 @@ class OrderRepository(
                 state = OrderState.valueOf(requireNotNull(groupedRecords.first()[ORDERS.STATE])),
                 price = items.fold(Price.ZERO) { acc, item -> acc + item.price },
                 paidTime = groupedRecords.first()[ORDERS.PAID_TIME],
-                paymentMethod = groupedRecords.first()[ORDERS.PAYMENT_METHOD],
+                paymentMethod = PaymentMethod.fromStoredValue(groupedRecords.first()[ORDERS.PAYMENT_METHOD]),
                 notes = groupedRecords.first()[ORDERS.NOTES]
             )
         }
@@ -329,22 +334,29 @@ class OrderRepository(
                 state = OrderState.valueOf(requireNotNull(groupedRecords.first()[ORDERS.STATE])),
                 price = items.fold(Price.ZERO) { acc, item -> acc + item.price },
                 paidTime = groupedRecords.first()[ORDERS.PAID_TIME],
-                paymentMethod = groupedRecords.first()[ORDERS.PAYMENT_METHOD],
+                paymentMethod = PaymentMethod.fromStoredValue(groupedRecords.first()[ORDERS.PAYMENT_METHOD]),
                 notes = groupedRecords.first()[ORDERS.NOTES]
             )
         }
     }
 
-    fun updateOrderPaid(orderId: String): Boolean {
+    /**
+     * Atomically marks the order as paid, only when it is still in a payable state.
+     * Reason: Compare-and-set guarantees that repeated or concurrent payment callbacks confirm the payment
+     * (and trigger post-payment e-mails) only once.
+     * @return true if the order was marked as paid by this call
+     */
+    fun markPaidWhenPayable(orderId: String, paymentMethod: PaymentMethod): Boolean {
         val now = Instant.now()
         return dsl
             .update(ORDERS)
             .set(ORDERS.STATE, OrderState.PAID.name)
             .set(ORDERS.MODIFIED, now)
             .set(ORDERS.PAID_TIME, now)
+            .set(ORDERS.PAYMENT_METHOD, paymentMethod.name)
             .where(ORDERS.ID.eq(orderId))
-            .and(ORDERS.STATE.ne(OrderState.REFUNDED.name))
-            .execute() > 0
+            .and(ORDERS.STATE.`in`(OrderState.PAYABLE_STATES))
+            .execute() == 1
     }
 
     fun updateOrderState(orderId: String, state: OrderState): Boolean = dsl

@@ -30,6 +30,7 @@ import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowAcquisitionService
 import org.xbery.artbeams.faq.domain.FaqEntityType
 import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.mailing.api.MailingApi
@@ -38,8 +39,8 @@ import org.xbery.artbeams.mailing.controller.SubscriptionFormData
 import org.xbery.artbeams.media.domain.FileData
 import org.xbery.artbeams.media.repository.MediaRepository
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
-import org.xbery.artbeams.emailworkflows.service.EmailWorkflowAcquisitionService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.systemevents.domain.SystemEventType
@@ -156,7 +157,8 @@ class FreeProductController(
                 email,
                 product,
                 orderService.generateOrderNumber(),
-                OrderState.CONFIRMED
+                OrderState.CONFIRMED,
+                PaymentMethod.FREE
             )
 
             // Add product to user library
@@ -289,6 +291,7 @@ class FreeProductController(
             StatusCode.FORBIDDEN,
             StatusCode.NOT_FOUND
             -> true
+
             else -> false
         }
     }

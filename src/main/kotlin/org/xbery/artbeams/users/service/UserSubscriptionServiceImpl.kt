@@ -8,6 +8,7 @@ import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.context.OriginStamp
 import org.xbery.artbeams.common.form.validation.ChainedEmailValidator
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.systemevents.domain.SystemEventType
@@ -33,7 +34,8 @@ class UserSubscriptionServiceImpl(
         login: String,
         product: Product,
         orderNumber: String,
-        orderState: OrderState
+        orderState: OrderState,
+        paymentMethod: PaymentMethod
     ): User {
         if (login.isEmpty()) {
             throw IllegalArgumentException("Cannot confirm consent for user with empty login (e-mail), fullName $fullName, productId ${product.id}")
@@ -41,7 +43,7 @@ class UserSubscriptionServiceImpl(
         val loginNormalized = login.trim().lowercase()
         val user = findOrRegisterUser(fullName, loginNormalized)
         try {
-            orderService.createOrderOfProduct(user.id, product, orderNumber, orderState)
+            orderService.createOrderOfProduct(user.id, product, orderNumber, orderState, paymentMethod)
         } catch (e: Exception) {
             systemEventLogService.logError(
                 ctx = null,

@@ -61,7 +61,7 @@
         <th>Payment Method:</th>
         <td>
           <#if order.paymentMethod??>
-            ${order.paymentMethod}
+            ${order.paymentMethod.label} (${order.paymentMethod.name()})
           <#else>
             <em>Not specified</em>
           </#if>

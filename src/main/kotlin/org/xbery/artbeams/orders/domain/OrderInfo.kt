@@ -17,6 +17,6 @@ data class OrderInfo(
     val state: OrderState,
     val price: Price,
     val paidTime: Instant? = null,
-    val paymentMethod: String? = null,
+    val paymentMethod: PaymentMethod? = null,
     val notes: String? = null
 )

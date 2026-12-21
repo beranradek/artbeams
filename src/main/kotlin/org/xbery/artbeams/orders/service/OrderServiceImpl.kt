@@ -16,6 +16,8 @@ import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderInfo
 import org.xbery.artbeams.orders.domain.OrderItem
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.repository.OrderItemRepository
 import org.xbery.artbeams.orders.repository.OrderRepository
 import org.xbery.artbeams.products.domain.Product
@@ -25,7 +27,6 @@ import org.xbery.artbeams.users.domain.CommonRoles
 import org.xbery.artbeams.users.password.setup.service.PasswordSetupMailer
 import org.xbery.artbeams.users.repository.UserRepository
 import java.time.Instant
-import kotlin.requireNotNull
 
 /**
  * @author Radek Beran
@@ -49,14 +50,13 @@ class OrderServiceImpl(
 
     override fun generateOrderNumber(): String = orderNumberGenerator.generateOrderNumber()
 
-    override fun createOrderOfProduct(userId: String, product: Product): Order = createOrderOfProduct(
-        userId,
-        product,
-        orderNumberGenerator.generateOrderNumber(),
-        OrderState.CREATED
-    )
-
-    override fun createOrderOfProduct(userId: String, product: Product, orderNumber: String, orderState: OrderState): Order {
+    override fun createOrderOfProduct(
+        userId: String,
+        product: Product,
+        orderNumber: String,
+        orderState: OrderState,
+        paymentMethod: PaymentMethod
+    ): Order {
         val commonAttributes = AssetAttributes.EMPTY.updatedWith(userId)
         val item =
             OrderItem(commonAttributes, AssetAttributes.EMPTY_ID, product.id, 1, product.price, null)
@@ -64,7 +64,8 @@ class OrderServiceImpl(
             common = commonAttributes,
             orderNumber = orderNumber,
             state = orderState,
-            items = listOf(item)
+            items = listOf(item),
+            paymentMethod = paymentMethod
         )
         return createOrder(order)
     }
@@ -122,18 +123,52 @@ class OrderServiceImpl(
         return order.copy(items = orderItems)
     }
 
+    override fun findByOrderNumber(orderNumber: String): Order? = orderRepository.findByOrderNumber(orderNumber)?.let { order ->
+        order.copy(items = orderItemRepository.findByOrderId(order.id))
+    }
+
     override fun requireByOrderId(orderId: String): Order {
         val order = orderRepository.requireById(orderId)
         val orderItems = orderItemRepository.findByOrderId(order.id)
         return order.copy(items = orderItems)
     }
 
-    override fun updateOrderPaid(orderId: String): Boolean {
-        val updated = orderRepository.updateOrderPaid(orderId)
-        if (!updated) {
-            logger.warn("Ignoring payment callback for order $orderId because it is already refunded or missing")
-            return false
+    override fun confirmPayment(orderId: String, paymentMethod: PaymentMethod): PaymentConfirmationResult {
+        if (!orderRepository.markPaidWhenPayable(orderId, paymentMethod)) {
+            val order = orderRepository.requireById(orderId)
+            return if (order.state.isAfterPayment()) {
+                logger.info("Payment of order $orderId was already confirmed (state ${order.state}), ignoring repeated confirmation")
+                PaymentConfirmationResult.ALREADY_PAID
+            } else {
+                logger.warn("Ignoring payment confirmation of order $orderId in state ${order.state}, which cannot be paid")
+                PaymentConfirmationResult.NOT_PAYABLE
+            }
         }
+        logger.info("Order $orderId was marked as paid (payment method $paymentMethod)")
+        return try {
+            processPaidOrder(orderId)
+            PaymentConfirmationResult.CONFIRMED
+        } catch (e: Exception) {
+            // Reason: Payment is already recorded; rethrowing would make the payment provider retry the callback,
+            // which is ignored as ALREADY_PAID. The failure must be visible to the administrator instead.
+            logger.error("Post-payment processing of paid order $orderId failed", e)
+            systemEventLogService.logError(
+                ctx = null,
+                eventType = SystemEventType.POST_PAYMENT_PROCESSING_FAILED,
+                message = "Post-payment processing failed (orderId=$orderId)",
+                throwable = e,
+                entityType = "ORDER",
+                entityId = orderId
+            )
+            PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR
+        }
+    }
+
+    /**
+     * Post-payment processing of an order that was just marked as paid: e-mail workflows, mailing groups,
+     * access e-mail and activity log. Must run only once per order.
+     */
+    private fun processPaidOrder(orderId: String) {
         val order = orderRepository.requireById(orderId)
         val userId = order.common.createdBy
 
@@ -150,10 +185,10 @@ class OrderServiceImpl(
         orderItems.forEach { item ->
             emailWorkflowAcquisitionService.startForAcquisition(userId, item.productId, item.id)
         }
+        val products by lazy { productService.findProducts() }
         orderItems.forEach { orderItem ->
             try {
-                val product = productService.findBySlug(orderItem.productId)
-                    ?: productService.findProducts().find { it.id == orderItem.productId }
+                val product = products.find { it.id == orderItem.productId }
 
                 product?.mailingGroupId?.let { mailingGroupId ->
                     val userName = "${user.firstName ?: ""} ${user.lastName ?: ""}"
@@ -195,26 +230,26 @@ class OrderServiceImpl(
         } catch (e: Exception) {
             logger.error("Failed to log payment confirmation activity for order $orderId", e)
         }
-
-        return updated
     }
 
     override fun updateOrderState(orderId: String, state: OrderState): Boolean {
         logger.info("Updating state of order $orderId to $state")
         if (state == OrderState.PAID) {
-            try {
-                return updateOrderPaid(orderId)
-            } catch (e: Exception) {
-                systemEventLogService.logError(
-                    ctx = null,
-                    eventType = SystemEventType.POST_PAYMENT_PROCESSING_FAILED,
-                    message = "Post-payment processing failed (orderId=$orderId)",
-                    throwable = e,
-                    entityType = "ORDER",
-                    entityId = orderId
-                )
-                throw e
+            when (confirmPayment(orderId, PaymentMethod.ADMIN_MANUAL)) {
+                PaymentConfirmationResult.CONFIRMED -> {
+                    return true
+                }
+
+                PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR -> {
+                    throw IllegalStateException("Order was marked as paid, but post-payment processing failed, see system events")
+                }
+
+                PaymentConfirmationResult.ALREADY_PAID, PaymentConfirmationResult.NOT_PAYABLE -> {
+                    Unit
+                }
             }
+            // Reason: Order was already paid (or returned) - administrator only changes its state back to PAID,
+            // payment data and post-payment e-mails stay untouched.
         }
         return orderRepository.updateOrderState(orderId, state)
     }
