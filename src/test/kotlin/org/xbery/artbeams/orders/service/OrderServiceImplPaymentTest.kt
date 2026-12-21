@@ -8,7 +8,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.error.NotFoundException
-import org.xbery.artbeams.emailworkflows.service.EmailWorkflowAcquisitionService
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowTriggerService
+import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.members.service.MemberSectionMailer
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderItem
@@ -18,8 +19,11 @@ import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.repository.OrderItemRepository
 import org.xbery.artbeams.orders.repository.OrderRepository
 import org.xbery.artbeams.prices.domain.Price
+import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
+import org.xbery.artbeams.users.domain.CommonRoles
+import org.xbery.artbeams.users.domain.Role
 import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.password.setup.service.PasswordSetupMailer
 import org.xbery.artbeams.users.repository.UserRepository
@@ -44,8 +48,9 @@ class OrderServiceImplPaymentTest :
             val passwordSetupMailer = mockk<PasswordSetupMailer>(relaxed = true)
             val memberSectionMailer = mockk<MemberSectionMailer>(relaxed = true)
             val productService = mockk<ProductService>()
-            val emailWorkflowAcquisitionService = mockk<EmailWorkflowAcquisitionService>(relaxed = true)
+            val emailWorkflowTriggerService = mockk<EmailWorkflowTriggerService>(relaxed = true)
             val systemEventLogService = mockk<SystemEventLogService>(relaxed = true)
+            val mailingApi = mockk<MailingApi>(relaxed = true)
             val service = OrderServiceImpl(
                 orderRepository,
                 orderItemRepository,
@@ -54,11 +59,11 @@ class OrderServiceImplPaymentTest :
                 passwordSetupMailer,
                 memberSectionMailer,
                 productService,
-                mockk(relaxed = true),
+                mailingApi,
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 systemEventLogService,
-                emailWorkflowAcquisitionService
+                emailWorkflowTriggerService
             )
 
             init {
@@ -76,7 +81,7 @@ class OrderServiceImplPaymentTest :
             f.service.confirmPayment("order-1", confirmation) shouldBe PaymentConfirmationResult.CONFIRMED
 
             verify(exactly = 1) { f.passwordSetupMailer.sendPasswordSetupMail("jana@example.com") }
-            verify(exactly = 1) { f.emailWorkflowAcquisitionService.startForAcquisition("user-1", "product-1", "item-1") }
+            verify(exactly = 1) { f.emailWorkflowTriggerService.startForAcquisition("user-1", "product-1", "item-1") }
         }
 
         "repeated payment confirmation changes nothing and sends no e-mail" {
@@ -88,7 +93,7 @@ class OrderServiceImplPaymentTest :
 
             verify(exactly = 0) { f.passwordSetupMailer.sendPasswordSetupMail(any()) }
             verify(exactly = 0) { f.memberSectionMailer.sendMemberSectionLoginMail(any()) }
-            verify(exactly = 0) { f.emailWorkflowAcquisitionService.startForAcquisition(any(), any(), any()) }
+            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any()) }
         }
 
         "payment confirmation of refunded order is not applied" {
@@ -142,5 +147,76 @@ class OrderServiceImplPaymentTest :
 
             verify(exactly = 0) { f.passwordSetupMailer.sendPasswordSetupMail(any()) }
             verify(exactly = 1) { f.orderRepository.updateOrderState("order-1", OrderState.PAID) }
+        }
+
+        "payment of an existing member with password sends member section access e-mail instead of password setup" {
+            val f = Fixture()
+            val member = user.copy(password = "hash", roles = listOf(Role(attrs("role-1"), CommonRoles.MEMBER.roleName)))
+            every { f.userRepository.findByIdWithRoles("user-1") } returns member
+            every { f.orderRepository.markPaidWhenPayable("order-1", confirmation) } returns true
+            every { f.orderRepository.requireById("order-1") } returns confirmedOrder.copy(state = OrderState.PAID)
+
+            f.service.confirmPayment("order-1", confirmation) shouldBe PaymentConfirmationResult.CONFIRMED
+
+            verify(exactly = 1) { f.memberSectionMailer.sendMemberSectionLoginMail("jana@example.com") }
+            verify(exactly = 0) { f.passwordSetupMailer.sendPasswordSetupMail(any()) }
+        }
+
+        "payment of a member without password sends password setup e-mail" {
+            val f = Fixture()
+            val member = user.copy(roles = listOf(Role(attrs("role-1"), CommonRoles.MEMBER.roleName)))
+            every { f.userRepository.findByIdWithRoles("user-1") } returns member
+            every { f.orderRepository.markPaidWhenPayable("order-1", confirmation) } returns true
+            every { f.orderRepository.requireById("order-1") } returns confirmedOrder.copy(state = OrderState.PAID)
+
+            f.service.confirmPayment("order-1", confirmation)
+
+            verify(exactly = 1) { f.passwordSetupMailer.sendPasswordSetupMail("jana@example.com") }
+            verify(exactly = 0) { f.memberSectionMailer.sendMemberSectionLoginMail(any()) }
+        }
+
+        "payment subscribes the customer to the mailing group of the product" {
+            val f = Fixture()
+            val product = mockk<Product> {
+                every { id } returns "product-1"
+                every { title } returns "Kniha"
+                every { mailingGroupId } returns "group-1"
+            }
+            every { f.productService.findProducts() } returns listOf(product)
+            every { f.orderRepository.markPaidWhenPayable("order-1", confirmation) } returns true
+            every { f.orderRepository.requireById("order-1") } returns confirmedOrder.copy(state = OrderState.PAID)
+
+            f.service.confirmPayment("order-1", confirmation)
+
+            verify(exactly = 1) { f.mailingApi.subscribeToGroup("jana@example.com", "Jana Nova", "group-1", null) }
+        }
+
+        "mailing group failure does not stop the access e-mail" {
+            val f = Fixture()
+            val product = mockk<Product> {
+                every { id } returns "product-1"
+                every { title } returns "Kniha"
+                every { mailingGroupId } returns "group-1"
+            }
+            every { f.productService.findProducts() } returns listOf(product)
+            every { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) } throws IllegalStateException("MailerLite down")
+            every { f.orderRepository.markPaidWhenPayable("order-1", confirmation) } returns true
+            every { f.orderRepository.requireById("order-1") } returns confirmedOrder.copy(state = OrderState.PAID)
+
+            f.service.confirmPayment("order-1", confirmation) shouldBe PaymentConfirmationResult.CONFIRMED
+
+            verify(exactly = 1) { f.passwordSetupMailer.sendPasswordSetupMail("jana@example.com") }
+        }
+
+        "payment confirmation of refunded order sends no e-mail and starts no e-mail series" {
+            val f = Fixture()
+            every { f.orderRepository.markPaidWhenPayable("order-1", confirmation) } returns false
+            every { f.orderRepository.requireById("order-1") } returns confirmedOrder.copy(state = OrderState.REFUNDED)
+
+            f.service.confirmPayment("order-1", confirmation) shouldBe PaymentConfirmationResult.NOT_PAYABLE
+
+            verify(exactly = 0) { f.memberSectionMailer.sendMemberSectionLoginMail(any()) }
+            verify(exactly = 0) { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) }
+            verify(exactly = 0) { f.emailWorkflowTriggerService.startForAcquisition(any(), any(), any()) }
         }
     })

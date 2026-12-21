@@ -27,6 +27,9 @@ class UserProductService(
     fun removeProductFromUserLibraryWhenNoEligibleOrder(userId: String, productId: String): Boolean =
         userProductRepository.removeProductFromUserLibraryWhenNoEligibleOrder(userId, productId)
 
+    /** True when a paid (not refunded) order of the user still contains the product. */
+    fun hasEligibleOrder(userId: String, productId: String): Boolean = userProductRepository.hasEligibleOrder(userId, productId)
+
     /**
      * Finds user products for currently logged user.
      */

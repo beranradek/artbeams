@@ -67,7 +67,13 @@ open class MailgunMailSender(
         }
     }
 
-    open fun sendMailWithHtml(recipientEmail: String, subject: String, htmlBody: String, replyTo: String? = null) {
+    open fun sendMailWithHtml(
+        recipientEmail: String,
+        subject: String,
+        htmlBody: String,
+        replyTo: String? = null,
+        headers: Map<String, String> = emptyMap()
+    ) {
         logger.info("Sending HTML email $subject to $recipientEmail")
         try {
             val message = Message
@@ -77,6 +83,8 @@ open class MailgunMailSender(
                 .to(recipientEmail)
                 .subject(subject)
                 .html(htmlBody)
+                // Reason: mailgun-java adds the "h:" prefix of custom MIME headers itself.
+                .headers(headers)
                 .build()
             mailgunMessagesApi.sendMessage(
                 mailerConfig.getDomain(),

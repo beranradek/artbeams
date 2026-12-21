@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.xbery.artbeams.admin.notification.AdminNotificationService
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowRunService
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.refunds.domain.RefundRequest
 import org.xbery.artbeams.refunds.domain.RefundRequestInput
@@ -20,7 +21,9 @@ class RefundRequestService(
     private val refundRequestRepository: RefundRequestRepository,
     private val systemEventLogService: SystemEventLogService,
     private val adminNotificationService: AdminNotificationService,
-    private val userProductService: UserProductService
+    private val userProductService: UserProductService,
+    private val emailWorkflowRunService: EmailWorkflowRunService,
+    private val refundMailer: RefundMailer
 ) {
     @Transactional
     fun requestRefund(userId: String, orderId: String, reason: String?): RefundRequest {
@@ -44,7 +47,7 @@ class RefundRequestService(
             entityType = "ORDER",
             entityId = orderId
         )
-        notifyAdministratorAfterCommit(order, request)
+        afterCommit { adminNotificationService.sendRefundRequestNotification(order, request) }
         return request
     }
 
@@ -75,26 +78,28 @@ class RefundRequestService(
         require(refundRequestRepository.markResolved(requestId, adminUserId)) { "Žádost o vrácení už byla vyřízena." }
         order.items.map { it.productId }.distinct().forEach { productId ->
             userProductService.removeProductFromUserLibraryWhenNoEligibleOrder(request.userId, productId)
+            // Reason: another paid order of the same product keeps its e-mail series running.
+            if (!userProductService.hasEligibleOrder(request.userId, productId)) {
+                emailWorkflowRunService.cancelForUserAndProduct(request.userId, productId, EmailWorkflowRunService.REASON_REFUNDED)
+            }
         }
+        afterCommit { refundMailer.sendOrderRefundedMail(order) }
         return refundRequestRepository.requireById(requestId)
     }
 
     /**
-     * An administrator must not receive a notification for a request that is
-     * later rolled back. Direct calls in small unit tests still notify
+     * An administrator or customer must not receive an e-mail about a change that is
+     * later rolled back. Direct calls in small unit tests still send
      * immediately because no Spring transaction synchronization is active.
      */
-    private fun notifyAdministratorAfterCommit(
-        order: org.xbery.artbeams.orders.domain.Order,
-        request: RefundRequest
-    ) {
+    private fun afterCommit(action: () -> Unit) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            adminNotificationService.sendRefundRequestNotification(order, request)
+            action()
             return
         }
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
             override fun afterCommit() {
-                adminNotificationService.sendRefundRequestNotification(order, request)
+                action()
             }
         })
     }

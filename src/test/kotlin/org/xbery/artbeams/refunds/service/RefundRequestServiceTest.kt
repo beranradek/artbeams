@@ -9,6 +9,7 @@ import io.mockk.verify
 import org.springframework.dao.DataIntegrityViolationException
 import org.xbery.artbeams.admin.notification.AdminNotificationService
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.emailworkflows.service.EmailWorkflowRunService
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderItem
 import org.xbery.artbeams.orders.domain.OrderState
@@ -34,7 +35,9 @@ class RefundRequestServiceTest :
                 repository,
                 eventLog,
                 adminNotification,
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             val order = paidOrder()
             val createdRequest = refundRequest("request-1", reason = "Omylem objednáno.")
@@ -65,7 +68,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             every { orderService.requireByOrderId("order-1") } returns paidOrder(ownerId = "another-user")
 
@@ -82,7 +87,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             every { orderService.requireByOrderId("order-1") } returns unpaidOrder()
 
@@ -100,7 +107,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             every { orderService.requireByOrderId("order-1") } returns paidOrder()
             every { repository.hasOpenRequest("order-1") } returns true
@@ -118,7 +127,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             every { orderService.requireByOrderId("order-1") } returns paidOrder()
             every { repository.hasOpenRequest("order-1") } returns false
@@ -131,16 +142,20 @@ class RefundRequestServiceTest :
             exception.message shouldBe "Žádost o vrácení této objednávky již čeká na vyřízení."
         }
 
-        "marks a requested order refunded and revokes its product access" {
+        "marks a requested order refunded, revokes access, stops e-mail series and informs the customer" {
             val orderService = mockk<OrderService>()
             val repository = mockk<RefundRequestRepository>()
             val userProductService = mockk<UserProductService>()
+            val runService = mockk<EmailWorkflowRunService>(relaxed = true)
+            val refundMailer = mockk<RefundMailer>(relaxed = true)
             val service = RefundRequestService(
                 orderService,
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                userProductService
+                userProductService,
+                runService,
+                refundMailer
             )
             val request = refundRequest("request-1")
             val order = paidOrder()
@@ -149,6 +164,7 @@ class RefundRequestServiceTest :
             every { repository.markResolved("request-1", "admin-1") } returns true
             every { orderService.markOrderRefunded("order-1") } returns true
             every { userProductService.removeProductFromUserLibraryWhenNoEligibleOrder("user-1", "product-1") } returns true
+            every { userProductService.hasEligibleOrder("user-1", "product-1") } returns false
 
             val resolvedRequest = service.markRefunded("request-1", "admin-1")
 
@@ -156,6 +172,34 @@ class RefundRequestServiceTest :
             verify(exactly = 1) { repository.markResolved("request-1", "admin-1") }
             verify(exactly = 1) { orderService.markOrderRefunded("order-1") }
             verify(exactly = 1) { userProductService.removeProductFromUserLibraryWhenNoEligibleOrder("user-1", "product-1") }
+            verify(exactly = 1) { runService.cancelForUserAndProduct("user-1", "product-1", "Order refunded") }
+            verify(exactly = 1) { refundMailer.sendOrderRefundedMail(order) }
+        }
+
+        "keeps e-mail series of a product that another paid order still grants" {
+            val orderService = mockk<OrderService>()
+            val repository = mockk<RefundRequestRepository>()
+            val userProductService = mockk<UserProductService>()
+            val runService = mockk<EmailWorkflowRunService>(relaxed = true)
+            val service = RefundRequestService(
+                orderService,
+                repository,
+                mockk<SystemEventLogService>(),
+                mockk<AdminNotificationService>(),
+                userProductService,
+                runService,
+                mockk<RefundMailer>(relaxed = true)
+            )
+            every { repository.requireById("request-1") } returns refundRequest("request-1")
+            every { orderService.requireByOrderId("order-1") } returns paidOrder()
+            every { repository.markResolved("request-1", "admin-1") } returns true
+            every { orderService.markOrderRefunded("order-1") } returns true
+            every { userProductService.removeProductFromUserLibraryWhenNoEligibleOrder("user-1", "product-1") } returns false
+            every { userProductService.hasEligibleOrder("user-1", "product-1") } returns true
+
+            service.markRefunded("request-1", "admin-1")
+
+            verify(exactly = 0) { runService.cancelForUserAndProduct(any(), any(), any()) }
         }
 
         "does not change an already resolved request" {
@@ -165,7 +209,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                mockk<UserProductService>()
+                mockk<UserProductService>(),
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             every { repository.requireById("request-1") } returns refundRequest("request-1", RefundRequestStatus.RESOLVED)
 
@@ -183,7 +229,9 @@ class RefundRequestServiceTest :
                 repository,
                 mockk<SystemEventLogService>(),
                 mockk<AdminNotificationService>(),
-                userProductService
+                userProductService,
+                mockk<EmailWorkflowRunService>(relaxed = true),
+                mockk<RefundMailer>(relaxed = true)
             )
             val request = refundRequest("request-1")
             every { repository.requireById("request-1") } returns request
@@ -196,6 +244,7 @@ class RefundRequestServiceTest :
             verify(exactly = 0) {
                 userProductService.removeProductFromUserLibraryWhenNoEligibleOrder(any(), any())
             }
+            verify(exactly = 0) { userProductService.hasEligibleOrder(any(), any()) }
         }
     }) {
     companion object {

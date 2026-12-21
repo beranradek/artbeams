@@ -68,26 +68,28 @@ class UserProductRepository(
      * order, so deleting it unconditionally could revoke a later purchase.
      */
     fun removeProductFromUserLibraryWhenNoEligibleOrder(userId: String, productId: String): Boolean {
-        val hasEligibleOrder = dsl.fetchExists(
-            dsl
-                .selectOne()
-                .from(ORDER_ITEMS)
-                .innerJoin(ORDERS)
-                .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
-                .where(
-                    ORDERS.CREATED_BY
-                        .eq(userId)
-                        .and(ORDER_ITEMS.PRODUCT_ID.eq(productId))
-                        .and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES))
-                )
-        )
-        if (hasEligibleOrder) return false
+        if (hasEligibleOrder(userId, productId)) return false
 
         return dsl
             .deleteFrom(USER_PRODUCT)
             .where(USER_PRODUCT.USER_ID.eq(userId).and(USER_PRODUCT.PRODUCT_ID.eq(productId)))
             .execute() > 0
     }
+
+    /** True when a paid (not refunded) order of the user still contains the product. */
+    fun hasEligibleOrder(userId: String, productId: String): Boolean = dsl.fetchExists(
+        dsl
+            .selectOne()
+            .from(ORDER_ITEMS)
+            .innerJoin(ORDERS)
+            .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
+            .where(
+                ORDERS.CREATED_BY
+                    .eq(userId)
+                    .and(ORDER_ITEMS.PRODUCT_ID.eq(productId))
+                    .and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES))
+            )
+    )
 
     fun findUserProducts(userId: String): List<UserProductInfo> = dsl
         .select(

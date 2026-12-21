@@ -1,6 +1,6 @@
 # Product e-mail series - specification
 
-Status: draft for review. Author: Radek Beran (Etnetera). Date: 2026-12-21.
+Status: implemented in PR #136, open questions in section 15. Author: Radek Beran (Etnetera). Date: 2026-12-21.
 
 ## 1. Goals
 
@@ -98,11 +98,15 @@ Send window (no e-mails at night): a fixed time delivery is sent only within
 retry backoff moved it), the delivery is moved to the next `send_time` occurrence; this does not count as an attempt.
 Relative mode deliveries keep the current behaviour (immediately when due).
 
+Recipient: the user e-mail column, or the login when the column is empty and the login is an e-mail address.
+Users registered by a product subscription or order have the address only in their login (found in local E2E test;
+before this change, such deliveries were cancelled with "Recipient has no e-mail address").
+
 Steps of a run are sent in due order. Two steps with the same due time can come in the same minute.
 
 ## 8. Unsubscribe
 
-- Each run has a random token (32 bytes `SecureRandom`, Base64 URL, 43 chars).
+- Each run has a random token (`SecureTokens`, 43 alphanumeric chars, more than 256 bits, `SecureRandom`).
 - Template variable `{{unsubscribeUrl}}` = `{web.baseUrl}/email-serie/odhlaseni/{token}`.
 - If a template body does not contain `{{unsubscribeUrl}}`, the mailer appends a small Czech footer with the link,
   so every series e-mail has it.

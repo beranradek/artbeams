@@ -15,6 +15,7 @@ import org.springframework.security.web.util.matcher.NegatedRequestMatcher
 import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
 import org.xbery.artbeams.admin.controller.AdminHomeController.Companion.ADMIN_SECTION_PATH
+import org.xbery.artbeams.emailworkflows.service.EmailSeriesMessage
 import org.xbery.artbeams.members.controller.MemberSectionController
 import org.xbery.artbeams.members.controller.MemberSectionController.Companion.MEMBER_SECTION_PATH
 import org.xbery.artbeams.web.FreeProductController.Companion.ORDER_SUB_PATH
@@ -142,7 +143,12 @@ class SecurityConfig(
             }.csrf { csrfCustomizer ->
                 // Allowing CSRF requests for future public API
                 // CORS headers should be configured for future public API
-                csrfCustomizer.ignoringRequestMatchers("/api/**")
+                csrfCustomizer.ignoringRequestMatchers(
+                    pathPattern("/api/**"),
+                    // Reason: RFC 8058 one-click unsubscribe is a POST from the mailbox provider without a CSRF token;
+                    // the random token in the URL authorizes it and only stops one e-mail series.
+                    pathPattern(HttpMethod.POST, EmailSeriesMessage.UNSUBSCRIBE_PATH + "/*")
+                )
             }
 
         return http.build()
