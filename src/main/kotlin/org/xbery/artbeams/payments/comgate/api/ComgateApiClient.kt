@@ -184,9 +184,12 @@ class ComgateApiClient(
     companion object {
         private val TRANS_ID_REGEX = Regex("^[A-Za-z0-9-]{1,64}$")
 
+        /** True if the value has the format of a transaction id (safe to use in a URL path). */
+        fun isValidTransId(transId: String): Boolean = TRANS_ID_REGEX.matches(transId)
+
         /** Validates transaction id before it is used in a URL path. */
         fun requireValidTransId(transId: String): String {
-            if (!TRANS_ID_REGEX.matches(transId)) {
+            if (!isValidTransId(transId)) {
                 throw PaymentGatewayException(PaymentProvider.COMGATE, null, "Invalid Comgate transaction id format", retryable = false)
             }
             return transId

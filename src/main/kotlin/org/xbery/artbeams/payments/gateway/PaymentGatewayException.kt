@@ -35,3 +35,11 @@ class PaymentGatewayTimeoutException(
     message: String,
     cause: Throwable? = null
 ) : PaymentGatewayException(provider, null, message, retryable = true, cause = cause)
+
+/**
+ * Notification has an invalid format (cannot be parsed or misses required fields).
+ */
+class PaymentNotificationFormatException(
+    provider: PaymentProvider,
+    message: String
+) : PaymentGatewayException(provider, null, message, retryable = false)

@@ -68,6 +68,19 @@ class ComgateConfig(
         }
     }
 
+    /** True if push notifications are accepted only from Comgate IP ranges (default true). */
+    fun isNotificationIpCheckEnabled(): Boolean = appConfig.findConfigOrDefault(Boolean::class, NOTIFICATION_IP_CHECK_KEY, true)
+
+    /** Extra allowed source IP ranges of notifications (IPv4 or IPv4/MASK), e.g. for a local mock server. */
+    fun extraNotificationIpRanges(): List<String> = appConfig
+        .findConfigOrDefault(String::class, NOTIFICATION_IP_RANGES_KEY, "")
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    /** URL of the list of Comgate IP ranges used for push notifications. */
+    fun ipListUrl(): String = appConfig.findConfigOrDefault(String::class, IP_LIST_URL_KEY, DEFAULT_IP_LIST_URL)
+
     fun connectTimeout(): Duration = Duration.ofSeconds(appConfig.findConfigOrDefault(Long::class, CONNECT_TIMEOUT_KEY, 5L))
 
     fun requestTimeout(): Duration = Duration.ofSeconds(appConfig.findConfigOrDefault(Long::class, REQUEST_TIMEOUT_KEY, 15L))
@@ -80,9 +93,15 @@ class ComgateConfig(
         const val EXPIRATION_TIME_KEY = "payments.comgate.expirationTime"
         const val CONNECT_TIMEOUT_KEY = "payments.comgate.connectTimeoutSeconds"
         const val REQUEST_TIMEOUT_KEY = "payments.comgate.requestTimeoutSeconds"
+        const val NOTIFICATION_IP_CHECK_KEY = "payments.comgate.notificationIpCheck"
+        const val NOTIFICATION_IP_RANGES_KEY = "payments.comgate.notificationIpRanges"
+        const val IP_LIST_URL_KEY = "payments.comgate.ipListUrl"
 
         const val DEFAULT_API_BASE_URL = "https://payments.comgate.cz"
         const val DEFAULT_METHODS = "ONLINE_CARD,ONLINE_BANK"
+
+        /** Docs: https://apidoc.comgate.cz/en/zabezpeceni ("Comgate IP ranges"); HTTPS variant of the documented URL. */
+        const val DEFAULT_IP_LIST_URL = "https://payments.comgate.cz/ips-v4"
 
         private val EXPIRATION_REGEX = Regex("^([1-9][0-9]*)([mhd])$")
         private val MIN_EXPIRATION: Duration = Duration.ofMinutes(30)

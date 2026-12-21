@@ -18,6 +18,7 @@ import org.xbery.artbeams.payments.gateway.NotificationReference
 import org.xbery.artbeams.payments.gateway.PaymentGateway
 import org.xbery.artbeams.payments.gateway.PaymentGatewayAuthenticationException
 import org.xbery.artbeams.payments.gateway.PaymentGatewayException
+import org.xbery.artbeams.payments.gateway.PaymentNotificationFormatException
 import org.xbery.artbeams.payments.gateway.ProviderPaymentState
 import org.xbery.artbeams.payments.gateway.RefundPaymentRequest
 import tools.jackson.databind.ObjectMapper
@@ -136,10 +137,9 @@ class ComgateGateway(
             throw PaymentGatewayAuthenticationException(provider, "Comgate notification has invalid merchant or secret")
         }
         val transId = push.transId
-        if (transId.isNullOrBlank()) {
-            throw PaymentGatewayException(provider, null, "Comgate notification has no transId", retryable = false)
+        if (transId.isNullOrBlank() || !ComgateApiClient.isValidTransId(transId)) {
+            throw PaymentNotificationFormatException(provider, "Comgate notification has no valid transId")
         }
-        ComgateApiClient.requireValidTransId(transId)
         logger.info("Comgate notification received: transId=$transId, refId=${push.refId}, claimedStatus=${push.status}")
         return NotificationReference(transId)
     }
@@ -180,7 +180,7 @@ class ComgateGateway(
             }
         } catch (e: Exception) {
             // Reason: never include the body in the error, it contains the secret.
-            throw PaymentGatewayException(provider, null, "Comgate notification cannot be parsed", retryable = false)
+            throw PaymentNotificationFormatException(provider, "Comgate notification cannot be parsed")
         }
     }
 

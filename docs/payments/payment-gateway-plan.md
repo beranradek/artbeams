@@ -78,7 +78,7 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 7 - Notification endpoint
 
-- [ ] `payments/controller/ComgateNotificationController.kt`: `POST /api/payments/comgate/notification`; 200 / 403 / 503
+- [x] `payments/controller/ComgateNotificationController.kt`: `POST /api/payments/comgate/notification`; 200 / 403 / 503
       per spec 6.4. Check `SecurityConfig` permits it without login (anyRequest permitAll; CSRF ignored for `/api/**`).
 - Tests: `ComgateNotificationIntegrationTest`: MockMvc standalone controller + real `PaymentService` with mocked repos +
   real `ComgateGateway`/`ComgateApiClient` against `MockWebServer`: valid push -> PAID once; repeated push -> e-mail once;
@@ -86,10 +86,10 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 7b - Notification source IP allow-list (spec 8.1)
 
-- [ ] `payments/comgate/ComgateIpAllowList.kt`: load `https://payments.comgate.cz/ips-v4` (24 h cache, keep last list,
+- [x] `payments/comgate/ComgateIpAllowList.kt`: load `https://payments.comgate.cz/ips-v4` (24 h cache, keep last list,
       retry at most once per minute when empty), parse IPv4 / CIDR, extra ranges from config.
-- [ ] Client IP = `request.remoteAddr`; `server.forward-headers-strategy: native` in `application-prod.yml` (spec 8.1).
-- [ ] Notification controller: 403 for other IPs, 503 when the list is not available.
+- [x] Client IP = `request.remoteAddr`; `server.forward-headers-strategy: native` in `application-prod.yml` (spec 8.1).
+- [x] Notification controller: 403 for other IPs, 503 when the list is not available.
 - Tests: `ComgateIpAllowListTest` (MockWebServer list; CIDR match; invalid lines; refresh failure keeps the old list; never
   loaded -> not available).
 
