@@ -6,7 +6,7 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 0 - Base branch
 
-- [ ] Rebase onto the "payment gaps" PR branch (or `master` after its merge). Confirm `PaymentMethod`,
+- [x] Rebase onto the "payment gaps" PR branch (or `master` after its merge). Confirm `PaymentMethod`,
       `PaymentConfirmationResult`, `OrderService.confirmPayment` exist.
 - Verification: `./gradlew compileKotlin`.
 
@@ -116,9 +116,9 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 10 - Config and docs
 
-- [ ] `insert_config.sql` + migration: non-secret `payments.*` defaults (Comgate disabled, test mode on).
-- [ ] `application.yml`: `artbeams.payments.comgate.*` env placeholders; `application-local-template.yml` comment.
-- [ ] `docs/payments/COMGATE.md`: portal setup (shop connection, allowed IPs, Result URL =
+- [x] `insert_config.sql` + migration: non-secret `payments.*` defaults (Comgate disabled, test mode on).
+- [x] `application.yml`: `artbeams.payments.comgate.*` env placeholders; `application-local-template.yml` comment.
+- [x] `docs/payments/COMGATE.md`: portal setup (shop connection, allowed IPs, Result URL =
       `https://www.vysnenezdravi.cz/api/payments/comgate/notification`, redirect URLs, test vs production, methods), config
       keys, env vars, manual test procedure, how to add Stripe. `README.md` and `CHANGELOG.md` entries.
 
@@ -132,7 +132,7 @@ Mark a step `[x]` when its code and tests are done. If a step shows the spec is 
 
 ## Step 12 - PR
 
-- [ ] Draft PR with spec + plan first (done before Step 0 code), then code commits per step.
+- [x] Draft PR with spec + plan first (done before Step 0 code), then code commits per step.
 - [ ] Green CI, review comments fixed, mark ready. Do not merge.
 
 ## Rollout

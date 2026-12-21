@@ -29,6 +29,10 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * SimpleShop.cz order and payment callbacks (secret-protected, idempotent, optional payment verification via SimpleShop API),
   payment method recorded for every order and bank transfer QR code (QR Platba) built from real order data.
   See [docs/SIMPLESHOP_INTEGRATION.md](docs/SIMPLESHOP_INTEGRATION.md#order-and-payment-callbacks).
+* Payment gateway abstraction with Comgate online payments (card, bank buttons, Apple Pay / Google Pay on the hosted
+  Comgate page): payment method choice at checkout, server-side verified push notifications, idempotent order payment,
+  admin status check and refund. Setup: [docs/payments/COMGATE.md](docs/payments/COMGATE.md),
+  design: [docs/payments/payment-gateway-spec.md](docs/payments/payment-gateway-spec.md).
 
 ## MailerLite Webhook Configuration
 

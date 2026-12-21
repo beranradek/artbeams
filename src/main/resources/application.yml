@@ -25,6 +25,11 @@ spring.datasource.driverClassName: org.postgresql.Driver
 spring.datasource.url: ${JDBC_DATABASE_URL}
 spring.datasource.username: ${JDBC_DATABASE_USERNAME}
 spring.datasource.password: ${JDBC_DATABASE_PASSWORD}
+# Payment gateways - credentials only from environment variables (never in the repository or the DB config table).
+# See docs/payments/COMGATE.md. Without them, Comgate stays disabled.
+artbeams.payments.comgate.merchant-id: ${COMGATE_MERCHANT_ID:}
+artbeams.payments.comgate.secret: ${COMGATE_SECRET:}
+
 spring.datasource.maxActive: 10
 spring.datasource.maxIdle: 5
 spring.datasource.minIdle: 2

@@ -12,3 +12,8 @@
 spring.datasource.url: jdbc:postgresql://localhost:5432/artbeams
 spring.datasource.username: postgres
 spring.datasource.password:
+
+# Comgate payment gateway (test shop connection only for local development, see docs/payments/COMGATE.md).
+# Prefer environment variables COMGATE_MERCHANT_ID and COMGATE_SECRET; this file is not committed.
+# artbeams.payments.comgate.merchant-id: 123456
+# artbeams.payments.comgate.secret: your-test-secret
