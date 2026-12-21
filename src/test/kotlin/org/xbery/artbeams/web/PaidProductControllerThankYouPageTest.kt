@@ -18,6 +18,7 @@ import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderItem
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
@@ -67,6 +68,7 @@ class PaidProductControllerThankYouPageTest :
             common = attrs("order-1"),
             orderNumber = "2512010001",
             state = OrderState.CONFIRMED,
+            paymentMethod = PaymentMethod.BANK_TRANSFER,
             // Order price differs from current product price - the order price must be used
             items = listOf(OrderItem(attrs("item-1"), "order-1", "product-1", 1, Price(BigDecimal("450"), "CZK"), null))
         )
@@ -173,5 +175,26 @@ class PaidProductControllerThankYouPageTest :
 
             model["bankTransfer"].shouldBeNull()
             model["paymentInfoMessage"] shouldBe BankTransferInstructionsService.MSG_ALREADY_PAID
+        }
+
+        "shows no QR to a customer who paid by card before the payment callback arrived" {
+            val f = Fixture()
+            every { f.orderService.findByOrderNumber("2512010001") } returns
+                order.copy(paymentMethod = PaymentMethod.PAYMENT_GATEWAY)
+
+            val model = render(f, "2512010001")
+
+            model["bankTransfer"].shouldBeNull()
+            model["paymentInfoMessage"] shouldBe BankTransferInstructionsService.MSG_GATEWAY_PAYMENT_PENDING
+        }
+
+        "shows no QR for order with unknown SimpleShop payment method" {
+            val f = Fixture()
+            every { f.orderService.findByOrderNumber("2512010001") } returns order.copy(paymentMethod = PaymentMethod.SIMPLESHOP)
+
+            val model = render(f, "2512010001")
+
+            model["bankTransfer"].shouldBeNull()
+            model["paymentInfoMessage"] shouldBe BankTransferInstructionsService.MSG_PAYMENT_METHOD_UNKNOWN
         }
     })

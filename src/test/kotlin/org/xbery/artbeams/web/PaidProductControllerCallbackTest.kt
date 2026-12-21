@@ -21,6 +21,7 @@ import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.simpleshop.config.SimpleShopConfig
 import org.xbery.artbeams.simpleshop.service.SimpleShopApiClient
 import org.xbery.artbeams.simpleshop.service.SimpleShopCallbackVerifier
+import org.xbery.artbeams.simpleshop.service.SimpleShopPaymentMethodResolver
 import org.xbery.artbeams.userproducts.service.UserProductService
 import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.service.UserService
@@ -79,7 +80,7 @@ class PaidProductControllerCallbackTest :
                 orderService,
                 userProductService,
                 simpleShopApiClient,
-                simpleShopConfig,
+                SimpleShopPaymentMethodResolver(simpleShopConfig),
                 callbackVerifier,
                 mockk(relaxed = true)
             )
@@ -91,6 +92,7 @@ class PaidProductControllerCallbackTest :
                 every { orderService.requireByOrderNumber("2512010001") } returns order
                 every { orderService.requireByOrderNumber("9999999999") } throws NotFoundException("Order not found")
                 every { simpleShopConfig.getBankTransferPaymentMethodIds() } returns setOf("7")
+                every { simpleShopConfig.getGatewayPaymentMethodIds() } returns setOf("9")
                 every { callbackVerifier.verifyWebhookSecret(any()) } answers {
                     if (firstArg<String?>() != secret) throw ForbiddenException("Invalid secret")
                 }
@@ -219,7 +221,7 @@ class PaidProductControllerCallbackTest :
                 f.userSubscriptionService.createOrUpdateUserWithOrderAndConsent(any(), any(), any(), any(), any(), any())
             } returns user
 
-            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret)
+            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret, null)
 
             response.statusCode shouldBe HttpStatus.OK
             verify(exactly = 1) {
@@ -239,7 +241,7 @@ class PaidProductControllerCallbackTest :
             val f = Fixture()
             every { f.orderService.findByOrderNumber("2512010001") } returns order
 
-            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret)
+            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret, null)
 
             response.statusCode shouldBe HttpStatus.OK
             response.body shouldBe "Order already exists"
@@ -251,7 +253,7 @@ class PaidProductControllerCallbackTest :
         "ordered callback with bad secret is forbidden and creates nothing" {
             val f = Fixture()
 
-            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", "bad")
+            val response = f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", "bad", null)
 
             response.statusCode shouldBe HttpStatus.FORBIDDEN
             verify(exactly = 0) {
@@ -262,7 +264,7 @@ class PaidProductControllerCallbackTest :
         "ordered callback for unknown product returns not found" {
             val f = Fixture()
 
-            val response = f.controller.createOrder(f.request, "unknown", "jana@example.com", "2512010001", secret)
+            val response = f.controller.createOrder(f.request, "unknown", "jana@example.com", "2512010001", secret, null)
 
             response.statusCode shouldBe HttpStatus.NOT_FOUND
         }
@@ -276,5 +278,59 @@ class PaidProductControllerCallbackTest :
             val mav = result as org.springframework.web.servlet.ModelAndView
             mav.viewName shouldBe "error"
             mav.status shouldBe HttpStatus.FORBIDDEN
+        }
+
+        "paid callback with configured gateway payment method id records gateway payment" {
+            val f = Fixture()
+            every { f.orderService.confirmPayment("order-1", any()) } returns PaymentConfirmationResult.CONFIRMED
+
+            val response = f.controller.updateOrderPaid(f.request, "kniha", "jana@example.com", "2512010001", secret, "123", "9")
+
+            response.statusCode shouldBe HttpStatus.OK
+            verify(exactly = 1) { f.orderService.confirmPayment("order-1", PaymentMethod.PAYMENT_GATEWAY) }
+        }
+
+        "paid callback without payment method id keeps gateway payment method recorded at order time" {
+            val f = Fixture()
+            every { f.orderService.requireByOrderNumber("2512010001") } returns
+                order.copy(paymentMethod = PaymentMethod.PAYMENT_GATEWAY)
+            every { f.orderService.confirmPayment("order-1", any()) } returns PaymentConfirmationResult.CONFIRMED
+
+            val response = f.controller.updateOrderPaid(f.request, "kniha", "jana@example.com", "2512010001", secret, "123", null)
+
+            response.statusCode shouldBe HttpStatus.OK
+            verify(exactly = 1) { f.orderService.confirmPayment("order-1", PaymentMethod.PAYMENT_GATEWAY) }
+        }
+
+        "ordered callback records payment method chosen in SimpleShop" {
+            val f = Fixture()
+            every { f.orderService.findByOrderNumber("2512010001") } returns null
+            every {
+                f.userSubscriptionService.createOrUpdateUserWithOrderAndConsent(any(), any(), any(), any(), any(), any())
+            } returns user
+
+            f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret, "9").statusCode shouldBe HttpStatus.OK
+            f.controller.createOrder(f.request, "kniha", "jana@example.com", "2512010001", secret, " 7 ").statusCode shouldBe HttpStatus.OK
+
+            verify(exactly = 1) {
+                f.userSubscriptionService.createOrUpdateUserWithOrderAndConsent(
+                    null,
+                    "jana@example.com",
+                    product,
+                    "2512010001",
+                    OrderState.CONFIRMED,
+                    PaymentMethod.PAYMENT_GATEWAY
+                )
+            }
+            verify(exactly = 1) {
+                f.userSubscriptionService.createOrUpdateUserWithOrderAndConsent(
+                    null,
+                    "jana@example.com",
+                    product,
+                    "2512010001",
+                    OrderState.CONFIRMED,
+                    PaymentMethod.BANK_TRANSFER
+                )
+            }
         }
     })

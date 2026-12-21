@@ -92,7 +92,7 @@ and delivery pages. Controller: `org.xbery.artbeams.web.PaidProductController`.
 |-----|-----------|---------|
 | `/produkt/{slug}/ordered` | SimpleShop server ("Webhook po objednání") | Creates the order (idempotent) |
 | `/produkt/{slug}/paid` | SimpleShop server ("Webhook po uhrazení") | Marks the order as paid (idempotent) |
-| `/produkt/{slug}/podekovani` | Customer browser (page after order) | Thank-you page with bank transfer QR code |
+| `/produkt/{slug}/podekovani` | Customer browser (page after order) | Thank-you page; bank transfer QR code only for unpaid `BANK_TRANSFER` orders |
 | `/produkt/{slug}/doruceni` | Customer browser (page after payment) | Delivery instructions |
 
 ### What SimpleShop supports
@@ -121,7 +121,7 @@ this is the reason for the separate webhook secret and the API verification.
 | `cislo_objednavky` | yes | e.g. `{VS}` | Order number, max. 20 chars `[A-Za-z0-9._/-]`. Used as variable symbol in QR code |
 | `state` | yes | (literal secret) | Webhook or delivery page secret |
 | `id` | only for API verification | `{id}` | SimpleShop document ID (`/paid` only) |
-| `id_payment_method` | no | `{id_payment_method}` | Recorded as `BANK_TRANSFER` if listed in `simpleshop.bankTransferPaymentMethodIds` (`/paid` only) |
+| `id_payment_method` | no | `{id_payment_method}` | `BANK_TRANSFER` / `PAYMENT_GATEWAY` if listed in `simpleshop.bankTransferPaymentMethodIds` / `simpleshop.gatewayPaymentMethodIds`, otherwise `SIMPLESHOP` (`/ordered` and `/paid`) |
 
 Responses: `200` (done, or repeated call ignored), `400` (invalid input), `403` (bad secret or payment not verified),
 `404` (unknown product/order/user), `409` (order cannot be paid, e.g. refunded), `503` (SimpleShop API unavailable).
@@ -133,10 +133,15 @@ Responses: `200` (done, or repeated call ignored), `400` (invalid input), `403` 
 | `invoicingSystem.webhookSecret` | 32+ random chars | Secret for `/ordered` and `/paid`. If missing, `invoicingSystem.secret` is used (logged as warning) |
 | `invoicingSystem.secret` | 32+ random chars | Secret for `/doruceni` (customer browser) |
 | `simpleshop.callback.verifyPaymentViaApi` | `true` | Requires `simpleshop.api.email`, `simpleshop.api.key` and `id={id}` in the `/paid` URL |
-| `simpleshop.bankTransferPaymentMethodIds` | `12, 15` | Optional, comma separated SimpleShop payment method IDs of bank transfer |
+| `simpleshop.bankTransferPaymentMethodIds` | `12, 15` | Comma separated SimpleShop payment method IDs of bank transfer |
+| `simpleshop.gatewayPaymentMethodIds` | `21` | Comma separated SimpleShop payment method IDs of online gateway payments (e.g. Comgate) |
 | `bankTransfer.accountNumber` | `19-2000145399` | Czech account `[prefix-]number`, validated by modulo 11 checksum |
 | `bankTransfer.bankCode` | `0800` | 4 digits |
 
+The thank-you page shows the QR code only for an unpaid order recorded as `BANK_TRANSFER` (chosen method is sent
+by `/ordered` with `id_payment_method`). For online gateway payments or an unknown method it shows a message, never
+a request to transfer money: SimpleShop redirects online payers to "URL po objednání" only after the payment,
+possibly before the `/paid` webhook. If `/paid` does not send a known method, the method recorded by `/ordered` is kept.
 If bank account, order or order price is missing or invalid, the thank-you page shows a message instead of the
 QR code and logs an error. The QR code (QR Platba / SPD) uses IBAN, order total price and order number as `X-VS`.
 
@@ -145,9 +150,13 @@ QR code and logs an error. The QR code (QR Platba / SPD) uses IBAN, order total 
 1. Generate a new random secret (e.g. `openssl rand -hex 32`) and insert it as `invoicingSystem.webhookSecret`.
 2. In each product, tab "Ostatní", change "Webhook po objednání" and "Webhook po uhrazení" to use the new secret:
    `https://www.vysnenezdravi.cz/produkt/<slug>/paid?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}`
-   (keep the variable used now for `cislo_objednavky`). The `/ordered` URL is the same, without `id` and `id_payment_method`.
+   (keep the variable used now for `cislo_objednavky`). Use the same parameters in the `/ordered` URL.
 3. Optionally rotate `invoicingSystem.secret` and update the "page after payment" (`/doruceni`) URLs.
 4. After a test order, enable `simpleshop.callback.verifyPaymentViaApi=true`.
+
+### Card payments (Comgate in SimpleShop)
+
+Step-by-step setup, test and production switch: [payments/SIMPLESHOP_COMGATE_SETUP.md](payments/SIMPLESHOP_COMGATE_SETUP.md).
 
 ## API Limitations
 

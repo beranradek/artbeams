@@ -12,6 +12,7 @@ import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderItem
 import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.prices.domain.Price
 import java.math.BigDecimal
 import java.time.Instant
@@ -25,8 +26,12 @@ class BankTransferInstructionsServiceTest :
         fun item(price: String, quantity: Int = 1, currency: String = "CZK") =
             OrderItem(attrs("item-$price"), "order-1", "product-1", quantity, Price(BigDecimal(price), currency), null)
 
-        fun order(vararg items: OrderItem, orderNumber: String = "2512010001", state: OrderState = OrderState.CONFIRMED) =
-            Order(attrs("order-1"), orderNumber, state, items.toList())
+        fun order(
+            vararg items: OrderItem,
+            orderNumber: String = "2512010001",
+            state: OrderState = OrderState.CONFIRMED,
+            paymentMethod: PaymentMethod? = PaymentMethod.BANK_TRANSFER
+        ) = Order(attrs("order-1"), orderNumber, state, items.toList(), paymentMethod = paymentMethod)
 
         fun service(accountNumber: String? = "19-2000145399", bankCode: String? = "0800"): BankTransferInstructionsService {
             val appConfig = mockk<AppConfig>()
@@ -74,5 +79,24 @@ class BankTransferInstructionsServiceTest :
                 BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_ALREADY_PAID)
             service().prepareInstructions(order(item("490"), state = OrderState.CANCELLED), "msg") shouldBe
                 BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_NOT_PAYABLE)
+        }
+
+        "does not show QR for unpaid order paid online through payment gateway" {
+            service().prepareInstructions(order(item("490"), paymentMethod = PaymentMethod.PAYMENT_GATEWAY), "msg") shouldBe
+                BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_GATEWAY_PAYMENT_PENDING)
+        }
+
+        "does not show QR for unpaid order with unknown payment method" {
+            service().prepareInstructions(order(item("490"), paymentMethod = PaymentMethod.SIMPLESHOP), "msg") shouldBe
+                BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_PAYMENT_METHOD_UNKNOWN)
+            service().prepareInstructions(order(item("490"), paymentMethod = null), "msg") shouldBe
+                BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_PAYMENT_METHOD_UNKNOWN)
+        }
+
+        "shows already paid message for paid gateway order" {
+            service().prepareInstructions(
+                order(item("490"), state = OrderState.PAID, paymentMethod = PaymentMethod.PAYMENT_GATEWAY),
+                "msg"
+            ) shouldBe BankTransferInstructionsResult.Unavailable(BankTransferInstructionsService.MSG_ALREADY_PAID)
         }
     })

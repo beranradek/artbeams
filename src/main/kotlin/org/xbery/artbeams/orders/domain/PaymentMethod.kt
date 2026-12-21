@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory
 /**
  * Way an order is (or will be) paid. Stored in `orders.payment_method`.
  *
- * New payment methods (e.g. a card gateway) add their own value here and confirm payments
+ * New payment methods add their own value here and confirm payments
  * through [org.xbery.artbeams.orders.service.OrderService.confirmPayment].
  *
  * @author Radek Beran
@@ -19,6 +19,12 @@ enum class PaymentMethod(
 
     /** Order is paid by bank transfer (QR payment), confirmed by the bank account pairing of the invoicing system. */
     BANK_TRANSFER("Bankovní převod"),
+
+    /**
+     * Order is paid online through a payment gateway connected in SimpleShop (e.g. Comgate: card, Apple Pay,
+     * Google Pay, quick bank transfer buttons). Payment is confirmed by the gateway to SimpleShop, then by SimpleShop callback.
+     */
+    PAYMENT_GATEWAY("Online platba (platební brána)"),
 
     /** Order was created or its payment was confirmed manually by an administrator. */
     ADMIN_MANUAL("Ručně administrátorem"),
