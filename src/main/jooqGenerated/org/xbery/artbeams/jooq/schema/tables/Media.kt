@@ -84,7 +84,7 @@ open class Media(
     /**
      * The column <code>media.content_type</code>.
      */
-    val CONTENT_TYPE: TableField<MediaRecord, String?> = createField(DSL.name("content_type"), SQLDataType.VARCHAR(40).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+    val CONTENT_TYPE: TableField<MediaRecord, String?> = createField(DSL.name("content_type"), SQLDataType.VARCHAR(255).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
 
     /**
      * The column <code>media.size</code>.

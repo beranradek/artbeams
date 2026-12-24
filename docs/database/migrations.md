@@ -17,7 +17,7 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
 
 ## Add a migration
 
-1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V4__order_invoice_number.sql`.
+1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V5__order_invoice_number.sql`.
    Two underscores after the number. When another branch merged the same number first, take the next one.
 2. Make the same change in `create_tables.sql`. Add new columns to the end of the table, as `ALTER TABLE` does.
    Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.
@@ -71,6 +71,7 @@ version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newe
 Version 1 is the schema of commit `bc16e1f` (2026-10-23) without the tables `product_course` and `queue`, which production does not
 have. `V2__email_series.sql` adds everything newer or missing (these two tables, e-mail templates, workflows and series, search index
 parts, indexes, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
+`V4__roles_not_null_and_media_type_length.sql` removes the last known difference of production: nullable columns in `roles`.
 
 **Before the deploy** run the read-only check. It prints the state of production:
 

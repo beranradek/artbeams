@@ -9,7 +9,6 @@ import io.kotest.core.spec.Spec
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -93,12 +92,20 @@ class DatabaseMigrationTest :
             }
         }
 
-        /** Schema of the last version deployed before Flyway, with a few rows. Production does not have two of its tables. */
+        /**
+         * Schema of the last version deployed before Flyway, with a few rows.
+         * Production does not have two of its tables and has nullable audit columns in roles.
+         */
         fun createDatabaseBeforeFlyway(database: String, missingTables: List<String> = listOf("product_course", "queue")) {
             createDatabase(database)
             runScript(database, "src/test/resources/sql/create_tables_bc16e1f.sql")
             missingTables.forEach { table -> connect(database) { it.createStatement().execute("DROP TABLE $table") } }
             connect(database) {
+                it.createStatement().execute(
+                    "ALTER TABLE roles ALTER created DROP NOT NULL, ALTER created_by DROP NOT NULL, " +
+                        "ALTER modified DROP NOT NULL, ALTER modified_by DROP NOT NULL;" +
+                        "INSERT INTO roles VALUES ('r1', '2020-01-01', 'u1', '2021-01-01', 'u1', 'admin')"
+                )
                 it.createStatement().execute(
                     "INSERT INTO search_index (id, entity_type, entity_id, title, created, modified) " +
                         "VALUES ('s1', 'ARTICLE', 'a1', 'Healthy sleep', now(), now());" +
@@ -174,6 +181,32 @@ class DatabaseMigrationTest :
             tokens.shouldBeUnique()
         }
 
+        test("missing values in roles are filled in before the columns become mandatory, media accept long content types") {
+            createDatabaseBeforeFlyway("missing_values")
+            connect("missing_values") {
+                it.createStatement().execute(
+                    "INSERT INTO roles (id, created, name) VALUES ('r2', '2020-01-01', 'member');" +
+                        "INSERT INTO roles (id, name) VALUES ('r3', 'redactor');" +
+                        "INSERT INTO users (id, created, modified, login, password) VALUES ('u1', now(), now(), 'user', 'x');" +
+                        "INSERT INTO user_role (user_id, role_id) VALUES ('u1', 'r2')"
+                )
+            }
+
+            migrate("missing_values")
+
+            dumpSchema("missing_values") shouldBe dumpSchema("empty_db")
+            val roleAttributes = "concat_ws(' ', created::date, created_by, modified::date, modified_by)"
+            query("missing_values", "SELECT $roleAttributes FROM roles WHERE id < 'r3' ORDER BY id")
+                .shouldContainExactly("2020-01-01 u1 2021-01-01 u1", "2020-01-01 0 2020-01-01 0")
+            // Type of a .docx file.
+            connect("missing_values") {
+                it.createStatement().execute(
+                    "INSERT INTO media (id, filename, content_type, size) VALUES ('m1', 'a.docx', " +
+                        "'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 1)"
+                )
+            }
+        }
+
         test("missing indexes are created and extensions can be in another schema") {
             createDatabaseBeforeFlyway("other_schema")
             connect("other_schema") {
@@ -196,10 +229,11 @@ class DatabaseMigrationTest :
         test("production check accepts the schema before Flyway and reports differences that would break the deploy") {
             val check = File("docs/database/production-check.sql").readText()
             createDatabaseBeforeFlyway("check_ok")
+            connect("check_ok") { it.createStatement().execute("INSERT INTO sequences VALUES ('orderNumber', 1)") }
             createDatabaseBeforeFlyway("check_problem")
             connect("check_problem") { it.createStatement().execute("ALTER TABLE articles DROP COLUMN draft; DROP TABLE faq_entries") }
 
-            query("check_ok", check) shouldNotContain "PROBLEM"
+            query("check_ok", check).toSet() shouldBe setOf("OK", "info")
             query("check_problem", check).count { it == "PROBLEM" } shouldBe 2
         }
 

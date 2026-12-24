@@ -101,7 +101,7 @@ CREATE INDEX idx_article_category_category_id ON article_category (category_id);
 CREATE TABLE media (
     id VARCHAR(128) NOT NULL PRIMARY KEY,
     filename VARCHAR(128) NOT NULL,
-    content_type VARCHAR(40) DEFAULT NULL,
+    content_type VARCHAR(255) DEFAULT NULL,
     size integer DEFAULT NULL,
     data bytea,
     private_access boolean DEFAULT FALSE,
