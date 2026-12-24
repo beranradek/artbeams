@@ -50,7 +50,7 @@ To enable automatic synchronization of subscriber unsubscribe events with your A
 
 ## Contact form domain blacklist
 
-Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default value is `ultraleadgeneration.com`. Apply `src/main/resources/sql/migrations/add_contact_form_domain_blacklist.sql` to existing databases.
+Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default value is `ultraleadgeneration.com`.
 
 ## Availability and returns of paid products
 
@@ -59,8 +59,6 @@ Both are set at the product in `/admin/products`:
 - "Available for sale" (`products.available_for_sale`) - when it is off, the product page shows "Už brzy" instead of the buy button,
   the order page redirects to the product page and JSON-LD says `OutOfStock`. Free products are always available.
 - "Return period (days)" (`products.return_period_days`) - return policy in JSON-LD, empty or 0 means no returns.
-
-Existing databases need `src/main/resources/sql/migrations/add_product_availability_and_returns.sql` **before** the deploy.
 
 ## Name and title of the website
 
@@ -138,9 +136,8 @@ This involves also changes in templates (but change in a template does not invok
 ## Quick start guide
 
 * Configure database in application.properties.
-* Create DB tables using sql/create*.sql scripts.
-* On an existing database, apply `src/main/resources/sql/migrations/add_email_templates.sql` and then `src/main/resources/sql/migrations/add_email_workflows.sql` before deploying the workflow feature.
-* Then apply `src/main/resources/sql/migrations/add_email_series.sql` before deploying the e-mail series feature.
+* Create an empty PostgreSQL database and its tables: `./gradlew bootRun --args='--migrate-db --spring.profiles.active=local'`.
+  DB migrations (Flyway) also run at each application start and on deploy, see [docs/database/migrations.md](docs/database/migrations.md).
 * Fill in DB tables using sql/insert*.sql scripts, fill in your own configuration and translations.
 * Run application with local config: `./gradlew :bootRun --args='--spring.profiles.active=local'`, or:
 * Run Application main class with VM options: `-DJDBC_DATABASE_URL=jdbc:postgresql://localhost:5432/<db-name> -DJDBC_DATABASE_USERNAME=... -DJDBC_DATABASE_PASSWORD=...`
@@ -158,7 +155,8 @@ This involves also changes in templates (but change in a template does not invok
 
 ### Running on Heroku
 
-* Add Heroku Procfile (provided)
+* Add Heroku Procfile (provided). Its `release` process applies DB migrations before the new version starts,
+  see [docs/database/migrations.md](docs/database/migrations.md).
 * In Heroku CLI run command: `heroku ps:scale web=1` (so the application has associated one dyno required for application run and application can start)
 * See Heroku documentation for more details
 

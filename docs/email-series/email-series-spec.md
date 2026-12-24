@@ -40,7 +40,7 @@ An "e-mail series" is an `EmailWorkflow` with the trigger `DOWNLOAD`. Existing w
 `ACQUISITION` and their minute delays, so the current behaviour does not change. Reason: one outbox, one job,
 one admin page, one set of retry and consent rules.
 
-## 4. Data model (migration `add_email_series.sql`)
+## 4. Data model (migration `V2__email_series.sql`)
 
 | Table | Change |
 |-------|--------|

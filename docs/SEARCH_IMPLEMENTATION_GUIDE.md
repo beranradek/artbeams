@@ -14,9 +14,8 @@ This guide documents the complete implementation of the advanced search suggesti
 - Created comprehensive indexes for optimal search performance
 
 #### 2. Migration Scripts
-- **Location**: `src/main/resources/sql/migration_search_index.sql`
-- Standalone migration script for existing databases
-- **Location**: `src/main/resources/sql/czech_fts_setup.sql`
+- Schema is part of the Flyway baseline, see [database/migrations.md](database/migrations.md)
+- **Location**: `docs/database/legacy-migrations/czech_fts_setup.sql`
 - Optional Czech language FTS configuration guide
 
 #### 3. Domain Models
@@ -72,19 +71,13 @@ This guide documents the complete implementation of the advanced search suggesti
 
 ### Step 1: Run Database Migration
 
-```bash
-# Connect to your PostgreSQL database
-psql -U your_username -d your_database
-
-# Run the migration script
-\i src/main/resources/sql/migration_search_index.sql
-```
+Nothing to do by hand, Flyway creates the table, indexes and trigger (see [database/migrations.md](database/migrations.md)).
 
 ### Step 2: Generate JOOQ Classes
 
 ```bash
 # This will generate classes for the new search_index table
-./gradlew generateJooq
+./gradlew jooqCodegen
 ```
 
 ### Step 3: Build the Project
@@ -140,7 +133,7 @@ If you want advanced Czech stemming and lemmatization:
 4. Run Czech FTS setup:
    ```bash
    psql -U your_username -d your_database
-   \i src/main/resources/sql/czech_fts_setup.sql
+   \i docs/database/legacy-migrations/czech_fts_setup.sql
    ```
 
 5. Uncomment the Czech configuration in `czech_fts_setup.sql`
@@ -203,7 +196,7 @@ If you want advanced Czech stemming and lemmatization:
 **Solution**: Ensure database migration ran successfully first
 ```bash
 ./gradlew clean
-./gradlew generateJooq
+./gradlew jooqCodegen
 ```
 
 ### Issue: Search returns no results
@@ -226,7 +219,7 @@ SELECT * FROM pg_ts_config WHERE cfgname = 'czech';
 ### Issue: Compilation errors about SearchIndexRecord
 **Solution**: JOOQ classes need to be generated
 ```bash
-./gradlew generateJooq
+./gradlew jooqCodegen
 ```
 
 ## Testing
