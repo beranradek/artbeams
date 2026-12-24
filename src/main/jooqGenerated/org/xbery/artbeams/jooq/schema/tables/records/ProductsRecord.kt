@@ -82,6 +82,14 @@ open class ProductsRecord() : UpdatableRecordImpl<ProductsRecord>(Products.PRODU
         set(value): Unit = set(15, value)
         get(): String? = get(15) as String?
 
+    open var availableForSale: Boolean?
+        set(value): Unit = set(16, value)
+        get(): Boolean? = get(16) as Boolean?
+
+    open var returnPeriodDays: Int?
+        set(value): Unit = set(17, value)
+        get(): Int? = get(17) as Int?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -91,7 +99,7 @@ open class ProductsRecord() : UpdatableRecordImpl<ProductsRecord>(Products.PRODU
     /**
      * Create a detached, initialised ProductsRecord
      */
-    constructor(id: String? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, slug: String? = null, title: String? = null, subtitle: String? = null, filename: String? = null, listingImage: String? = null, image: String? = null, confirmationMailingGroupId: String? = null, mailingGroupId: String? = null, priceRegular: BigDecimal? = null, priceDiscounted: BigDecimal? = null, simpleShopProductId: String? = null): this() {
+    constructor(id: String? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, slug: String? = null, title: String? = null, subtitle: String? = null, filename: String? = null, listingImage: String? = null, image: String? = null, confirmationMailingGroupId: String? = null, mailingGroupId: String? = null, priceRegular: BigDecimal? = null, priceDiscounted: BigDecimal? = null, simpleShopProductId: String? = null, availableForSale: Boolean? = null, returnPeriodDays: Int? = null): this() {
         this.id = id
         this.created = created
         this.createdBy = createdBy
@@ -108,6 +116,8 @@ open class ProductsRecord() : UpdatableRecordImpl<ProductsRecord>(Products.PRODU
         this.priceRegular = priceRegular
         this.priceDiscounted = priceDiscounted
         this.simpleShopProductId = simpleShopProductId
+        this.availableForSale = availableForSale
+        this.returnPeriodDays = returnPeriodDays
         resetTouchedOnNotNull()
     }
 }

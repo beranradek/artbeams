@@ -1,5 +1,9 @@
 INSERT INTO localisation (entry_key, entry_value) VALUES ('author.name', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('author.about', '???');
+INSERT INTO localisation (entry_key, entry_value) VALUES ('author.bio', '???');
+INSERT INTO localisation (entry_key, entry_value) VALUES ('author.jobTitle', '???');
+INSERT INTO localisation (entry_key, entry_value) VALUES ('author.knowsAbout', '???');
+INSERT INTO localisation (entry_key, entry_value) VALUES ('author.profiles', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('author.img.src', '/media/author.jpg');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('favicon.img.src', '/media/favicon.ico');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('menu.item1.title', '???');

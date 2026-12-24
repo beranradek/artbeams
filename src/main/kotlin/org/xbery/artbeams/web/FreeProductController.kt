@@ -386,7 +386,6 @@ class FreeProductController(
                     else -> "$siteUrl/$imageUrlRaw"
                 }
 
-            val available = productService.isAvailable(product)
             val productJsonLd =
                 StructuredDataGenerator.generateProductJsonLd(
                     product = product,
@@ -394,8 +393,7 @@ class FreeProductController(
                     description = structuredDescription,
                     imageUrl = imageUrl,
                     siteName = siteName,
-                    logoUrl = logoUrl,
-                    available = available
+                    logoUrl = logoUrl
                 )
 
             val breadcrumbJsonLd =
@@ -417,7 +415,6 @@ class FreeProductController(
             val model = createModel(
                 request,
                 "product" to product,
-                "productAvailable" to available,
                 "article" to article,
                 TPL_PARAM_SUBSCRIPTION_FORM_MAPPING to subscriptionForm,
                 "userAccessReport" to userAccessReport,

@@ -2,7 +2,6 @@ package org.xbery.artbeams.products.admin
 
 import net.formio.FormData
 import net.formio.FormMapping
-import net.formio.servlet.ServletRequestParams
 import net.formio.validation.ValidationResult
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Controller
@@ -15,6 +14,7 @@ import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.common.form.SpringHttpServletRequestParams
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.products.domain.EditedProduct
 import org.xbery.artbeams.products.domain.Product
@@ -75,7 +75,7 @@ class ProductAdminController(
 
     @PostMapping("/save")
     fun save(request: HttpServletRequest): Any {
-        val params = ServletRequestParams(request)
+        val params = SpringHttpServletRequestParams(request)
         val formData = editFormDef.bind(params)
         return if (!formData.isValid) {
             logger.warn("Form with validation errors: " + formData.validationResult)

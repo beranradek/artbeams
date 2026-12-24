@@ -174,6 +174,7 @@ class SearchPageTest :
                 mockk(),
                 components,
                 searchService,
+                mockk(),
                 mockk()
             )
         }

@@ -53,12 +53,12 @@
       </div>
       -->
 
-      <#if articleCategories??>
+      <#if sidebarCategories??>
       <div class="col-lg-3 col-md-6 mb-4 mb-md-0">
         <h5 class="footer-heading text-uppercase mb-4"><span data-i18n-key="footer.categories.heading">Rubriky</span></h5>
         <ul class="list-unstyled">
           <#-- TBD: Fill in article categories for contact page and product pages. -->
-          <#list articleCategories as category>
+          <#list sidebarCategories as category>
             <#if category?index < 5>
             <li>
               <a href="${xlat['categories.url.base']?no_esc}/${category.slug}" class="footer-link">${category.title}</a>

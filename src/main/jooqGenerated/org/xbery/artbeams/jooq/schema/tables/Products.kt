@@ -160,6 +160,16 @@ open class Products(
      */
     val SIMPLE_SHOP_PRODUCT_ID: TableField<ProductsRecord, String?> = createField(DSL.name("simple_shop_product_id"), SQLDataType.VARCHAR(64).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
 
+    /**
+     * The column <code>products.available_for_sale</code>.
+     */
+    val AVAILABLE_FOR_SALE: TableField<ProductsRecord, Boolean?> = createField(DSL.name("available_for_sale"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("FALSE"), SQLDataType.BOOLEAN)), this, "")
+
+    /**
+     * The column <code>products.return_period_days</code>.
+     */
+    val RETURN_PERIOD_DAYS: TableField<ProductsRecord, Int?> = createField(DSL.name("return_period_days"), SQLDataType.INTEGER.defaultValue(DSL.field(DSL.raw("30"), SQLDataType.INTEGER)), this, "")
+
     private constructor(alias: Name, aliased: Table<ProductsRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<ProductsRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<ProductsRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)

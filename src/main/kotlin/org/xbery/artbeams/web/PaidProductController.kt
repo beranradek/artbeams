@@ -54,11 +54,16 @@ class PaidProductController(
 
     /**
      * Shows order page for given product (with possible details of order/integration of invoicing system).
+     * A product that is not for sale is redirected to its detail page.
      */
     @GetMapping("/produkt/{slug}$ORDER_SUB_PATH")
     fun showProductOrder(request: HttpServletRequest, @PathVariable slug: String): Any {
         val product = productService.requireBySlug(slug)
-        return renderProductArticle(request, "productArticle", product, product.slug + "-objednavka")
+        return if (product.available) {
+            renderProductArticle(request, "productArticle", product, product.slug + "-objednavka")
+        } else {
+            redirect("/produkt/${product.slug}")
+        }
     }
 
     /**
@@ -122,6 +127,10 @@ class PaidProductController(
         }
 
         validateAgainstSimpleShopProduct(product, validOrderNumber)
+        if (!product.available) {
+            // Reason: The customer already ordered (and possibly paid) in SimpleShop, so the order must not be lost
+            logger.warn("Order $validOrderNumber was accepted for product ${product.slug} that is not for sale, check SimpleShop")
+        }
 
         // Creates or updates user (possible new registration can be created). Adds consent to user.
         val user = userSubscriptionService.createOrUpdateUserWithOrderAndConsent(
@@ -368,7 +377,6 @@ class PaidProductController(
                     else -> "$siteUrl/$imageUrlRaw"
                 }
 
-            val available = productService.isAvailable(product)
             val productJsonLd =
                 StructuredDataGenerator.generateProductJsonLd(
                     product = product,
@@ -376,8 +384,7 @@ class PaidProductController(
                     description = structuredDescription,
                     imageUrl = imageUrl,
                     siteName = siteName,
-                    logoUrl = logoUrl,
-                    available = available
+                    logoUrl = logoUrl
                 )
 
             val breadcrumbJsonLd =
@@ -390,7 +397,6 @@ class PaidProductController(
 
             val params = mapOf(
                 "product" to product,
-                "productAvailable" to available,
                 "article" to article,
                 "userAccessReport" to userAccessReport,
                 "errorMessage" to errorMessage,

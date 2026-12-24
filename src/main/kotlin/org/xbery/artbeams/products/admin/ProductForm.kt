@@ -28,6 +28,8 @@ open class ProductForm {
                 .field<BigDecimal?>("priceRegularAmount", Field.TEXT)
                 .field<BigDecimal?>("priceDiscountedAmount", Field.TEXT)
                 .field<String?>("simpleShopProductId", Field.TEXT)
+                .field<Boolean>("availableForSale", Field.CHECK_BOX)
+                .field<Int?>("returnPeriodDays", Field.TEXT)
                 .build(FormUtils.CZ_CONFIG)
     }
 }

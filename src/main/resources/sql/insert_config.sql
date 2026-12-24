@@ -78,6 +78,3 @@ VALUES (
     ON CONFLICT (entry_key) DO UPDATE SET entry_value = EXCLUDED.entry_value;
 
 -- Note: The AI agent requires OPENAI_API_KEY environment variable to be set
-
--- Slugs of paid products that can be bought now, separated by commas. Other paid products are shown as "coming soon".
-INSERT INTO config (entry_key, entry_value) VALUES ('products.available.slugs', '');

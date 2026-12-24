@@ -28,11 +28,19 @@ data class Product(
     /** Discounted price of product. */
     val priceDiscounted: Price?,
     /** SimpleShop.cz product ID for synchronization. */
-    val simpleShopProductId: String?
+    val simpleShopProductId: String?,
+    /** Whether a paid product can be bought now. Not used for free products. */
+    val availableForSale: Boolean = false,
+    /** Number of days in which a paid product can be returned. Null or zero: it cannot be returned. */
+    val returnPeriodDays: Int? = DEFAULT_RETURN_PERIOD_DAYS
 ) : Asset() {
     /** Price of product. */
     val price: Price
         get() = priceDiscounted ?: priceRegular
+
+    /** Whether customers can get the product now. Free products are always available. */
+    val available: Boolean
+        get() = price.isZero() || availableForSale
 
     fun updatedWith(edited: EditedProduct, userId: String): Product {
         // Create updated priceRegular from the edited amount or keep the current one if null
@@ -57,7 +65,9 @@ data class Product(
             mailingGroupId = edited.mailingGroupId,
             priceRegular = updatedPriceRegular,
             priceDiscounted = updatedPriceDiscounted,
-            simpleShopProductId = edited.simpleShopProductId
+            simpleShopProductId = edited.simpleShopProductId,
+            availableForSale = edited.availableForSale,
+            returnPeriodDays = edited.returnPeriodDays
         )
     }
 
@@ -73,10 +83,14 @@ data class Product(
         this.mailingGroupId,
         this.priceRegular.price,
         this.priceDiscounted?.price,
-        this.simpleShopProductId
+        this.simpleShopProductId,
+        this.availableForSale,
+        this.returnPeriodDays
     )
 
     companion object {
+        const val DEFAULT_RETURN_PERIOD_DAYS = 30
+
         val Empty = Product(
             AssetAttributes.EMPTY,
             "",

@@ -1,4 +1,5 @@
 <#import "/adminLayout.ftl" as layout>
+<#import "/forms.ftl" as forms>
 <@layout.page>
 <#if errorMessage??>
   <div class="alert alert-danger" role="alert">${errorMessage}</div>
@@ -70,6 +71,18 @@
     <div class="col-sm-3">
       <input type="text" name="${fields.simpleShopProductId.name}" value="${fields.simpleShopProductId.value!}" id="${fields.simpleShopProductId.elementId}" size="20" class="form-control" placeholder="Optional: For sync from SimpleShop"/>
       <small class="form-text text-muted">Enter SimpleShop product ID to enable synchronization</small>
+    </div>
+  </div>
+  <@forms.inputCheckbox field=fields.availableForSale label="Available for sale" inputDivClass="col-sm-6"
+    help="Only for paid products. When it is off, the product page shows \"Už brzy\" instead of the buy button and the order page is closed. "
+      + "Free products are always available." />
+  <div class="form-group row">
+    <label for="${fields.returnPeriodDays.elementId}" class="col-sm-2 col-form-label">Return period (days)</label>
+    <div class="col-sm-3">
+      <input type="number" min="0" max="3650" name="${fields.returnPeriodDays.name}" value="${fields.returnPeriodDays.value!}"
+        id="${fields.returnPeriodDays.elementId}" class="form-control"/>
+      <small class="form-text text-muted">Data for search engines. Empty or 0: the product cannot be returned.
+        Keep it the same as in the terms and conditions.</small>
     </div>
   </div>
   <div class="form-group row">

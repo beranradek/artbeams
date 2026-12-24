@@ -86,7 +86,7 @@
     </div>
 </#macro>
 
-<#macro inputCheckbox field label vertical=false labelFix=true inputDivClass="">
+<#macro inputCheckbox field label vertical=false labelFix=true inputDivClass="" help="">
     <div class="form-group row">
         <label class="col-form-label<#if vertical> col-sm-12<#else> col-sm-2<#if labelFix> label-fix</#if></#if><#if field.validationMessages?has_content> text-danger</#if>">${label}</label>
         <div class="<#if inputDivClass?has_content>${inputDivClass}<#else><#if vertical>col-sm-12<#else>col-sm-10</#if></#if>">
@@ -106,6 +106,7 @@
                     </#if>
                 </label>
             </div>
+            <#if help?has_content><small class="form-text text-muted">${help}</small></#if>
         </div>
         <#if field.validationMessages?has_content>
             <#if !vertical>

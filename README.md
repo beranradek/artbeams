@@ -52,11 +52,15 @@ To enable automatic synchronization of subscriber unsubscribe events with your A
 
 Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default value is `ultraleadgeneration.com`. Apply `src/main/resources/sql/migrations/add_contact_form_domain_blacklist.sql` to existing databases.
 
-## Availability of paid products
+## Availability and returns of paid products
 
-A paid product is shown as "not available yet" (web page, JSON-LD `OutOfStock`, `llms.txt`) until its slug is listed in the
-`products.available.slugs` key of the `config` table (comma-separated slugs, editable in `/admin/config`).
-Free products are always available. Paid products are marked as returnable within 30 days in the structured data.
+Both are set at the product in `/admin/products`:
+
+- "Available for sale" (`products.available_for_sale`) - when it is off, the product page shows "Už brzy" instead of the buy button,
+  the order page redirects to the product page and JSON-LD says `OutOfStock`. Free products are always available.
+- "Return period (days)" (`products.return_period_days`) - return policy in JSON-LD, empty or 0 means no returns.
+
+Existing databases need `src/main/resources/sql/migrations/add_product_availability_and_returns.sql` **before** the deploy.
 
 ## Name and title of the website
 
@@ -64,7 +68,10 @@ Texts are edited in `/admin/localisations`:
 
 - `website.title` - full title of the homepage (`<title>`, `og:title`), e.g. "Brand - better sleep and regeneration",
 - `website.name` - short name used everywhere else: suffix of page titles, header, footer, `og:site_name`, JSON-LD, RSS, `llms.txt`.
-  When it is missing, the part of `website.title` before the first ` - ` or ` | ` is used.
+  When it is missing, the part of `website.title` before the first ` - ` or ` | ` is used,
+- `author.name`, `author.bio`, `author.jobTitle`, `author.knowsAbout`, `author.profiles` (last two separated by commas) - the author
+  in structured data (JSON-LD). `logo.img.src`, `fb.page.url`, `instagram.url`, `twitter.url`, `youtube.url` describe the organization.
+  Keys without a value are left out.
 
 E-mails use `web.name` from `/admin/config`.
 
@@ -74,6 +81,10 @@ E-mails use `web.name` from `/admin/config`.
   `CrawlerFilesController` and generated from published content.
 - Pages which must not be indexed (search, login, password setup, order steps, thank-you pages) are listed in `NoIndexPages`.
   They get the `X-Robots-Tag` header and the robots meta tag.
+- An article with the slug of a product is the text of the product page, its own URL redirects (301) to `/produkt/{slug}`.
+- IndexNow: saved public articles and products are announced to search engines (Seznam, Bing) in background. Set the environment
+  variable `INDEXNOW_KEY` (8 to 128 characters a-z, A-Z, 0-9, dash) to switch it on, e.g. `openssl rand -hex 16`.
+  The key file is served as `/{key}.txt`. The key is public by design, `web.baseUrl` must be the public URL.
 
 ## Development
 
