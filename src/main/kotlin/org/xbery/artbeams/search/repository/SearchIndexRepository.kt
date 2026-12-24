@@ -55,8 +55,7 @@ class SearchIndexRepository(
             .execute()
 
     /**
-     * Get autocomplete suggestions using trigram matching.
-     * Fast prefix/substring matching for immediate user feedback.
+     * Get autocomplete suggestions: substring matching of titles, regardless of case and diacritics.
      */
     fun getSuggestions(query: String, limit: Int = 15): List<SearchSuggestion> {
         if (query.trim().length < 3) {
@@ -64,10 +63,8 @@ class SearchIndexRepository(
         }
 
         val validityCondition = validityCondition(Instant.now())
-        val searchPattern = "%${query.trim()}%"
-
-        // Use ILIKE for case-insensitive substring matching with trigram index
-        val prefixPattern = "${query.trim()}%"
+        val normalizedQuery = SearchNormalization.normalize(query)
+        val normalizedTitle = SearchNormalization.normalize(SEARCH_INDEX.TITLE)
 
         return dsl
             .select(
@@ -78,15 +75,11 @@ class SearchIndexRepository(
                 SEARCH_INDEX.SLUG,
                 SEARCH_INDEX.METADATA
             ).from(table)
-            .where(SEARCH_INDEX.TITLE.likeIgnoreCase(searchPattern))
+            .where(normalizedTitle.contains(normalizedQuery))
             .and(validityCondition)
             .orderBy(
-                // Prefer exact prefix matches - using parameterized pattern to prevent SQL injection
-                DSL.field(
-                    "CASE WHEN {0} ILIKE {1} THEN 0 ELSE 1 END",
-                    SEARCH_INDEX.TITLE,
-                    DSL.`val`(prefixPattern)
-                ),
+                // Prefer prefix matches
+                DSL.`when`(normalizedTitle.startsWith(normalizedQuery), 0).otherwise(1),
                 // Then order by similarity (if pg_trgm installed)
                 SEARCH_INDEX.ENTITY_TYPE.asc(),
                 SEARCH_INDEX.TITLE.asc()
@@ -169,7 +162,7 @@ class SearchIndexRepository(
     }
 
     /**
-     * Perform prefix-based search using ILIKE pattern matching.
+     * Perform substring search regardless of case and diacritics.
      * Useful fallback when text search configuration doesn't support stemming.
      * Works well for inflected languages (like Czech) without stemming dictionaries.
      */
@@ -179,7 +172,8 @@ class SearchIndexRepository(
         }
 
         val validityCondition = validityCondition(Instant.now())
-        val searchPattern = "%${query.trim()}%"
+        val normalizedQuery = SearchNormalization.normalize(query)
+        val normalizedTitle = SearchNormalization.normalize(SEARCH_INDEX.TITLE)
 
         return dsl
             .select(
@@ -192,18 +186,14 @@ class SearchIndexRepository(
                 SEARCH_INDEX.METADATA
             ).from(table)
             .where(
-                SEARCH_INDEX.TITLE
-                    .likeIgnoreCase(searchPattern)
-                    .or(SEARCH_INDEX.DESCRIPTION.likeIgnoreCase(searchPattern))
-                    .or(SEARCH_INDEX.KEYWORDS.likeIgnoreCase(searchPattern))
+                normalizedTitle
+                    .contains(normalizedQuery)
+                    .or(SearchNormalization.normalize(SEARCH_INDEX.DESCRIPTION).contains(normalizedQuery))
+                    .or(SearchNormalization.normalize(SEARCH_INDEX.KEYWORDS).contains(normalizedQuery))
             ).and(validityCondition)
             .orderBy(
                 // Prefer title matches over description/keywords
-                DSL.field(
-                    "CASE WHEN {0} ILIKE {1} THEN 0 ELSE 1 END",
-                    SEARCH_INDEX.TITLE,
-                    DSL.`val`(searchPattern)
-                ),
+                DSL.`when`(normalizedTitle.contains(normalizedQuery), 0).otherwise(1),
                 SEARCH_INDEX.ENTITY_TYPE.asc(),
                 SEARCH_INDEX.MODIFIED.desc()
             ).limit(limit)

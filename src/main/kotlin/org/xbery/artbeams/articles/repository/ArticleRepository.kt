@@ -188,7 +188,7 @@ class ArticleRepository(
             externalId = null,
             bodyEdited = "",
             body = "",
-            keywords = "",
+            keywords = record[ARTICLES.KEYWORDS].orEmpty(),
             showOnBlog = false,
             draft = false,
             editor = "",
@@ -220,6 +220,7 @@ class ArticleRepository(
             ARTICLES.TITLE,
             ARTICLES.IMAGE,
             ARTICLES.PEREX,
+            ARTICLES.KEYWORDS,
             ARTICLES.COURSE_ID,
             ARTICLES.MODULE_ID
         )

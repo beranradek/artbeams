@@ -31,7 +31,7 @@ class SearchService(
     /**
      * Perform full-text search across all indexed entities.
      * Uses PostgreSQL's tsvector for comprehensive, ranked results.
-     * Falls back to prefix matching when Czech stemming is unavailable.
+     * Falls back to substring matching when Czech stemming is unavailable or finds nothing.
      */
     @Cacheable(SEARCH_RESULTS_CACHE_NAME, unless = "#query.length() < 3")
     fun search(query: String, limit: Int = 50): List<SearchResult> {
@@ -40,13 +40,14 @@ class SearchService(
         }
 
         // Try with 'czech' configuration if available
-        return try {
+        val stemmedResults = try {
             searchIndexRepository.search(query.trim(), limit, "czech")
         } catch (e: Exception) {
-            // Fallback to prefix-based search when stemming is not available
-            // This works better for languages with inflection (like Czech)
-            searchIndexRepository.searchWithPrefix(query.trim(), limit)
+            emptyList()
         }
+        // Reason: Full-text search needs stemming and exact diacritics. Substring search finds also parts of words
+        // and words written without diacritics.
+        return stemmedResults.ifEmpty { searchIndexRepository.searchWithPrefix(query.trim(), limit) }
     }
 
     /**
