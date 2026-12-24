@@ -14,11 +14,12 @@ import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.error.CommonErrorCode
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.json.ObjectMappers
+import org.xbery.artbeams.common.seo.NoIndexPages
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.news.controller.NewsSubscriptionForm
 import org.xbery.artbeams.news.controller.NewsSubscriptionFormData
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyServletFilter
-import java.util.*
+import java.util.IllegalFormatException
 import jakarta.servlet.http.HttpServletRequest
 
 /**
@@ -36,6 +37,13 @@ abstract class BaseController(
         // Global template variables
         model["_url"] = this.getFullUrl(request)
         model["_urlBase"] = this.getUrlBase(request)
+        val path = request.requestURI.orEmpty().removePrefix(request.contextPath.orEmpty())
+        if (NoIndexPages.contains(path)) {
+            model["_robots"] = NoIndexPages.ROBOTS_DIRECTIVES
+        } else {
+            // Without query string, so variants of the URL with e.g. tracking parameters have the same canonical URL
+            model["_canonicalUrl"] = this.getUrlBase(request) + path.trimEnd('/')
+        }
         model["_cspNonce"] = request.getAttribute(ContentSecurityPolicyServletFilter.CSP_NONCE_ATTRIBUTE)
         model["_requestParameterError"] = request.getParameter("error")
         model["_requestParameterLogout"] = request.getParameter("logout")

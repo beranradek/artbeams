@@ -54,16 +54,18 @@
     <meta name="keywords" content="${xlat['website.keywords']?no_esc}"/>
   </#if>
 
-	  <#-- Canonical URL to prevent duplicate content issues -->
-	  <#if product??>
-	    <link rel="canonical" href="${_urlBase}/produkt/${product.slug}" />
-	  <#elseif article??>
-	    <link rel="canonical" href="${_urlBase}/${article.slug}" />
-	  <#elseif category??>
-	    <link rel="canonical" href="${_urlBase}/kategorie/${category.slug}" />
-	  <#else>
-	    <link rel="canonical" href="${_urlBase}" />
-	  </#if>
+  <#-- Pages excluded from search engines have no canonical URL, it would be a contradictory signal -->
+  <#if _robots??>
+    <meta name="robots" content="${_robots}" />
+  <#elseif product??>
+    <link rel="canonical" href="${_urlBase}/produkt/${product.slug}" />
+  <#elseif article??>
+    <link rel="canonical" href="${_urlBase}/${article.slug}" />
+  <#elseif category??>
+    <link rel="canonical" href="${_urlBase}/kategorie/${category.slug}" />
+  <#elseif _canonicalUrl??>
+    <link rel="canonical" href="${_canonicalUrl}" />
+  </#if>
 
 	  <#-- Content discovery helpers (SEO/GEO) -->
 	  <link rel="alternate" type="application/rss+xml" title="${xlat['website.title']?no_esc}" href="${_urlBase}/feed.xml" />

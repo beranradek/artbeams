@@ -1,12 +1,13 @@
 <#macro page>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="cs">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="" />
     <meta name="keywords" content=""/>
+    <#if _robots??><meta name="robots" content="${_robots}" /></#if>
     <title><#if pageTitle??>${pageTitle} | <#else><#if title??>${title} | </#if></#if>${xlat['website.title']?no_esc}</title>
     <link rel="shortcut icon" href="${xlat['favicon.img.src']?no_esc}" />
     
