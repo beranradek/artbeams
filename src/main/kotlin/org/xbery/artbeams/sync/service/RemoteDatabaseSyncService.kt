@@ -202,6 +202,8 @@ class RemoteDatabaseSyncService(
                             .set(PRODUCTS.PRICE_REGULAR, remoteRecord.priceRegular)
                             .set(PRODUCTS.PRICE_DISCOUNTED, remoteRecord.priceDiscounted)
                             .set(PRODUCTS.SIMPLE_SHOP_PRODUCT_ID, remoteRecord.simpleShopProductId)
+                            .set(PRODUCTS.AVAILABLE_FOR_SALE, remoteRecord.availableForSale)
+                            .set(PRODUCTS.RETURN_PERIOD_DAYS, remoteRecord.returnPeriodDays)
                             .execute()
                         productsCreated++
                         logger.debug("Created product: $slug - ${remoteRecord.title}")
@@ -224,6 +226,8 @@ class RemoteDatabaseSyncService(
                             .set(PRODUCTS.PRICE_REGULAR, remoteRecord.priceRegular)
                             .set(PRODUCTS.PRICE_DISCOUNTED, remoteRecord.priceDiscounted)
                             .set(PRODUCTS.SIMPLE_SHOP_PRODUCT_ID, remoteRecord.simpleShopProductId)
+                            .set(PRODUCTS.AVAILABLE_FOR_SALE, remoteRecord.availableForSale)
+                            .set(PRODUCTS.RETURN_PERIOD_DAYS, remoteRecord.returnPeriodDays)
                             .where(PRODUCTS.ID.eq(existingLocalProduct.id))
                             .execute()
 

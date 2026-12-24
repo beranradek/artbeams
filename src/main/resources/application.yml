@@ -76,6 +76,10 @@ server.compression.enabled: true
 # -------------------
 # Other more dynamic properties are configured in DB...
 
+# IndexNow - notification of search engines about published and changed pages, switched off without the key
+indexnow.key: ${INDEXNOW_KEY:}
+indexnow.endpoints: https://search.seznam.cz/indexnow,https://www.bing.com/indexnow
+
 # Logging
 # -------
 # Same as Spring Boot default console pattern, but secrets of invoicing system callbacks

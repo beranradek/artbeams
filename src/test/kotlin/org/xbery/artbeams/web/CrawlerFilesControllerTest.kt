@@ -80,7 +80,6 @@ class CrawlerFilesControllerTest :
             every { findProducts() } returns listOf("kniha", "bez-stranky").map {
                 Product.Empty.copy(slug = it, title = "Kniha", priceRegular = Price(BigDecimal.TEN, "CZK"))
             }
-            every { isAvailable(any()) } returns false
         }
         private val categoryService = mockk<CategoryService> {
             every { findCategories() } returns listOf(Category.Empty.copy(slug = "spanek", title = "Spánek"))

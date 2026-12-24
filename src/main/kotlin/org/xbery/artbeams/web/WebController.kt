@@ -3,10 +3,12 @@ package org.xbery.artbeams.web
 import net.formio.FormData
 import net.formio.FormMapping
 import net.formio.validation.ValidationResult
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.servlet.ModelAndView
+import org.springframework.web.servlet.view.RedirectView
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.categories.service.CategoryService
@@ -18,12 +20,14 @@ import org.xbery.artbeams.comments.service.CommentService
 import org.xbery.artbeams.common.access.domain.EntityKey
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.common.seo.SiteIdentity
 import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.faq.domain.FaqEntityType
 import org.xbery.artbeams.faq.domain.FaqEntry
 import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.mailing.controller.SubscriptionForm
 import org.xbery.artbeams.mailing.controller.SubscriptionFormData
+import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.search.service.SearchService
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Semaphore
@@ -41,7 +45,8 @@ class WebController(
     private val courseService: org.xbery.artbeams.courses.service.CourseService,
     val controllerComponents: ControllerComponents,
     private val searchService: SearchService,
-    private val faqService: FaqService
+    private val faqService: FaqService,
+    private val productService: ProductService
 ) : BaseController(controllerComponents) {
 
     private val articlesPerPageLimit: Int = 20
@@ -65,16 +70,14 @@ class WebController(
         // Generate website structured data for homepage
         val siteUrl = getUrlBase(request)
         val xlat = controllerComponents.localisationRepository.getEntries()
-        val siteName = xlat["website.name"] ?: "ArtBeams"
+        val identity = SiteIdentity(siteUrl, xlat)
         val siteDescription = xlat["website.description"] ?: ""
-        val logoUrl = "$siteUrl${xlat["logo.img.src"] ?: "/media/favicon.ico"}"
 
         val websiteJsonLd =
             StructuredDataGenerator.generateWebsiteJsonLd(
-                siteName = siteName,
+                siteName = identity.siteName,
                 siteUrl = siteUrl,
                 description = siteDescription,
-                logoUrl = logoUrl,
                 searchUrl = "/search?query={search_term_string}"
             )
 
@@ -94,6 +97,7 @@ class WebController(
                 "showHeadline" to true,
                 "userAccessReport" to userAccessReport,
                 "websiteJsonLd" to websiteJsonLd,
+                "identityJsonLd" to identity.toJsonLd(),
                 "faqs" to faqs,
                 "faqJsonLd" to faqJsonLd
             )
@@ -160,6 +164,12 @@ class WebController(
             }
         }
 
+        // Reason: Text of a product detail page is stored as an article with the slug of the product.
+        // The redirect keeps all old links working and leaves only one URL with this text for search engines.
+        if (article.courseId == null && productService.findBySlug(article.slug) != null) {
+            return permanentRedirect(request, "/produkt/${article.slug}")
+        }
+
         val entityKey = EntityKey.fromClassAndId(Article::class.java, article.id)
         val fUserAccessReport =
             CompletableFuture.supplyAsync {
@@ -207,25 +217,18 @@ class WebController(
 
         // Generate structured data for GEO/SEO
         val siteUrl = getUrlBase(request)
-        val siteName =
-            controllerComponents.localisationRepository.getEntries()["website.name"]
-                ?: "ArtBeams"
-        val logoUrl =
-            "$siteUrl${controllerComponents.localisationRepository.getEntries()["logo.img.src"] ?: "/media/favicon.ico"}"
-
+        val identity = SiteIdentity(siteUrl, controllerComponents.localisationRepository.getEntries())
+        val profilePage = "/${article.slug}" == SiteIdentity.AUTHOR_PAGE_URL
         val articleJsonLd =
-            StructuredDataGenerator.generateArticleJsonLd(
-                article = article,
-                author = null, // Author information from translations for now
-                categories = articleCategories,
-                siteUrl = siteUrl,
-                siteName = siteName,
-                logoUrl = logoUrl
-            )
+            if (profilePage) {
+                identity.profilePageJsonLd(article.title, article.common.created.toString(), article.common.modified.toString())
+            } else {
+                StructuredDataGenerator.generateArticleJsonLd(article, articleCategories, siteUrl, identity)
+            }
 
         // Generate breadcrumb structured data
         val breadcrumbItems = mutableListOf<Pair<String, String>>()
-        breadcrumbItems.add(Pair(siteName, siteUrl))
+        breadcrumbItems.add(Pair(identity.siteName, siteUrl))
         if (articleCategories.isNotEmpty()) {
             val primaryCategory = articleCategories.first()
             breadcrumbItems.add(
@@ -258,6 +261,7 @@ class WebController(
                 "userAccessReport" to fUserAccessReport.get(),
                 "countOfVisits" to fCountOfVisits.get(),
                 "articleJsonLd" to articleJsonLd,
+                "profilePage" to true.takeIf { profilePage },
                 "breadcrumbJsonLd" to breadcrumbJsonLd,
                 "faqs" to faqs,
                 "faqJsonLd" to faqJsonLd
@@ -317,6 +321,12 @@ class WebController(
         }
     }
 
+    private fun permanentRedirect(request: HttpServletRequest, path: String): RedirectView =
+        RedirectView(path + request.queryString?.let { "?$it" }.orEmpty(), true).apply {
+            setStatusCode(HttpStatus.MOVED_PERMANENTLY)
+            setExpandUriTemplateVariables(false)
+        }
+
     private fun createBlogModel(
         request: HttpServletRequest,
         subscriptionFormData: FormData<SubscriptionFormData>,
@@ -334,10 +344,10 @@ class WebController(
             CompletableFuture.supplyAsync {
                 articleService.findLatest(latestArticlesSidebarLimit)
             }
-        val fArticleCategories = CompletableFuture.supplyAsync { categoryService.findCategories() }
-        CompletableFuture.allOf(fLatestArticles, fArticleCategories).join()
+        val fSidebarCategories = CompletableFuture.supplyAsync { categoryService.findCategories() }
+        CompletableFuture.allOf(fLatestArticles, fSidebarCategories).join()
         model["latestArticles"] = fLatestArticles.get()
-        model["articleCategories"] = fArticleCategories.get()
+        model["sidebarCategories"] = fSidebarCategories.get()
 
         val subscriptionForm = subscriptionFormDef.fill(subscriptionFormData)
         model["subscriptionFormMapping"] = subscriptionForm

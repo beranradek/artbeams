@@ -4,11 +4,14 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.cache.annotation.Cacheable
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
+import org.xbery.artbeams.articles.domain.ArticleSavedEvent
 import org.xbery.artbeams.articles.domain.EditedArticle
 import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.repository.ArticleRepository
+import org.xbery.artbeams.categories.service.CategoryServiceImpl
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.markdown.MarkdownConverter
@@ -30,7 +33,8 @@ class ArticleServiceImpl(
     private val evernoteApi: EvernoteApi,
     private val evernoteImporter: EvernoteImporter,
     private val googleDocsService: GoogleDocsService,
-    private val searchIndexer: SearchIndexer
+    private val searchIndexer: SearchIndexer,
+    private val eventPublisher: ApplicationEventPublisher
 ) : ArticleService {
     protected val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -44,7 +48,7 @@ class ArticleServiceImpl(
         return articleRepository.findDraftArticles(pagination)
     }
 
-    @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
+    @CacheEvict(value = [Article.CACHE_NAME, CategoryServiceImpl.ARTICLE_CATEGORIES_CACHE_NAME], allEntries = true)
     override fun saveArticle(
         edited: EditedArticle,
         ctx: OperationCtx
@@ -84,6 +88,7 @@ class ArticleServiceImpl(
 
             // Update search index
             searchIndexer.indexArticle(updatedArticle)
+            eventPublisher.publishEvent(ArticleSavedEvent(updatedArticle))
 
             updatedArticle
         } catch (ex: Exception) {
@@ -118,7 +123,8 @@ class ArticleServiceImpl(
         return articleRepository.findBySlug(slug)
     }
 
-    @Cacheable(Article.CACHE_NAME)
+    // Reason: findBySlug returns also drafts and uses the same cache, the key must be different
+    @Cacheable(Article.CACHE_NAME, key = "'public:' + #slug")
     override fun findBySlugPublic(slug: String): Article? {
         logger.trace("Finding public article by slug $slug")
         return articleRepository.findBySlugPublic(slug)

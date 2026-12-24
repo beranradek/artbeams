@@ -38,7 +38,7 @@ class LlmsTxtGenerator(
                 "Produkty",
                 publicContentService.findProductsWithPages().map { (product, article) ->
                     val description = plainText(product.subtitle).ifEmpty { plainText(article.perex) }
-                    val state = if (productService.isAvailable(product)) "" else " (připravuje se, zatím není v prodeji)"
+                    val state = if (product.available) "" else " (připravuje se, zatím není v prodeji)"
                     link(product.title, "$siteUrl/produkt/${product.slug}", "$description$state")
                 }
             )

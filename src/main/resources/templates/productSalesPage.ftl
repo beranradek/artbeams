@@ -9,7 +9,7 @@
 
 <#-- Must match availability in the structured data of the product -->
 <#macro purchase>
-<#if productAvailable!false>
+<#if product.available>
   <a href="/produkt/${product.slug}/objednavka" class="btn-purchase">Koupit e-book &gt;&gt;</a>
 <#else>
   <p class="offer-highlight text-xl">Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!</p>

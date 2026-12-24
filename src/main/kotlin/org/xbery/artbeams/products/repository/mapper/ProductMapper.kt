@@ -39,6 +39,8 @@ class ProductMapper : RecordMapper<ProductsRecord, Product> {
                 currency = Price.DEFAULT_CURRENCY
             )
         },
-        simpleShopProductId = record.simpleShopProductId
+        simpleShopProductId = record.simpleShopProductId,
+        availableForSale = requireNotNull(record.availableForSale),
+        returnPeriodDays = record.returnPeriodDays
     )
 }

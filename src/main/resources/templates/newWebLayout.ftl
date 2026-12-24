@@ -190,6 +190,11 @@ ${productJsonLd?no_esc}
 ${articleJsonLd?no_esc}
 	  </script>
 	  </#if>
+	  <#if identityJsonLd??>
+	  <script type="application/ld+json" nonce="${_cspNonce}">
+${identityJsonLd?no_esc}
+	  </script>
+	  </#if>
 	  <#if faqJsonLd??>
 	  <script type="application/ld+json" nonce="${_cspNonce}">
 ${faqJsonLd?no_esc}

@@ -50,7 +50,8 @@ class WebControllerArticleAliasTest :
                     courseService,
                     components,
                     mockk(relaxed = true),
-                    mockk(relaxed = true)
+                    mockk(relaxed = true),
+                    mockk { every { findBySlug(any()) } returns null }
                 )
 
             val result = controller.article(request, "a-slug")
@@ -82,7 +83,8 @@ class WebControllerArticleAliasTest :
                     courseService,
                     components,
                     mockk(relaxed = true),
-                    mockk(relaxed = true)
+                    mockk(relaxed = true),
+                    mockk { every { findBySlug(any()) } returns null }
                 )
             val result = controller.article(request, "p-slug")
 

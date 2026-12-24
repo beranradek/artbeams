@@ -126,7 +126,9 @@ CREATE TABLE products (
 	mailing_group_id VARCHAR(128) DEFAULT NULL,
 	price_regular DECIMAL(19, 4) NOT NULL,
 	price_discounted DECIMAL(19, 4),
-	simple_shop_product_id VARCHAR(64) DEFAULT NULL
+	simple_shop_product_id VARCHAR(64) DEFAULT NULL,
+	available_for_sale boolean NOT NULL DEFAULT FALSE,
+	return_period_days integer DEFAULT 30
 );
 
 CREATE INDEX idx_products_slug ON products (slug);

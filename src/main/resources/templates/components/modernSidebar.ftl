@@ -39,12 +39,12 @@
   </#if>
   
   <!-- Categories -->
-  <#if articleCategories??>
+  <#if sidebarCategories??>
   <div class="card sidebar border-0 shadow-sm">
     <div class="card-body">
       <h4><span data-i18n-key="sidebar.categories.heading">Rubriky</span></h4>
       <div class="d-flex flex-wrap gap-2">
-        <#list articleCategories as category>
+        <#list sidebarCategories as category>
         <a href="${xlat['categories.url.base']?no_esc}/${category.slug}" class="btn btn-sm btn-outline-secondary mb-2">${category.title}</a>
         </#list>
       </div>

@@ -34,8 +34,7 @@ class StructuredDataGeneratorTest :
                 description = "Prakticky pruvodce ke spanku",
                 imageUrl = null,
                 siteName = "Vysnene Zdravi",
-                logoUrl = "https://www.vysnenezdravi.cz/media/logo.png",
-                available = false
+                logoUrl = "https://www.vysnenezdravi.cz/media/logo.png"
             )
 
             jsonLd shouldContain "\"shippingDetails\""
@@ -54,6 +53,21 @@ class StructuredDataGeneratorTest :
                 .has("hasMerchantReturnPolicy") shouldBe true
         }
 
+        "availability and return period come from the product" {
+            val product = Product.Empty.copy(priceRegular = Price(BigDecimal("490"), "CZK"), availableForSale = true)
+
+            val offers = offers(product.copy(returnPeriodDays = 14))
+            offers.get("availability").asString() shouldBe "https://schema.org/InStock"
+            offers.at("/hasMerchantReturnPolicy/merchantReturnDays").asInt() shouldBe 14
+
+            listOf(0, null).forEach { days ->
+                val policy = offers(product.copy(returnPeriodDays = days)).get("hasMerchantReturnPolicy")
+                policy.get("returnPolicyCategory").asString() shouldBe "https://schema.org/MerchantReturnNotPermitted"
+                policy.has("merchantReturnDays") shouldBe false
+                policy.has("returnFees") shouldBe false
+            }
+        }
+
         "free product is in stock without return policy" {
             val jsonLd = StructuredDataGenerator.generateProductJsonLd(
                 product = Product.Empty,
@@ -61,8 +75,7 @@ class StructuredDataGeneratorTest :
                 description = "",
                 imageUrl = null,
                 siteName = "Example",
-                logoUrl = "https://www.example.com/logo.png",
-                available = true
+                logoUrl = "https://www.example.com/logo.png"
             )
 
             val offers = ObjectMappers.DEFAULT_MAPPER.readTree(jsonLd).get("offers")
@@ -76,4 +89,10 @@ class StructuredDataGeneratorTest :
             jsonLd shouldNotContain "<"
             jsonLd shouldContain "Question \\u003c/script>"
         }
-    })
+    }) {
+    companion object {
+        private fun offers(product: Product) = ObjectMappers.DEFAULT_MAPPER
+            .readTree(StructuredDataGenerator.generateProductJsonLd(product, "https://www.example.com/p", "", null, "Example", "/logo.png"))
+            .get("offers")
+    }
+}

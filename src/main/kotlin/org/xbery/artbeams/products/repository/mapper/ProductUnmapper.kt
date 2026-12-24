@@ -30,6 +30,8 @@ class ProductUnmapper : RecordUnmapper<Product, ProductsRecord> {
         record.priceRegular = product.priceRegular.price
         record.priceDiscounted = product.priceDiscounted?.price
         record.simpleShopProductId = product.simpleShopProductId
+        record.availableForSale = product.availableForSale
+        record.returnPeriodDays = product.returnPeriodDays
         return record
     }
 }
