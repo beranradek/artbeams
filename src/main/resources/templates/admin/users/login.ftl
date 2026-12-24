@@ -2,7 +2,7 @@
 <@layout.page>
 
 <div class="centered-box login-form">
-    <h2 class="logo"><a href="/">${xlat['website.title']}</a></h2>
+    <h2 class="logo"><a href="/">${xlat['website.title']?no_esc}</a></h2>
     <h3>Přihlásit se</h3>
     <#if _requestParameterError??>
         <div class="alert alert-danger" role="alert">Neplatný login nebo heslo.</div>
@@ -29,7 +29,7 @@
         <#if _requestParameterError??>
             <div class="form-group">
                 <div class="col-sm-12 text-danger text-align-right">
-                    <a href="/password-recovery">${(xlat[login.forgotten-password!]!)?has_content?then(xlat[login.forgotten-password!], 'Zapomněli jste heslo?')}</a>
+                    <a href="/password-recovery">${((xlat[login.forgotten-password!]!)?has_content?then(xlat[login.forgotten-password!], 'Zapomněli jste heslo?'))?no_esc}</a>
                 </div>
             </div>
         </#if>

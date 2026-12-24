@@ -59,7 +59,13 @@
   </tbody>
 </@c.table>
 
-<#assign additionalParams><#if searchTerm?has_content>&search=${searchTerm?url}</#if><#if selectedState?has_content>&state=${selectedState?url}</#if></#assign>
+<#assign additionalParams = "">
+<#if searchTerm?has_content>
+  <#assign additionalParams = additionalParams + "&search=" + searchTerm?url>
+</#if>
+<#if selectedState?has_content>
+  <#assign additionalParams = additionalParams + "&state=" + selectedState?url>
+</#if>
 <@c.pagination pagination=resultPage.pagination additionalParams=additionalParams />
 
 </@layout.page>

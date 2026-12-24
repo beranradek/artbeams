@@ -3,7 +3,7 @@
         <#list messages as message>
             <div data-message-key="${message.msgKey!}">
                 <small class="text-danger">
-                    ${(xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Nepřeložená chyba')}
+                    ${((xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Nepřeložená chyba'))?no_esc}
                 </small>
             </div>
         </#list>
@@ -19,7 +19,7 @@
                 <#list field.validationMessages as message>
                     <div data-message-key="${message.msgKey!}">
                         <small class="text-danger">
-                            ${(xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.')}
+                            ${((xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.'))?no_esc}
                         </small>
                     </div>
                 </#list>
@@ -46,7 +46,7 @@
                 <#list field.validationMessages as message>
                     <div data-message-key="${message.msgKey!}">
                         <small class="text-danger">
-                            ${(xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.')}
+                            ${((xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.'))?no_esc}
                         </small>
                     </div>
                 </#list>
@@ -77,7 +77,7 @@
                 <#list field.validationMessages as message>
                     <div data-message-key="${message.msgKey!}">
                         <small class="text-danger">
-                            ${(xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.')}
+                            ${((xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.'))?no_esc}
                         </small>
                     </div>
                 </#list>
@@ -115,7 +115,7 @@
                 <#list field.validationMessages as message>
                     <div data-message-key="${message.msgKey!}">
                         <small class="text-danger">
-                            ${(xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.')}
+                            ${((xlat[message.msgKey!]!)?has_content?then(xlat[message.msgKey!], 'Vyplňte prosím správnou hodnotu.'))?no_esc}
                         </small>
                     </div>
                 </#list>

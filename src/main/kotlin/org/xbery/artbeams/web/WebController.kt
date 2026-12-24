@@ -442,10 +442,9 @@ $items
 
     @GetMapping("/search")
     fun search(request: HttpServletRequest): Any {
-        val query: String? = request.getParameter("query")
-        val normalizedQuery = query?.trim()
-        val hasEnoughChars = normalizedQuery != null && normalizedQuery.length >= 2
-        if (!hasEnoughChars) {
+        val query = request.getParameter("query").orEmpty()
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.length < 2) {
             val model =
                 createBlogModel(
                     request,

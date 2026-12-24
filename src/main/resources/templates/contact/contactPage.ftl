@@ -18,8 +18,8 @@
       <div class="row">
           <!-- Left Section -->
           <div class="col-md-6">
-              <img src="/media/author-portrait.webp" class="img-fluid author-portrait" width="261" height="377" alt="${xlat['author.name']}">
-              <h3 class="author-name">${xlat['author.name']}</h3>
+              <img src="/media/author-portrait.webp" class="img-fluid author-portrait" width="261" height="377" alt="${xlat['author.name']?no_esc}">
+              <h3 class="author-name">${xlat['author.name']?no_esc}</h3>
               <#if idNumber??><p><strong>IČ:</strong> ${idNumber}</p></#if>
               <#if contactAddress??><p>${contactAddress}</p></#if>
               <#if contactEmail??>

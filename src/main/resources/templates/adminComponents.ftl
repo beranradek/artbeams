@@ -20,7 +20,7 @@
 }>
 
 <#macro icon name>
-<svg class="adm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconPaths[name]}</svg><#t>
+<svg class="adm-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${iconPaths[name]?no_esc}</svg><#t>
 </#macro>
 
 
@@ -83,7 +83,7 @@
 
 <#-- POST form with an icon-only submit button; method override (_method) and confirmation are optional. -->
 <#macro iconForm url iconName title confirm="" method="" danger=false>
-<form action="${url}" method="POST" class="admin-icon-form"<#if confirm?has_content> data-confirm="${confirm?html}"</#if>>
+<form action="${url}" method="POST" class="admin-icon-form"<#if confirm?has_content> data-confirm="${confirm}"</#if>>
   <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
   <#if method?has_content><input type="hidden" name="_method" value="${method}"/></#if>
   <button type="submit" class="admin-icon-btn<#if danger> admin-icon-danger</#if>" title="${title}" aria-label="${title}"><@icon iconName/></button>

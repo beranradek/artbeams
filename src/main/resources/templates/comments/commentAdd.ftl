@@ -11,7 +11,7 @@
        <div class="comment-form-ajax-content">
           <#include "/comments/commentFormContent.ftl">
        </div>
-      <p class="comment-info"><span data-i18n-key="comment.add.info">Povinné údaje jsou označeny *. Emailová adresa nebude zveřejněna. Vaše osobní údaje budou použity pouze pro účely zpracování tohoto komentáře.</span> <a href="${xlat['personal-data.protection.url']}"><span data-i18n-key="personal-data.protection.title">${xlat['personal-data.protection.title']}</span></a>.
+      <p class="comment-info"><span data-i18n-key="comment.add.info">Povinné údaje jsou označeny *. Emailová adresa nebude zveřejněna. Vaše osobní údaje budou použity pouze pro účely zpracování tohoto komentáře.</span> <a href="${xlat['personal-data.protection.url']?no_esc}"><span data-i18n-key="personal-data.protection.title">${xlat['personal-data.protection.title']?no_esc}</span></a>.
       <span data-i18n-key="comment.add.moderation">Komentáře s odkazy jsou před zveřejněním schvalovány. HTML znaky nejsou povoleny.</span></p>
       <@forms.buttonSubmit text="Odeslat komentář" />
     </form>

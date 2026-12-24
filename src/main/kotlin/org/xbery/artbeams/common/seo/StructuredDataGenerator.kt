@@ -368,6 +368,7 @@ $faqItems
     /** Escapes special characters in JSON strings. */
     private fun escapeJson(text: String): String = text
         .replace("\\", "\\\\")
+        .replace("<", "\\u003c") // Reason: JSON-LD is printed into a script element, a value must not be able to close it
         .replace("\"", "\\\"")
         .replace("\n", "\\n")
         .replace("\r", "\\r")

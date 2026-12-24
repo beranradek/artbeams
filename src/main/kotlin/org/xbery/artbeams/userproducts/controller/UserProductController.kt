@@ -57,7 +57,7 @@ class UserProductController(
 
     @GetMapping("$MEMBER_SECTION_PATH/{productSlug}")
     fun userProductDetail(@PathVariable productSlug: String, request: HttpServletRequest): Any {
-        val userProduct = userProductService.findUserProductBySlug(productSlug, request)
+        val userProduct = userProductService.findUserProductBySlug(productSlug, request) ?: return notFound(request)
         val model = createModel(
             request,
             "userProduct" to userProduct

@@ -46,7 +46,7 @@
         <div>
             <a href="https://commonmark.org/help/">CommonMark markdown syntax</a>
             <#if xlat['markdown.examples.url']??>
-            | <a href="${xlat['markdown.examples.url']}">${xlat['markdown.examples.title']}</a>
+            | <a href="${xlat['markdown.examples.url']?no_esc}">${xlat['markdown.examples.title']?no_esc}</a>
             </#if>
         </div>
         <div id="markdown-output" class="blog-main"></div>

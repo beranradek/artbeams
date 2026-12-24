@@ -5,7 +5,7 @@
 <dl class="row">
   <dt class="col-sm-3">Customer</dt><dd class="col-sm-9"><#if order.createdBy??>${order.createdBy.login}</#if></dd>
   <dt class="col-sm-3">Requested</dt><dd class="col-sm-9">${refundRequest.requestedAt?string["d.M.yyyy, HH:mm"]}</dd>
-  <dt class="col-sm-3">Reason</dt><dd class="col-sm-9" style="white-space: pre-wrap;"><#if refundRequest.reason??>${refundRequest.reason?html}<#else><em>Not specified</em></#if></dd>
+  <dt class="col-sm-3">Reason</dt><dd class="col-sm-9" style="white-space: pre-wrap;"><#if refundRequest.reason??>${refundRequest.reason}<#else><em>Not specified</em></#if></dd>
   <dt class="col-sm-3">Order state</dt><dd class="col-sm-9">${order.state}</dd>
 </dl>
 

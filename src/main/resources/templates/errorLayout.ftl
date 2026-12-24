@@ -5,16 +5,16 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="author" content="${xlat['author.name']}" />
+  <meta name="author" content="${xlat['author.name']?no_esc}" />
   <#assign description = "${xlat['website.description']}">
-  <meta name="description" content="${description?html!}" />
-  <link rel="shortcut icon" href="${xlat['favicon.img.src']}" />
+  <meta name="description" content="${description!}" />
+  <link rel="shortcut icon" href="${xlat['favicon.img.src']?no_esc}" />
 
   <meta property="og:url" content="${_url}" />
-  <meta property="og:locale" content="${xlat['website.locale']}" />
-  <meta property="og:description" content="${description?html!}" />
+  <meta property="og:locale" content="${xlat['website.locale']?no_esc}" />
+  <meta property="og:description" content="${description!}" />
 
-  <title><#if title??>${title} | </#if>${xlat['website.title']}</title>
+  <title><#if title??>${title} | </#if>${xlat['website.title']?no_esc}</title>
 
   <!-- Only one CSS file composed from Bootstrap and other common styles: -->
   <!-- Boostrap template is based on https://getbootstrap.com/docs/5.3/examples/navbar-static/ and some regular non-sticky footer -->
@@ -29,7 +29,7 @@
       <!-- Navbar, not fixed to the top (fixed-top), but static -->
       <nav class="navbar navbar-expand-md navbar-light bg-light">
         <div class="container-fluid">
-          <a class="navbar-brand" href="/">${xlat['website.title']}</a>
+          <a class="navbar-brand" href="/">${xlat['website.title']?no_esc}</a>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
           </button>
@@ -37,38 +37,38 @@
               <ul class="navbar-nav me-auto mb-2 mb-md-0">
                 <#if xlat['menu.item1.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item1.url']}">${xlat['menu.item1.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item1.url']?no_esc}">${xlat['menu.item1.title']?no_esc}</a>
                   </li>
                 </#if>
                 <#if xlat['menu.item2.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item2.url']}">${xlat['menu.item2.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item2.url']?no_esc}">${xlat['menu.item2.title']?no_esc}</a>
                   </li>
                 </#if>
                 <#if xlat['menu.item3.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item3.url']}">${xlat['menu.item3.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item3.url']?no_esc}">${xlat['menu.item3.title']?no_esc}</a>
                   </li>
                 </#if>
                 <#if xlat['menu.item4.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item4.url']}">${xlat['menu.item4.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item4.url']?no_esc}">${xlat['menu.item4.title']?no_esc}</a>
                   </li>
                 </#if>
                 <#if xlat['menu.item5.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item5.url']}">${xlat['menu.item5.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item5.url']?no_esc}">${xlat['menu.item5.title']?no_esc}</a>
                   </li>
                 </#if>
                 <#if xlat['menu.item6.title']??>
                   <li class="nav-item">
-                    <a class="nav-link" href="${xlat['menu.item6.url']}">${xlat['menu.item6.title']}</a>
+                    <a class="nav-link" href="${xlat['menu.item6.url']?no_esc}">${xlat['menu.item6.title']?no_esc}</a>
                   </li>
                 </#if>
               </ul>
               <form method="get" action="/search" class="d-flex" role="search">
-                <input type="search" name="query" class="form-control me-2" placeholder="Hledat" aria-label="${xlat['search']}">
-                <button class="btn btn-search btn-search-blue" type="submit">${xlat['search']}</button>
+                <input type="search" name="query" class="form-control me-2" placeholder="Hledat" aria-label="${xlat['search']?no_esc}">
+                <button class="btn btn-search btn-search-blue" type="submit">${xlat['search']?no_esc}</button>
               </form>
          </div>
        </div>

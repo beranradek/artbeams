@@ -30,7 +30,7 @@
           event.preventDefault();
           var formElement = this;
           grecaptcha.ready(function() {
-              grecaptcha.execute('${xlat['recaptcha.siteKey']}', {action: 'submit'}).then(function(token) {
+              grecaptcha.execute('${xlat['recaptcha.siteKey']?no_esc}', {action: 'submit'}).then(function(token) {
                   // Add the reCaptcha token to the form data and submit
                   document.getElementById('g-recaptcha-response').value = token;
                   formElement.submit();
@@ -52,7 +52,7 @@
           const formData = new FormData(formElement);
           if (useRecaptcha) {
             grecaptcha.ready(function() {
-                grecaptcha.execute('${xlat['recaptcha.siteKey']}', {action: 'submit'}).then(function(token) {
+                grecaptcha.execute('${xlat['recaptcha.siteKey']?no_esc}', {action: 'submit'}).then(function(token) {
                     // Add the reCaptcha token to the form data
                     formData.append('g-recaptcha-response', token);
                     ajaxHandleForm(formElement, formClass, formData);

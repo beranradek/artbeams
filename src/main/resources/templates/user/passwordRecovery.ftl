@@ -7,9 +7,9 @@
       <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
       <input type="hidden" id="g-recaptcha-response" name="g-recaptcha-response">
 
-      <h2 class="logo">${xlat['passwordRecovery.header']}</h2>
+      <h2 class="logo">${xlat['passwordRecovery.header']?no_esc}</h2>
 
-      <p>${xlat['passwordRecovery.instructions']}</p>
+      <p>${xlat['passwordRecovery.instructions']?no_esc}</p>
 
       <@forms.globalMessages messages=passwordRecoveryForm.validationResult.globalMessages />
       <@forms.inputText type="email" field=fields.email label="${xlat['email']}" size=60 vertical=true />

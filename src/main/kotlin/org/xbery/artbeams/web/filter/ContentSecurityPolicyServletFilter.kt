@@ -1,9 +1,10 @@
 package org.xbery.artbeams.web.filter
 
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import java.security.SecureRandom
-import java.util.*
+import java.util.Base64
 import jakarta.servlet.Filter
 import jakarta.servlet.FilterChain
 import jakarta.servlet.ServletRequest
@@ -23,7 +24,9 @@ import jakarta.servlet.http.HttpServletResponse
  * @author Radek Beran
  */
 @Component
-@Order(2) // the lower number, the sooner execution
+// Reason: Must run before Spring Security. Responses created by the security filters (e.g. 403 pages) also need
+// the nonce; without it they were sent with a constant "nonce-null".
+@Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1) // the lower number, the sooner execution
 class ContentSecurityPolicyServletFilter : Filter {
 
     companion object {
@@ -37,17 +40,15 @@ class ContentSecurityPolicyServletFilter : Filter {
         }
 
         const val CSP_NONCE_ATTRIBUTE = "cspNonce"
-        private val nonce = generateNonce()
     }
 
     override fun doFilter(request: ServletRequest, response: ServletResponse, chain: FilterChain) {
         val req = request as HttpServletRequest
         val res = response as HttpServletResponse
 
-        // Can be called many times (separate request for each resource from the browser)
-        if (request.getAttribute(CSP_NONCE_ATTRIBUTE) == null) {
-            request.setAttribute(CSP_NONCE_ATTRIBUTE, nonce)
-        }
+        // Reason: The nonce must be new for each request. An attacker could read a reused nonce from any page
+        // and use it for an injected script.
+        request.setAttribute(CSP_NONCE_ATTRIBUTE, generateNonce())
 
         chain.doFilter(req, res)
     }
