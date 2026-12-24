@@ -1,0 +1,97 @@
+# Database migrations
+
+The database schema is changed only by [Flyway](https://documentation.red-gate.com/flyway) migrations. They run automatically
+on deploy. Do not run SQL by hand on production.
+
+| What | Where |
+| --- | --- |
+| Migrations | `src/main/resources/db/migration/V<number>__<description>.sql` |
+| Authoritative full schema (state after all migrations) | `src/main/resources/sql/create_tables.sql` |
+| Test that both are the same | `DatabaseMigrationTest` (needs Docker) |
+| Applied migrations | table `flyway_schema_history` in each database |
+| Archive of manual scripts from the time before Flyway | `docs/database/legacy-migrations` |
+
+`create_tables.sql` is for reading and for jOOQ code generation (`./gradlew jooqCodegen` parses the file, no database is needed).
+It never creates a real database. The test migrates an empty PostgreSQL, loads `create_tables.sql` to another one and compares
+`pg_dump` of both, so a forgotten change in either place fails the build.
+
+## Add a migration
+
+1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V3__product_availability.sql`.
+   Two underscores after the number. When another branch merged the same number first, take the next one.
+2. Make the same change in `create_tables.sql`. Add new columns to the end of the table, as `ALTER TABLE` does.
+   Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.
+3. Run `./gradlew jooqCodegen` and commit the generated classes.
+4. Run `./gradlew test --tests '*DatabaseMigrationTest'`.
+
+## Rules
+
+- Never edit, rename or delete a migration that is merged to `master`. Flyway compares checksums and stops the deploy.
+  Fix a mistake with a new migration.
+- Changes must be backward compatible. The old application version runs during the migration, and it stays when the release fails:
+  - a new column is nullable or has a DEFAULT,
+  - remove or rename in two deploys: first the application stops using the column, the next deploy drops it.
+- No `BEGIN`/`COMMIT` in the file. Flyway runs each migration in its own transaction, a failed one leaves no changes.
+- Use `IF NOT EXISTS` / `ON CONFLICT DO NOTHING` where it is cheap.
+- Keep migrations short. A migration that waits more than 15 seconds for a table lock fails, so that the web is not blocked.
+- No secrets and no personal data in migrations, the repository is public.
+
+## What happens on deploy (Heroku)
+
+1. GitHub Actions workflow `deploy-heroku.yml` builds the application, runs the tests and pushes the commit to Heroku.
+2. Heroku builds the application and starts the release phase (`release:` in `Procfile`) in a separate dyno:
+   `java -jar <application>.jar --migrate-db` applies new migrations and ends (`DatabaseMigrationApplication`).
+3. Success: Heroku starts the new version. Failure: the new version is not started, the old one keeps running.
+4. `scripts/heroku-deploy.sh` checks the state of the release, so a failed migration makes the workflow red.
+
+Connection: the same `JDBC_DATABASE_*` variables as the application (Heroku sets them from the Heroku Postgres add-on, including
+`sslmode=require`). Migrations use at most 2 connections, because the old version still holds its pool (10) and the plan limit is low.
+
+The same Flyway configuration also runs at each application start. After the release phase it has nothing to do.
+Heroku runs the release phase also after a change of a config variable and after a rollback. This is safe, applied migrations are
+skipped and an older application version ignores newer migrations. A rollback does not revert the database.
+
+## A migration failed
+
+The database has no changes from the failed migration (migrations before it stay applied) and the old version keeps running.
+
+1. Read the error in the log of the GitHub Actions job (or `heroku releases:output -a <app-name>`).
+2. Error in the SQL: fix the failed file (it is not applied anywhere yet, so it is the only allowed edit of a merged migration),
+   test it and deploy a new commit. Developers who already applied it locally recreate the local database.
+3. Temporary problem (lock timeout, database not available): run the workflow again. It repeats only the release phase.
+
+"Checksum mismatch" means that somebody edited an applied migration. Restore the original file, do not use `flyway repair`.
+
+## First deploy with Flyway
+
+Production was created before Flyway. The first run finds tables but no `flyway_schema_history`, marks the database with
+version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newer. No manual step is needed.
+
+Recommended read-only check before it, all rows must have `ok = t`:
+
+`heroku pg:psql -a <app-name> -f docs/database/production-check.sql`
+
+Optional detailed comparison with the expected schema, on a throwaway local PostgreSQL in Docker:
+
+```bash
+docker run -d --rm --name schema-check -e POSTGRES_PASSWORD=check postgres:16 && sleep 5
+docker exec -i schema-check psql -qU postgres < src/main/resources/db/migration/V1__baseline.sql
+docker exec -i schema-check psql -AtU postgres < docs/database/schema-list.sql > /tmp/expected.txt
+psql "$(heroku config:get DATABASE_URL -a <app-name>)" -At -f docs/database/schema-list.sql > /tmp/production.txt
+diff /tmp/expected.txt /tmp/production.txt; docker stop schema-check
+```
+
+Extra objects on production (`>`) are harmless. A missing table or column (`<`) needs a new migration.
+
+## Local development
+
+Create an empty database, then:
+
+1. `./gradlew bootRun --args='--migrate-db --spring.profiles.active=local'` creates the schema and ends.
+2. Load `insert_config.sql`, `insert_localisation.sql` and `insert_antispam_quiz.sql` from `src/main/resources/sql` with `psql`
+   and fill in your own values.
+3. Start the application as usual. It applies new migrations at each start.
+
+An existing local database is handled as production: baseline, then newer migrations. It must have all manual scripts from
+`docs/database/legacy-migrations` applied (the e-mail series script may be applied or not).
+Do not set a production database as the local datasource, the application would migrate it.

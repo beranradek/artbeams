@@ -8,7 +8,7 @@
 # GRANT ALL PRIVILEGES ON DATABASE artbeams TO artbeams_user;
 # ALTER USER artbeams_user WITH PASSWORD 'your_secure_password';
 # \q
-# sudo -u postgres psql -d artbeams -f src/main/resources/sql/create_tables.sql
+# Tables are created by Flyway migrations, see docs/database/migrations.md
 spring.datasource.url: jdbc:postgresql://localhost:5432/artbeams
 spring.datasource.username: postgres
 spring.datasource.password:

@@ -88,6 +88,10 @@ dependencies {
     // Configuration described at https://www.baeldung.com/spring-boot-support-for-jooq
     implementation "org.springframework.boot:spring-boot-starter-jooq:$springBootVersion"
 
+    // Versioned DB migrations (src/main/resources/db/migration), see docs/database/migrations.md
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
+
     // JOOQ Code generation specific dependencies, like JDBC drivers, codegen extensions, etc.
     jooqCodegen "org.postgresql:postgresql:$postgresqlVersion"
     // Extension for org.jooq.meta.extensions.ddl.DDLDatabase, ...
@@ -164,6 +168,8 @@ dependencies {
     testImplementation("io.kotest:kotest-extensions-spring")
     // Mocking library for Kotlin. MockK builds proxies for mocked (typically final) classes.
     testImplementation("io.mockk:mockk:$mockkVersion")
+    // Throwaway PostgreSQL in Docker for tests of DB migrations
+    testImplementation("org.testcontainers:testcontainers-postgresql")
 }
 
 jooq {

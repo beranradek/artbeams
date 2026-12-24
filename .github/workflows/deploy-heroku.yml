@@ -62,10 +62,10 @@ jobs:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
         run: heroku apps:info -a "$HEROKU_APP_NAME" >/dev/null
 
-      - name: Deploy to Heroku Git remote
+      - name: Deploy to Heroku and check DB migrations (release phase)
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
         run: |
           set -euo pipefail
           git remote add heroku "https://:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP_NAME}.git"
-          git push heroku HEAD:main
+          ./scripts/heroku-deploy.sh
