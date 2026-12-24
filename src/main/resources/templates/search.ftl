@@ -1,10 +1,11 @@
 <#import "/newWebLayout.ftl" as layout>
 <#import "/components/articleCardModern.ftl" as articleCard>
+<#assign searchQuery = (query!"")?trim>
 <@layout.page>
   <div class="row">
     <div class="col-12">
-      <h2><span data-i18n-key="search.results.label">Výsledky vyhledávání</span>: <strong>'${query}'</strong></h2>
-      <#if query?length < 2>
+      <h2><span data-i18n-key="search.results.label">Výsledky vyhledávání</span>: <strong>'${searchQuery}'</strong></h2>
+      <#if searchQuery?length < 2>
         <p class="text-muted"><span data-i18n-key="search.enter.more.chars">Zadejte prosím více znaků.</span></p>
       <#else>
         <p class="text-muted">Nalezeno <strong>${totalResults!0}</strong> výsledků</p>
@@ -92,12 +93,12 @@
   </#if>
 
   <#-- No results message -->
-  <#if (!categories?? || categories?size == 0) && (!products?? || products?size == 0) && (!articles?? || articles?size == 0) && query?? && (query?length >= 2)>
+  <#if (!categories?? || categories?size == 0) && (!products?? || products?size == 0) && (!articles?? || articles?size == 0) && (searchQuery?length >= 2)>
     <div class="row mt-4">
       <div class="col-12">
         <div class="alert alert-info" role="alert">
           <h4 class="alert-heading">Žádné výsledky</h4>
-          <p>Pro váš dotaz <strong>'${query}'</strong> nebyly nalezeny žádné výsledky.</p>
+          <p>Pro váš dotaz <strong>'${searchQuery}'</strong> nebyly nalezeny žádné výsledky.</p>
           <hr>
           <p class="mb-0">Zkuste změnit vyhledávací výraz nebo použijte jiná klíčová slova.</p>
         </div>

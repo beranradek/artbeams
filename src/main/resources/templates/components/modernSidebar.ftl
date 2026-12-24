@@ -10,7 +10,7 @@
   <div class="card sidebar border-0 shadow-sm">
     <div class="card-body">
       <h4><span data-i18n-key="sidebar.about.heading">O stránkách</span></h4>
-      <p><em><span data-i18n-key="website.title">${xlat['website.title']}</span></em> <span data-i18n-key="website.purpose">${xlat['website.purpose']}</span></p>
+      <p><em><span data-i18n-key="website.title">${xlat['website.title']?no_esc}</span></em> <span data-i18n-key="website.purpose">${xlat['website.purpose']?no_esc}</span></p>
     </div>
   </div>
 
@@ -45,7 +45,7 @@
       <h4><span data-i18n-key="sidebar.categories.heading">Rubriky</span></h4>
       <div class="d-flex flex-wrap gap-2">
         <#list articleCategories as category>
-        <a href="${xlat['categories.url.base']}/${category.slug}" class="btn btn-sm btn-outline-secondary mb-2">${category.title}</a>
+        <a href="${xlat['categories.url.base']?no_esc}/${category.slug}" class="btn btn-sm btn-outline-secondary mb-2">${category.title}</a>
         </#list>
       </div>
     </div>
@@ -58,7 +58,7 @@
       <h4><span data-i18n-key="sidebar.social.heading">Sociální sítě</span></h4>
       <div class="d-flex">
         <#if xlat['fb.page.url']??>
-          <a href="${xlat['fb.page.url']}?ref=embed_page">
+          <a href="${xlat['fb.page.url']?no_esc}?ref=embed_page">
             <img src="/media/facebook_page.webp"
                  class="social-page-image responsive-image-width-height"
                  alt="Facebook stránka"
@@ -68,23 +68,23 @@
             />
           </a>
           <#-- Facebook Icon:
-          <a href="${xlat['fb.page.url']}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Facebook">
+          <a href="${xlat['fb.page.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Facebook">
             <svg class="icon"><use href="#icon-facebook"></use></svg>
           </a>
           -->
         </#if>
         <#if xlat['twitter.url']??>
-          <a href="${xlat['twitter.url']}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Twitter">
+          <a href="${xlat['twitter.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Twitter">
             <svg class="icon"><use href="#icon-twitter"></use></svg>
           </a>
         </#if>
         <#if xlat['instagram.url']??>
-          <a href="${xlat['instagram.url']}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Instagram">
+          <a href="${xlat['instagram.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Instagram">
             <svg class="icon"><use href="#icon-instagram"></use></svg>
           </a>
         </#if>
         <#if xlat['whatsapp.url']??>
-          <a href="${xlat['whatsapp.url']}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="WhatsApp">
+          <a href="${xlat['whatsapp.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="WhatsApp">
             <svg class="icon"><use href="#icon-whatsapp"></use></svg>
           </a>
         </#if>
@@ -106,12 +106,12 @@
   <#if xlat['fb.page.url']??>
   <div class="card sidebar border-0 shadow-sm">
     <div class="card-body p-2">
-      <div class="fb-page" data-href="${xlat['fb.page.url']}"
+      <div class="fb-page" data-href="${xlat['fb.page.url']?no_esc}"
       data-tabs="timeline" data-width="292" data-height="500" data-small-header="true"
       data-adapt-container-width="true" data-hide-cover="false" data-show-facepile="false"
       data-lazy="true">
-        <blockquote cite="${xlat['fb.page.url']}" class="fb-xfbml-parse-ignore">
-          <a href="${xlat['fb.page.url']}">${xlat['fb.page.title']}</a>
+        <blockquote cite="${xlat['fb.page.url']?no_esc}" class="fb-xfbml-parse-ignore">
+          <a href="${xlat['fb.page.url']?no_esc}">${xlat['fb.page.title']?no_esc}</a>
         </blockquote>
       </div>
     </div>

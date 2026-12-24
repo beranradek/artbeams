@@ -19,7 +19,7 @@
           <td>${order.orderNumber}</td>
           <td><#if order.createdBy??>${order.createdBy.login}</#if></td>
           <td>${refundRequest.requestedAt?string["d.M.yyyy, HH:mm"]}</td>
-          <td><#if refundRequest.reason??>${refundRequest.reason?html}<#else><em>Not specified</em></#if></td>
+          <td><#if refundRequest.reason??>${refundRequest.reason}<#else><em>Not specified</em></#if></td>
           <td><a class="btn btn-sm btn-outline-primary" href="/admin/refund-requests/${refundRequest.id}">Open</a></td>
         </tr>
       </#list>

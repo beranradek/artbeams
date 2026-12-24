@@ -3,7 +3,7 @@
 
 <h1 class="blog-post-title">${article.title!}</h1>
 
-<div>${article.body!}</div>
+<div>${(article.body!)?no_esc}</div>
 
 <div class="container mt-5 text-center">
   <#if bankTransfer??>
@@ -13,14 +13,14 @@
     </div>
     <table class="table table-sm w-auto mx-auto mt-3 text-start">
         <tbody>
-        <tr><th scope="row" class="pe-2 text-nowrap">Číslo účtu</th><td>${bankTransfer.accountNumber?html}</td></tr>
-        <tr><th scope="row" class="pe-2 text-nowrap">IBAN</th><td class="text-break">${bankTransfer.iban?html}</td></tr>
-        <tr><th scope="row" class="pe-2 text-nowrap">Částka</th><td>${bankTransfer.amount.toString()?html}</td></tr>
-        <tr><th scope="row" class="pe-2 text-nowrap">Variabilní symbol</th><td>${bankTransfer.variableSymbol?html}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">Číslo účtu</th><td>${bankTransfer.accountNumber}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">IBAN</th><td class="text-break">${bankTransfer.iban}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">Částka</th><td>${bankTransfer.amount.toString()}</td></tr>
+        <tr><th scope="row" class="pe-2 text-nowrap">Variabilní symbol</th><td>${bankTransfer.variableSymbol}</td></tr>
         </tbody>
     </table>
   <#elseif paymentInfoMessage??>
-    <div class="alert alert-info" role="status">${paymentInfoMessage?html}</div>
+    <div class="alert alert-info" role="status">${paymentInfoMessage}</div>
   </#if>
   <#-- Reason: soft opt-in (act 480/2004 Sb., section 7(3)) - product info e-mails are part of the purchase. -->
   <p class="text-muted small mt-4">
@@ -38,7 +38,7 @@
     ready(function() {
         new QRious({
             element: document.getElementById('qr-code'),
-            value: "${bankTransfer.spdPayload?js_string}",
+            value: "${bankTransfer.spdPayload?js_string?no_esc}",
             size: 250
         });
     });

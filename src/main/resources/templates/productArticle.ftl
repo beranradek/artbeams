@@ -5,6 +5,6 @@
 
 <h1 class="blog-post-title">${article.title!}</h1>
 
-<div>${article.body!}</div>
+<div>${(article.body!)?no_esc}</div>
 
 </@layout.page>

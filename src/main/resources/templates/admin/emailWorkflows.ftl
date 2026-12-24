@@ -6,7 +6,7 @@
       <select class="form-select" name="templateId" required>
         <option value="">Choose a template</option>
         <#list templates as template>
-          <option value="${template.id?html}" <#if step?is_hash && step.emailTemplateId == template.id>selected</#if>>${template.templateKey?html} — ${template.subject?html}</option>
+          <option value="${template.id}" <#if step?is_hash && step.emailTemplateId == template.id>selected</#if>>${template.templateKey} — ${template.subject}</option>
         </#list>
       </select>
     </div>
@@ -33,8 +33,8 @@
     <div class="card-body">
       <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
       <div class="row g-2">
-        <div class="col-md-4"><label class="form-label">Name</label><input class="form-control" name="name" maxlength="160" required value="<#if workflow?is_hash>${workflow.name?html}</#if>"/></div>
-        <div class="col-md-4"><label class="form-label">Product</label><select class="form-select" name="productId" required><option value="">Choose a product</option><#list products as product><option value="${product.id?html}" <#if workflow?is_hash && workflow.productId == product.id>selected</#if>>${product.title?html}</option></#list></select></div>
+        <div class="col-md-4"><label class="form-label">Name</label><input class="form-control" name="name" maxlength="160" required value="<#if workflow?is_hash>${workflow.name}</#if>"/></div>
+        <div class="col-md-4"><label class="form-label">Product</label><select class="form-select" name="productId" required><option value="">Choose a product</option><#list products as product><option value="${product.id}" <#if workflow?is_hash && workflow.productId == product.id>selected</#if>>${product.title}</option></#list></select></div>
         <div class="col-md-2 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="active" value="true" id="active-${workflow?is_hash?then(workflow.id, 'new')}" <#if !workflow?is_hash || workflow.active>checked</#if>/><label class="form-check-label" for="active-${workflow?is_hash?then(workflow.id, 'new')}">Active</label></div></div>
       </div>
       <div class="row g-2 mt-1">
@@ -48,7 +48,7 @@
         </div>
         <div class="col-md-4">
           <label class="form-label">Time zone of send times</label>
-          <input class="form-control" name="timeZone" maxlength="64" required value="<#if workflow?is_hash>${workflow.timeZone.id?html}<#else>${defaultTimeZone?html}</#if>"/>
+          <input class="form-control" name="timeZone" maxlength="64" required value="<#if workflow?is_hash>${workflow.timeZone.id}<#else>${defaultTimeZone}</#if>"/>
         </div>
       </div>
       <h3 class="h5 mt-3">Steps</h3>
@@ -69,10 +69,10 @@
     gets an unsubscribe link (a footer is added if the template does not contain <code>{{unsubscribeUrl}}</code>).
     Available variables: <code>{{firstName}}</code>, <code>{{lastName}}</code>, <code>{{fullName}}</code>, <code>{{email}}</code>,
     <code>{{productTitle}}</code>, <code>{{unsubscribeUrl}}</code>.</p>
-  <#if error?has_content><div class="alert alert-danger" role="alert">${error?html}</div></#if>
+  <#if error?has_content><div class="alert alert-danger" role="alert">${error}</div></#if>
   <#if templates?size == 0><div class="alert alert-warning">Create a non-system e-mail template before creating a workflow.</div></#if>
   <#list workflows as workflow>
-    <h2 class="h4">${workflow.name?html}</h2>
+    <h2 class="h4">${workflow.name}</h2>
     <@workflowForm workflow=workflow action="/admin/email-workflows/${workflow.id}/update" submitLabel="Save workflow"/>
     <form class="mb-4" action="/admin/email-workflows/${workflow.id}/delete" method="post" data-confirm="Delete this workflow? Workflows that have already started can only be deactivated."><input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/><button class="btn btn-outline-danger btn-sm">Delete workflow</button></form>
   <#else><p>No e-mail workflows yet.</p></#list>

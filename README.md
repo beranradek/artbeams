@@ -72,7 +72,7 @@ For example: `OperationCtx` - operation context; counting of user accesses; `Abs
 `OperationException` as base class of application-specific exception hierarchy and related `Preconditions`,
 `ErrorCode` and `StatusCode`, file management utils; 
 Formio form library validators and library extensions for Kotlin and Spring file uploads; 
-FreeMarker configuration; JSON ObjectMapper; `MailgunMailSender`;
+FreeMarker configuration (all `${...}` outputs are HTML-escaped, use `?no_esc` only for trusted HTML); JSON ObjectMapper; `MailgunMailSender`;
 `MarkdownConverter` for conversion of markup to HTML; 
 data overview pagination utilities; JOOQ converters;
 `AbstractRecordFetcher`, `AbstractRecordStorage` and `AbstractMappingRepository` as abstract repository classes

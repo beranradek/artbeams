@@ -18,7 +18,7 @@
                   <@img.articleDetailImage imageName=article.image alt=article.title />
                 </div>
                 <meta itemprop="url" content="${_urlBase}/media/${article.image}" />
-                <meta itemprop="width" content="${xlat['article.img.tablet.width']}" />
+                <meta itemprop="width" content="${xlat['article.img.tablet.width']?no_esc}" />
               </figure>
             </#if>
 
@@ -27,7 +27,7 @@
                 <div>
                   <span itemprop="author" itemscope itemtype="https://schema.org/Person">
                     <a href="/muj-pribeh" itemprop="url">
-                      <svg xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 0 448 512"><!--! user-solid Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --><style nonce="${_cspNonce}">svg{fill:#949494}</style><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/></svg>&nbsp;<span itemprop="name">${xlat['author.name']}</span>
+                      <svg xmlns="http://www.w3.org/2000/svg" height="14px" viewBox="0 0 448 512"><!--! user-solid Font Awesome Free 6.4.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. --><style nonce="${_cspNonce}">svg{fill:#949494}</style><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/></svg>&nbsp;<span itemprop="name">${xlat['author.name']?no_esc}</span>
                     </a>
                   </span>
                   <time class="article-date" itemprop="datePublished" datetime="${article.validFrom?datetime?iso_utc}">
@@ -49,7 +49,7 @@
         </header>
 
         <div itemprop="articleBody" class="article-body">
-            ${article.body!}
+            ${(article.body!)?no_esc}
         </div>
 
         <#-- Hidden metadata for schema.org -->
@@ -59,11 +59,11 @@
         </#if>
         <link itemprop="mainEntityOfPage" href="${_urlBase}/${article.slug}" />
         <span itemprop="publisher" itemscope itemtype="https://schema.org/Organization" class="invisible">
-          <span itemprop="name">${xlat['website.title']}</span>
+          <span itemprop="name">${xlat['website.title']?no_esc}</span>
           <link itemprop="url" href="${_urlBase}" />
           <#if xlat['logo.img.src']?? || xlat['favicon.img.src']??>
           <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">
-            <link itemprop="url" href="${_urlBase}<#if xlat['logo.img.src']??>${xlat['logo.img.src']}<#else>${xlat['favicon.img.src']}</#if>" />
+            <link itemprop="url" href="${_urlBase}<#if xlat['logo.img.src']??>${xlat['logo.img.src']?no_esc}<#else>${xlat['favicon.img.src']?no_esc}</#if>" />
           </span>
           </#if>
         </span>

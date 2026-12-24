@@ -49,11 +49,11 @@
       <td>${e.severity}</td>
       <td>${e.eventType}</td>
       <td>
-        <div><strong>${e.message?html}</strong></div>
-        <#if e.origin??><div class="text-muted small">Origin: ${e.origin?html}</div></#if>
-        <#if e.ipAddress??><div class="text-muted small">IP: ${e.ipAddress?html}</div></#if>
-        <#if e.details??><details class="mt-1"><summary>details</summary><pre class="mt-2">${e.details?html}</pre></details></#if>
-        <#if e.stackTrace??><details class="mt-1"><summary>stack trace</summary><pre class="mt-2">${e.stackTrace?html}</pre></details></#if>
+        <div><strong>${e.message}</strong></div>
+        <#if e.origin??><div class="text-muted small">Origin: ${e.origin}</div></#if>
+        <#if e.ipAddress??><div class="text-muted small">IP: ${e.ipAddress}</div></#if>
+        <#if e.details??><details class="mt-1"><summary>details</summary><pre class="mt-2">${e.details}</pre></details></#if>
+        <#if e.stackTrace??><details class="mt-1"><summary>stack trace</summary><pre class="mt-2">${e.stackTrace}</pre></details></#if>
       </td>
       <td>${e.userId!""}</td>
       <td><#if e.entityType??>${e.entityType}:${e.entityId!""}</#if></td>

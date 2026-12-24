@@ -2,6 +2,7 @@ package org.xbery.artbeams.common.seo
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
@@ -41,5 +42,12 @@ class StructuredDataGeneratorTest :
             jsonLd shouldContain "\"hasMerchantReturnPolicy\""
             jsonLd shouldContain "\"@type\": \"MerchantReturnPolicy\""
             jsonLd shouldContain "\"returnPolicyCategory\": \"https://schema.org/MerchantReturnNotPermitted\""
+        }
+
+        "values cannot close the script element that contains JSON-LD" {
+            val jsonLd = StructuredDataGenerator.generateFaqJsonLd(listOf("Question </script>" to "<i>zz</i>"))
+
+            jsonLd shouldNotContain "<"
+            jsonLd shouldContain "Question \\u003c/script>"
         }
     })

@@ -1,3 +1,4 @@
+<#ftl output_format="plainText">
 Krásný den,
 
 na webu ${webName} Vám byl vytvořen nový účet.

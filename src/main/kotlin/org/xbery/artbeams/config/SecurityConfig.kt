@@ -14,12 +14,9 @@ import org.springframework.security.web.util.matcher.AndRequestMatcher
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher
 import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
-import org.xbery.artbeams.admin.controller.AdminHomeController.Companion.ADMIN_SECTION_PATH
 import org.xbery.artbeams.emailworkflows.service.EmailSeriesMessage
 import org.xbery.artbeams.members.controller.MemberSectionController
-import org.xbery.artbeams.members.controller.MemberSectionController.Companion.MEMBER_SECTION_PATH
-import org.xbery.artbeams.web.FreeProductController.Companion.ORDER_SUB_PATH
-import org.xbery.artbeams.web.filter.ContentSecurityPolicyServletFilter
+import org.xbery.artbeams.web.filter.ContentSecurityPolicyHeaderWriter
 
 /**
  * <p>Spring security configuration. Defines secured paths of application and authentication manager implementation.
@@ -85,38 +82,11 @@ class SecurityConfig(
             .headers { headersCustomizer ->
                 headersCustomizer
                     .xssProtection {}
-                    .addHeaderWriter { request, response ->
-                        // For Content Security Policy header configuration,
-                        // see also https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
-                        // and https://www.baeldung.com/spring-security-csp
-                        // and https://developer.chrome.com/docs/lighthouse/best-practices/csp-xss/
-                        val requestPath = request.requestURI
-                        if (!requestPath.startsWith(MEMBER_SECTION_PATH) &&
-                            !requestPath.startsWith(ADMIN_SECTION_PATH) &&
-                            !requestPath.endsWith(ORDER_SUB_PATH) &&
-                            !response.containsHeader(CSP_HEADER_NAME)
-                        ) {
-                            val nonce = request.getAttribute(ContentSecurityPolicyServletFilter.CSP_NONCE_ATTRIBUTE)
-                            // sha256 is included for style element added additionally by Facebook's sdk.js
-                            val cspValue =
-                                "style-src 'self' connect.facebook.net www.facebook.com www.google.com " +
-                                    "fonts.googleapis.com staticxx.facebook.com " +
-                                    "'sha256-0e93a8aa26cafc1b188686d61e7537f0fcb3b794a30d9b91fe616c02254dee49' " +
-                                    "'nonce-$nonce' 'strict-dynamic' https: 'unsafe-inline'; " +
-                                    "script-src 'self' connect.facebook.net www.facebook.com www.google.com " +
-                                    "www.recaptcha.net staticxx.facebook.com 'nonce-$nonce' " +
-                                    "'strict-dynamic' https: 'unsafe-inline'; " +
-                                    "font-src 'self' fonts.gstatic.com cdnjs.cloudflare.com cdn.jsdelivr.net data:; " +
-                                    "object-src 'none'; " +
-                                    "form-action 'self'; " +
-                                    "base-uri 'self'; " +
-                                    "frame-src www.facebook.com web.facebook.com www.google.com www.recaptcha.net"
-                            response.setHeader(CSP_HEADER_NAME, cspValue)
-                        }
-                    }
+                    .addHeaderWriter(ContentSecurityPolicyHeaderWriter())
             }
 
-        // For Content Security Policy header configuration, see also ContentSecurityPolicyServletFilter.
+        // For Content Security Policy header configuration, see also ContentSecurityPolicyServletFilter
+        // and ContentSecurityPolicyHeaderWriter.
         // See also https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
         // and https://www.baeldung.com/spring-security-csp
         // and https://developer.chrome.com/docs/lighthouse/best-practices/csp-xss/
@@ -169,6 +139,5 @@ class SecurityConfig(
 
     companion object {
         val ResourcePaths = arrayOf("/webjars/**", "/media/**", "/static/**")
-        const val CSP_HEADER_NAME = "Content-Security-Policy"
     }
 }

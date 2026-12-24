@@ -9,13 +9,13 @@ Parameters:
 -->
 <#macro responsiveImage imageName="" alt="" cssClass="" loading="lazy">
 <#if imageName?? && imageName?length gt 0>
-<img src="/media/${imageName}?size=${xlat['article.img.tablet.width']}" 
-     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']} ${xlat['article.img.mobile.width']}w,
-             /media/${imageName}?size=${xlat['article.img.tablet.width']} ${xlat['article.img.tablet.width']}w,
-             /media/${imageName}?size=${xlat['article.img.desktop.width']} ${xlat['article.img.desktop.width']}w"
-     sizes="(max-width: 768px) ${xlat['article.img.mobile.width']}px, 
-            (max-width: 1024px) ${xlat['article.img.tablet.width']}px, 
-            ${xlat['article.img.desktop.width']}px"
+<img src="/media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc}" 
+     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc} ${xlat['article.img.mobile.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc} ${xlat['article.img.tablet.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.desktop.width']?no_esc} ${xlat['article.img.desktop.width']?no_esc}w"
+     sizes="(max-width: 768px) ${xlat['article.img.mobile.width']?no_esc}px, 
+            (max-width: 1024px) ${xlat['article.img.tablet.width']?no_esc}px, 
+            ${xlat['article.img.desktop.width']?no_esc}px"
      alt="${alt}"
      class="${cssClass} responsive-image-aspect-ratio responsive-image-width-height"
      loading="${loading}" />
@@ -27,9 +27,9 @@ Article card responsive image - optimized for article cards
 -->
 <#macro articleCardImage imageName="" alt="" cssClass="article-image">
 <#if imageName?? && imageName?length gt 0>
-<img src="/media/${imageName}?size=${xlat['article.img.mobile.width']}" 
-     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']} ${xlat['article.img.mobile.width']}w,
-             /media/${imageName}?size=${xlat['article.img.tablet.width']} ${xlat['article.img.tablet.width']}w"
+<img src="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc}" 
+     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc} ${xlat['article.img.mobile.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc} ${xlat['article.img.tablet.width']?no_esc}w"
      sizes="(max-width: 768px) 100vw, 400px"
      alt="${alt}"
      class="${cssClass} responsive-image-width-height"
@@ -50,19 +50,19 @@ Article detail responsive image - optimized for article detail pages
 <#macro articleDetailImage imageName="" alt="" cssClass="article-image-detail">
 <#if imageName?? && imageName?length gt 0>
 <#if userAccessReport?? && userAccessReport.mobileDevice>
-<img src="/media/${imageName}?size=${xlat['article.img.mobile.width']}" 
-     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']} ${xlat['article.img.mobile.width']}w,
-             /media/${imageName}?size=${xlat['article.img.tablet.width']} ${xlat['article.img.tablet.width']}w"
+<img src="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc}" 
+     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc} ${xlat['article.img.mobile.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc} ${xlat['article.img.tablet.width']?no_esc}w"
      sizes="100vw"
      alt="${alt}"
      class="${cssClass} responsive-image-width-height"
      loading="lazy"
      width="400" height="400" />
 <#else>
-<img src="/media/${imageName}?size=${xlat['article.img.tablet.width']}" 
-     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']} ${xlat['article.img.mobile.width']}w,
-             /media/${imageName}?size=${xlat['article.img.tablet.width']} ${xlat['article.img.tablet.width']}w,
-             /media/${imageName}?size=${xlat['article.img.desktop.width']} ${xlat['article.img.desktop.width']}w"
+<img src="/media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc}" 
+     srcset="/media/${imageName}?size=${xlat['article.img.mobile.width']?no_esc} ${xlat['article.img.mobile.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.tablet.width']?no_esc} ${xlat['article.img.tablet.width']?no_esc}w,
+             /media/${imageName}?size=${xlat['article.img.desktop.width']?no_esc} ${xlat['article.img.desktop.width']?no_esc}w"
      sizes="(max-width: 768px) 100vw, 800px"
      alt="${alt}"
      class="${cssClass} responsive-image-width-height"

@@ -13,7 +13,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="author" content="${xlat['author.name']}" />
+  <meta name="author" content="${xlat['author.name']?no_esc}" />
 
   <#-- Preconnect to external domains for faster resource loading -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,12 +46,12 @@
 	  <#if !description?has_content || description?trim == "">
 	    <#assign description = "${xlat['website.description']}">
 	  </#if>
-	  <meta name="description" content="${description?html!}" />
+	  <meta name="description" content="${description!}" />
   <#-- Note: keywords meta tag is outdated for SEO, but kept for legacy compatibility -->
   <#if article?? && article.keywords??>
     <meta name="keywords" content="${article.keywords!}"/>
   <#else>
-    <meta name="keywords" content="${xlat['website.keywords']}"/>
+    <meta name="keywords" content="${xlat['website.keywords']?no_esc}"/>
   </#if>
 
 	  <#-- Canonical URL to prevent duplicate content issues -->
@@ -66,7 +66,7 @@
 	  </#if>
 
 	  <#-- Content discovery helpers (SEO/GEO) -->
-	  <link rel="alternate" type="application/rss+xml" title="${xlat['website.title']}" href="${_urlBase}/feed.xml" />
+	  <link rel="alternate" type="application/rss+xml" title="${xlat['website.title']?no_esc}" href="${_urlBase}/feed.xml" />
 	  <link rel="alternate" type="text/plain" title="LLMs" href="${_urlBase}/llms.txt" />
 
 	  <#-- Author link for articles -->
@@ -74,7 +74,7 @@
 	    <link rel="author" href="${_urlBase}/muj-pribeh" />
 	  </#if>
 
-  <link rel="shortcut icon" href="${xlat['favicon.img.src']}" />
+  <link rel="shortcut icon" href="${xlat['favicon.img.src']?no_esc}" />
   <#-- Preload of Largest Contentful Paint (LCP) image with a high fetch priority so it starts loading with the stylesheet. -->
   <#if showHeadline??>
   <link rel="preload" fetchpriority="high" as="image" href="/static/images/header.jpg" type="image/jpeg">
@@ -84,7 +84,7 @@
 			  <#if product??>
 			    <meta property="og:title" content="${product.title!}" />
 			    <meta property="og:type" content="product" />
-			    <meta property="og:site_name" content="${xlat['website.title']}" />
+			    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
 			    <#assign productShareImage = "">
 			    <#if product.image??>
 			      <#assign productShareImage = product.image!>
@@ -100,18 +100,18 @@
 			        <meta property="og:image" content="${_urlBase}/${productShareImage}" />
 			      </#if>
 			    <#elseif article?? && article.image??>
-			      <meta property="og:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']}" />
+			      <meta property="og:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']?no_esc}" />
 			    <#else>
 			      <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
 			    </#if>
 		  <#elseif article??>
 	    <meta property="og:title" content="${article.title!}" />
 	    <meta property="og:type" content="article" />
-	    <meta property="og:site_name" content="${xlat['website.title']}" />
+	    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
 	    <#if article.image??>
-	      <meta property="og:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']}" />
-	      <meta property="og:image:width" content="${xlat['article.img.tablet.width']}" />
-	      <meta property="og:image:height" content="${xlat['article.img.tablet.height']!xlat['article.img.tablet.width']}" />
+	      <meta property="og:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']?no_esc}" />
+	      <meta property="og:image:width" content="${xlat['article.img.tablet.width']?no_esc}" />
+	      <meta property="og:image:height" content="${(xlat['article.img.tablet.height']!xlat['article.img.tablet.width'])?no_esc}" />
 	    <#else>
 	      <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
 	    </#if>
@@ -132,22 +132,22 @@
   <#elseif category??>
     <meta property="og:title" content="${category.title!}" />
     <meta property="og:type" content="article:section" />
-    <meta property="og:site_name" content="${xlat['website.title']}" />
+    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
     <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
   <#else>
-    <meta property="og:title" content="${xlat['website.title']}" />
+    <meta property="og:title" content="${xlat['website.title']?no_esc}" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="${xlat['website.title']}" />
+    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
     <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
   </#if>
   <meta property="og:url" content="${_url}" />
-  <meta property="og:locale" content="${xlat['website.locale']}" />
-  <meta property="og:description" content="${description?html!}" />
+  <meta property="og:locale" content="${xlat['website.locale']?no_esc}" />
+  <meta property="og:description" content="${description!}" />
 
 		  <!-- Twitter Card data -->
 		  <meta name="twitter:card" content="summary_large_image" />
-		  <meta name="twitter:title" content="<#if title??>${title}<#else>${xlat['website.title']}</#if>" />
-		  <meta name="twitter:description" content="${description?truncate(200)?html!}" />
+		  <meta name="twitter:title" content="<#if title??>${title}<#else>${xlat['website.title']?no_esc}</#if>" />
+		  <meta name="twitter:description" content="${description?truncate(200)!}" />
 		  <#if product?? && (product.image?? || product.listingImage??)>
 		    <#assign productShareImage = "">
 		    <#if product.image??>
@@ -164,7 +164,7 @@
 		    </#if>
 		    <meta name="twitter:image:alt" content="${product.title!}" />
 		  <#elseif article?? && article.image??>
-		    <meta name="twitter:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']}" />
+		    <meta name="twitter:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']?no_esc}" />
 		    <meta name="twitter:image:alt" content="${article.title!}" />
 		  <#else>
 	    <#-- Use default social image for non-article pages -->
@@ -175,32 +175,32 @@
   <meta name="twitter:creator" content="@YourTwitterHandle" />
   -->
 
-  <title><#if title??>${title} | </#if>${xlat['website.title']}</title>
+  <title><#if title??>${title} | </#if>${xlat['website.title']?no_esc}</title>
 
 	  <#-- JSON-LD Structured Data for GEO/SEO -->
 	  <#if productJsonLd??>
 	  <script type="application/ld+json" nonce="${_cspNonce}">
-${productJsonLd}
+${productJsonLd?no_esc}
 	  </script>
 	  </#if>
 	  <#if articleJsonLd??>
 	  <script type="application/ld+json" nonce="${_cspNonce}">
-${articleJsonLd}
+${articleJsonLd?no_esc}
 	  </script>
 	  </#if>
 	  <#if faqJsonLd??>
 	  <script type="application/ld+json" nonce="${_cspNonce}">
-${faqJsonLd}
+${faqJsonLd?no_esc}
 	  </script>
 	  </#if>
   <#if breadcrumbJsonLd??>
   <script type="application/ld+json" nonce="${_cspNonce}">
-${breadcrumbJsonLd}
+${breadcrumbJsonLd?no_esc}
   </script>
   </#if>
   <#if websiteJsonLd??>
   <script type="application/ld+json" nonce="${_cspNonce}">
-${websiteJsonLd}
+${websiteJsonLd?no_esc}
   </script>
   </#if>
 
@@ -330,9 +330,9 @@ ${websiteJsonLd}
   <!-- Cookie disclaimer -->
   <div id="cookie-disclaimer" class="cookie-disclaimer">
     <div class="container">
-      <p><span data-i18n-key="cookies.info">${xlat['cookies.info']}</span> <a class="cookie_info_more" target="_blank" href="${xlat['cookies.url']}"><span data-i18n-key="cookies.info.more">${xlat['cookies.info.more']}</span></a>.
+      <p><span data-i18n-key="cookies.info">${xlat['cookies.info']?no_esc}</span> <a class="cookie_info_more" target="_blank" href="${xlat['cookies.url']?no_esc}"><span data-i18n-key="cookies.info.more">${xlat['cookies.info.more']?no_esc}</span></a>.
 
-      <#if xlat['cookies.acceptAll']??>&nbsp;<button type="button" id="accept-cookie" class="btn btn-success"><span data-i18n-key="cookies.acceptAll">${xlat['cookies.acceptAll']}</span></button></#if>
+      <#if xlat['cookies.acceptAll']??>&nbsp;<button type="button" id="accept-cookie" class="btn btn-success"><span data-i18n-key="cookies.acceptAll">${xlat['cookies.acceptAll']?no_esc}</span></button></#if>
       <button type="button" id="close-cookie" class="btn btn-secondary">X</button></p>
     </div>
   </div>
@@ -344,7 +344,7 @@ ${websiteJsonLd}
   <!-- Search Autocomplete JavaScript -->
   <script nonce="${_cspNonce}" src="/static/js/search-autocomplete.js"></script>
   <!-- reCaptcha -->
-  <script async defer nonce="${_cspNonce}" data-type="lazy" data-src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']}"></script>
+  <script async defer nonce="${_cspNonce}" data-type="lazy" data-src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?no_esc}"></script>
 
   <#-- In-site editing for admin users -->
   <#if _loggedUser?? && _loggedUser.roleNames?seq_contains("admin")>

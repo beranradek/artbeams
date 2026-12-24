@@ -6,9 +6,9 @@
     <form action="/password-setup" method="post" id="passwordSetupForm">
       <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
 
-      <h2 class="logo">${xlat['member.passwordSetup.header']}</h2>
+      <h2 class="logo">${xlat['member.passwordSetup.header']?no_esc}</h2>
 
-      <p>${xlat['user']}: ${fields.login.value!}</p>
+      <p>${xlat['user']?no_esc}: ${fields.login.value!}</p>
 
       <@forms.inputHidden field=fields.login />
       <@forms.inputHidden field=fields.token />

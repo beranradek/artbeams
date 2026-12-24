@@ -12,7 +12,7 @@
     <@forms.inputText field=fields.firstName label="Křestní jméno" required=false size=100 inputDivClass="col-sm-3" labelFix=false />
     <@forms.inputText field=fields.lastName label="Příjmení" required=false size=100 inputDivClass="col-sm-3" labelFix=false />
 
-    <h3>${xlat['newPassword']}</h3>
+    <h3>${xlat['newPassword']?no_esc}</h3>
 
     <@forms.inputText type="password" field=fields.password label="${xlat['password']}" required=false size=60 inputDivClass="col-sm-3" labelFix=false />
     <@forms.inputText type="password" field=fields.password2 label="${xlat['password.again-for-control']}" required=false size=60 inputDivClass="col-sm-3" labelFix=false />

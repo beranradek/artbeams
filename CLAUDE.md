@@ -191,6 +191,9 @@ org.xbery.artbeams/
 - Never log sensitive information
 - Use PBKDF2 for password hashing (existing utilities available)
 - Validate all user inputs (through form validation typically)
+- FreeMarker auto-escapes all `${...}` outputs as HTML. Use `?no_esc` only for trusted HTML (article bodies, JSON-LD, localisations),
+  never for user input
+- Every inline `<script>` and `<style>` needs `nonce="${_cspNonce}"`; the nonce is new for each request
 - Check authorization at service layer
 
 ## Coding best practices

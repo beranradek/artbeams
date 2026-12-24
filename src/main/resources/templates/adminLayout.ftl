@@ -8,8 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="" />
     <meta name="keywords" content=""/>
-    <title><#if pageTitle??>${pageTitle}<#else><#if title??>${title}<#else>CMS Administration | </#if></#if>${xlat['website.title']}</title>
-    <link rel="shortcut icon" href="${xlat['favicon.img.src']}" />
+    <title><#if pageTitle??>${pageTitle}<#else><#if title??>${title}<#else>CMS Administration | </#if></#if>${xlat['website.title']?no_esc}</title>
+    <link rel="shortcut icon" href="${xlat['favicon.img.src']?no_esc}" />
     
     <!-- Bootstrap -->
     <!-- Based on https://getbootstrap.com/docs/5.3/examples/navbar-static/ and some regular non-sticky footer -->

@@ -11,7 +11,7 @@
       <p class="contact-info">
         Povinné údaje jsou označené *.
         Vaše osobní údaje budou použity pouze pro účely řešení dotazu.
-        <a href="${xlat['personal-data.protection.url']}">${xlat['personal-data.protection.title']}</a>.
+        <a href="${xlat['personal-data.protection.url']?no_esc}">${xlat['personal-data.protection.title']?no_esc}</a>.
       </p>
       <@forms.buttonSubmit text="Odeslat" />
     </form>

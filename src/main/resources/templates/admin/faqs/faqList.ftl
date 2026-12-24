@@ -43,11 +43,11 @@
           </div>
           <div class="form-group row">
             <label class="col-sm-2 col-form-label">Question</label>
-            <div class="col-sm-8"><input class="form-control" type="text" name="question" value="${e.question?html}" maxlength="500" required/></div>
+            <div class="col-sm-8"><input class="form-control" type="text" name="question" value="${e.question}" maxlength="500" required/></div>
           </div>
           <div class="form-group row">
             <label class="col-sm-2 col-form-label">Answer</label>
-            <div class="col-sm-8"><textarea class="form-control" name="answer" rows="4" required>${e.answer?html}</textarea></div>
+            <div class="col-sm-8"><textarea class="form-control" name="answer" rows="4" required>${e.answer}</textarea></div>
           </div>
           <div class="form-group row">
             <div class="col-sm-2 col-form-label"></div>

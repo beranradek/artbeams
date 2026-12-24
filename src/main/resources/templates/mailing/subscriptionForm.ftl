@@ -620,8 +620,8 @@
         <div class="ml-form-embedWrapper embedForm">
            <div class="ml-form-embedBody ml-form-embedBodyDefault row-form">
               <div class="ml-form-embedContent">
-                 <h4>${xlat['mailer-lite.form.title']}</h4>
-                 <#if xlat['mailer-lite.form.text']??>${xlat['mailer-lite.form.text']}</#if>
+                 <h4>${xlat['mailer-lite.form.title']?no_esc}</h4>
+                 <#if xlat['mailer-lite.form.text']??>${xlat['mailer-lite.form.text']?no_esc}</#if>
               </div>
               <form class="subscription-form ${formClass}" action="/produkt/${productSlug}/subscribe" data-code="" method="post" target="_blank">
                  <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
@@ -631,7 +631,7 @@
                  </div>
                  <div class="ml-form-embedPermissions">
                     <div class="ml-form-embedPermissionsContent default">
-                       <p><em>Vaše osobní údaje (jméno, e-mailová adresa) jsou u mě v bezpečí a budu je na základě vašeho souhlasu zpracovávat podle&nbsp;<a href="${xlat['personal-data.protection.url']}" target="_blank">zásad ochrany osobních údajů</a>, které vycházejí z české a evropské legislativy.</em></p>
+                       <p><em>Vaše osobní údaje (jméno, e-mailová adresa) jsou u mě v bezpečí a budu je na základě vašeho souhlasu zpracovávat podle&nbsp;<a href="${xlat['personal-data.protection.url']?no_esc}" target="_blank">zásad ochrany osobních údajů</a>, které vycházejí z české a evropské legislativy.</em></p>
                        <p><em>Stisknutím tlačítka vyjadřujete svůj souhlas s tímto zpracováním potřebným pro zaslání e-booku a dalších newsletterů ode mě, které se budou týkat souvisejícího tématu.</em></p>
                        <p><em>Svůj souhlas můžete kdykoli odvolat kliknutím na tlačítko ODHLÁSIT v každém zaslaném e-mailu.</em></p>
                        <div class="ml-form-embedPermissionsOptions">
