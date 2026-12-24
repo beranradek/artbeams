@@ -32,6 +32,7 @@ import org.springframework.web.servlet.view.freemarker.FreeMarkerViewResolver
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.BufferedFreeMarkerView
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
+import org.xbery.artbeams.config.LocaleConfig
 import org.xbery.artbeams.config.service.ConfigService
 import org.xbery.artbeams.localisation.repository.LocalisationRepository
 import org.xbery.artbeams.search.domain.EntityType
@@ -40,6 +41,7 @@ import org.xbery.artbeams.search.service.SearchService
 import org.xbery.artbeams.users.service.LoginService
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyHeaderWriter
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyServletFilter
+import org.xbery.artbeams.web.filter.RobotsTagServletFilter
 import java.util.Locale
 import jakarta.servlet.http.HttpServletResponse
 
@@ -84,6 +86,24 @@ class SearchPageTest :
                 response.contentAsString.trimEnd().endsWith("</html>") shouldBe true
             }
             verify(exactly = 0) { searchService.search(any(), any()) }
+        }
+
+        "is excluded from search engines and has no canonical URL" {
+            val response = search("tea")
+
+            response.getHeader(RobotsTagServletFilter.ROBOTS_TAG_HEADER) shouldBe "noindex, follow"
+            response.contentAsString shouldContain "<meta name=\"robots\" content=\"noindex, follow\" />"
+            response.contentAsString shouldNotContain "rel=\"canonical\""
+        }
+
+        "is in Czech regardless of the Accept-Language header" {
+            listOf(null, "en-US,en;q=0.9").forEach { language ->
+                search("tea", language).getHeader("Content-Language") shouldBe "cs-CZ"
+            }
+        }
+
+        "icon links in footer have accessible names" {
+            search("tea").contentAsString shouldContain "aria-label=\"Facebook "
         }
 
         "uses a new nonce for each request, the same in the header and in the page" {
@@ -136,7 +156,7 @@ class SearchPageTest :
     }) {
     @Configuration
     @EnableWebMvc
-    @Import(FreeMarkerTestConfiguration::class)
+    @Import(FreeMarkerTestConfiguration::class, LocaleConfig::class)
     open class TestConfig {
         @Bean
         open fun webController(): WebController {
@@ -148,10 +168,7 @@ class SearchPageTest :
                 mockk { every { findCategories() } returns emptyList() },
                 mockk(),
                 mockk(),
-                mockk(),
-                mockk(),
                 components,
-                mockk(),
                 searchService,
                 mockk()
             )
@@ -181,13 +198,15 @@ class SearchPageTest :
                 .webAppContextSetup(context)
                 .addFilters<DefaultMockMvcBuilder>(
                     ContentSecurityPolicyServletFilter(),
+                    RobotsTagServletFilter(),
                     HeaderWriterFilter(listOf(ContentSecurityPolicyHeaderWriter()))
                 ).build()
         }
 
-        private fun search(query: String?): MockHttpServletResponse {
+        private fun search(query: String?, language: String? = null): MockHttpServletResponse {
             val request = get("/search").requestAttr("_csrf", DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token"))
             query?.let { request.param("query", it) }
+            language?.let { request.header("Accept-Language", it) }
             return mockMvc
                 .perform(request)
                 .andReturn()

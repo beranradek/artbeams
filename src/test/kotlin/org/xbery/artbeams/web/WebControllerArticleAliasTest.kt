@@ -7,14 +7,12 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
-import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.categories.service.CategoryService
 import org.xbery.artbeams.comments.service.CommentService
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.courses.service.CourseService
-import org.xbery.artbeams.products.service.ProductService
 import java.time.Instant
 import jakarta.servlet.http.HttpServletRequest
 
@@ -25,8 +23,6 @@ class WebControllerArticleAliasTest :
             val articleService = mockk<ArticleService>(relaxed = true)
             val courseService = mockk<CourseService>(relaxed = true)
             val categoryService = mockk<CategoryService>(relaxed = true)
-            val articleCategoryRepository = mockk<ArticleCategoryRepository>(relaxed = true)
-            val productService = mockk<ProductService>(relaxed = true)
             val commentService = mockk<CommentService>(relaxed = true)
             val components = mockk<ControllerComponents>(relaxed = true)
             val request = mockk<HttpServletRequest>(relaxed = true)
@@ -50,12 +46,9 @@ class WebControllerArticleAliasTest :
                 WebController(
                     articleService,
                     categoryService,
-                    articleCategoryRepository,
-                    productService,
                     commentService,
                     courseService,
                     components,
-                    mockk(relaxed = true),
                     mockk(relaxed = true),
                     mockk(relaxed = true)
                 )
@@ -73,8 +66,6 @@ class WebControllerArticleAliasTest :
             val articleService = mockk<ArticleService>(relaxed = true)
             val courseService = mockk<CourseService>(relaxed = true)
             val categoryService = mockk<CategoryService>(relaxed = true)
-            val articleCategoryRepository = mockk<ArticleCategoryRepository>(relaxed = true)
-            val productService = mockk<ProductService>(relaxed = true)
             val commentService = mockk<CommentService>(relaxed = true)
             val components = mockk<ControllerComponents>(relaxed = true)
             val request = mockk<HttpServletRequest>(relaxed = true)
@@ -87,12 +78,9 @@ class WebControllerArticleAliasTest :
                 WebController(
                     articleService,
                     categoryService,
-                    articleCategoryRepository,
-                    productService,
                     commentService,
                     courseService,
                     components,
-                    mockk(relaxed = true),
                     mockk(relaxed = true),
                     mockk(relaxed = true)
                 )

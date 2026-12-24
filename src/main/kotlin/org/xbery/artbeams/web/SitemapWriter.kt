@@ -1,11 +1,10 @@
 package org.xbery.artbeams.web
 
+import org.springframework.stereotype.Component
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.categories.domain.Category
 import org.xbery.artbeams.categories.service.CategoryService
-import org.xbery.artbeams.products.domain.Product
-import org.xbery.artbeams.products.service.ProductService
 import java.io.PrintWriter
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -15,13 +14,12 @@ import java.util.Date
  * Sitemap generating logic.
  * @author Radek Beran
  */
-interface SitemapWriter {
-    fun articleService(): ArticleService
-
-    fun categoryService(): CategoryService
-
-    fun productService(): ProductService
-
+@Component
+class SitemapWriter(
+    private val articleService: ArticleService,
+    private val categoryService: CategoryService,
+    private val publicContentService: PublicContentService
+) {
     fun writeSitemap(urlBase: String, writer: PrintWriter) {
         writer.println("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
         writer.println(
@@ -32,7 +30,7 @@ interface SitemapWriter {
         writer.println(buildUrl(urlBase, null))
 
         // Category URLs
-        val categories: List<Category> = categoryService().findCategories()
+        val categories: List<Category> = categoryService.findCategories()
         for (category in categories) {
             writer.println(
                 buildUrl(
@@ -43,7 +41,7 @@ interface SitemapWriter {
         }
 
         // Article URLs
-        val articles: List<Article> = articleService().findLatest(Int.MAX_VALUE)
+        val articles: List<Article> = articleService.findLatest(Int.MAX_VALUE)
         for (article in articles) {
             writer.println(
                 buildUrl(
@@ -53,9 +51,14 @@ interface SitemapWriter {
             )
         }
 
+        // Pages outside of blog
+        writer.println(buildUrl(urlBase + PublicContentService.CONTACT_PAGE_URL, null))
+        for (page in publicContentService.findPages()) {
+            writer.println(buildUrl("$urlBase/${page.slug}", page.modified))
+        }
+
         // Product URLs
-        val products: List<Product> = productService().findProducts()
-        for (product in products) {
+        for ((product, _) in publicContentService.findProductsWithPages()) {
             writer.println(
                 buildUrl(
                     urlBase + "/produkt/" + product.slug,

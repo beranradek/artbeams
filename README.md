@@ -58,6 +58,13 @@ A paid product is shown as "not available yet" (web page, JSON-LD `OutOfStock`, 
 `products.available.slugs` key of the `config` table (comma-separated slugs, editable in `/admin/config`).
 Free products are always available. Paid products are marked as returnable within 30 days in the structured data.
 
+## Search engines and AI crawlers
+
+- `/robots.txt` (`src/main/resources/robots.txt`), `/sitemap.xml`, `/feed.xml`, `/llms.txt` and `/llms-full.txt` are served by
+  `CrawlerFilesController` and generated from published content.
+- Pages which must not be indexed (search, login, password setup, order steps, thank-you pages) are listed in `NoIndexPages`.
+  They get the `X-Robots-Tag` header and the robots meta tag.
+
 ## Development
 
 ### Conventions

@@ -1,6 +1,3 @@
 User-agent: *
-Content-Signal: ai-train=yes, search=yes, ai-input=no
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
 Disallow: /WEB-INF/
-Disallow: /ochrana-osobnich-udaju
-Disallow: /obchodni-podminky
-Disallow: /kontakt
