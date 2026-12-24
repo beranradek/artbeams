@@ -31,7 +31,7 @@ import org.jooq.impl.SQLDataType
 import org.jooq.impl.TableImpl
 import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_COURSE_MODULES_COURSE_ID
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_A
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_A7
 import org.xbery.artbeams.jooq.schema.keys.FK_COURSE_MODULES_COURSE_ID
 import org.xbery.artbeams.jooq.schema.tables.Courses.CoursesPath
 import org.xbery.artbeams.jooq.schema.tables.records.CourseModulesRecord
@@ -142,7 +142,7 @@ open class CourseModules(
     }
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_COURSE_MODULES_COURSE_ID)
-    override fun getPrimaryKey(): UniqueKey<CourseModulesRecord> = CONSTRAINT_A
+    override fun getPrimaryKey(): UniqueKey<CourseModulesRecord> = CONSTRAINT_A7
     override fun getReferences(): List<ForeignKey<CourseModulesRecord, *>> = listOf(FK_COURSE_MODULES_COURSE_ID)
 
     /**

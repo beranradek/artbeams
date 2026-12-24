@@ -31,7 +31,7 @@ import org.jooq.impl.TableImpl
 import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_PRODUCT_COURSE_COURSE_ID
 import org.xbery.artbeams.jooq.schema.indexes.IDX_PRODUCT_COURSE_PRODUCT_ID
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_E
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_E5
 import org.xbery.artbeams.jooq.schema.tables.records.ProductCourseRecord
 
 
@@ -102,7 +102,7 @@ open class ProductCourse(
     constructor(): this(DSL.name("product_course"), null)
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_PRODUCT_COURSE_COURSE_ID, IDX_PRODUCT_COURSE_PRODUCT_ID)
-    override fun getPrimaryKey(): UniqueKey<ProductCourseRecord> = CONSTRAINT_E
+    override fun getPrimaryKey(): UniqueKey<ProductCourseRecord> = CONSTRAINT_E5
     override fun `as`(alias: String): ProductCourse = ProductCourse(DSL.name(alias), this)
     override fun `as`(alias: Name): ProductCourse = ProductCourse(alias, this)
     override fun `as`(alias: Table<*>): ProductCourse = ProductCourse(alias.qualifiedName, this)

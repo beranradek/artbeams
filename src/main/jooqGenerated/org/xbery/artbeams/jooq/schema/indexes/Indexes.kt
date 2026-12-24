@@ -15,6 +15,10 @@ import org.xbery.artbeams.jooq.schema.tables.Categories
 import org.xbery.artbeams.jooq.schema.tables.Comments
 import org.xbery.artbeams.jooq.schema.tables.Consents
 import org.xbery.artbeams.jooq.schema.tables.CourseModules
+import org.xbery.artbeams.jooq.schema.tables.EmailTemplates
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowDeliveries
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflowRuns
+import org.xbery.artbeams.jooq.schema.tables.EmailWorkflows
 import org.xbery.artbeams.jooq.schema.tables.FaqEntries
 import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
@@ -56,6 +60,11 @@ val IDX_CONSENTS_LOGIN: Index = Internal.createIndex(DSL.name("idx_consents_logi
 val IDX_CONSENTS_LOGIN_TYPE_VALIDITY: Index = Internal.createIndex(DSL.name("idx_consents_login_type_validity"), Consents.CONSENTS, arrayOf(Consents.CONSENTS.LOGIN, Consents.CONSENTS.CONSENT_TYPE, Consents.CONSENTS.VALID_FROM, Consents.CONSENTS.VALID_TO), false)
 val IDX_CONSENTS_VALIDITY: Index = Internal.createIndex(DSL.name("idx_consents_validity"), Consents.CONSENTS, arrayOf(Consents.CONSENTS.VALID_FROM, Consents.CONSENTS.VALID_TO), false)
 val IDX_COURSE_MODULES_COURSE_ID: Index = Internal.createIndex(DSL.name("idx_course_modules_course_id"), CourseModules.COURSE_MODULES, arrayOf(CourseModules.COURSE_MODULES.COURSE_ID), false)
+val IDX_EMAIL_TEMPLATES_KEY: Index = Internal.createIndex(DSL.name("idx_email_templates_key"), EmailTemplates.EMAIL_TEMPLATES, arrayOf(EmailTemplates.EMAIL_TEMPLATES.TEMPLATE_KEY), true)
+val IDX_EMAIL_WORKFLOW_DELIVERIES_DUE: Index = Internal.createIndex(DSL.name("idx_email_workflow_deliveries_due"), EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.NEXT_ATTEMPT_AT), false)
+val IDX_EMAIL_WORKFLOW_RUNS_UNSUBSCRIBE_TOKEN: Index = Internal.createIndex(DSL.name("idx_email_workflow_runs_unsubscribe_token"), EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS, arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.UNSUBSCRIBE_TOKEN), true)
+val IDX_EMAIL_WORKFLOW_RUNS_USER_PRODUCT: Index = Internal.createIndex(DSL.name("idx_email_workflow_runs_user_product"), EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS, arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.USER_ID, EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.PRODUCT_ID), false)
+val IDX_EMAIL_WORKFLOWS_PRODUCT_ACTIVE: Index = Internal.createIndex(DSL.name("idx_email_workflows_product_active"), EmailWorkflows.EMAIL_WORKFLOWS, arrayOf(EmailWorkflows.EMAIL_WORKFLOWS.PRODUCT_ID, EmailWorkflows.EMAIL_WORKFLOWS.ACTIVE), false)
 val IDX_FAQ_ENTRIES_ENTITY: Index = Internal.createIndex(DSL.name("idx_faq_entries_entity"), FaqEntries.FAQ_ENTRIES, arrayOf(FaqEntries.FAQ_ENTRIES.ENTITY_TYPE, FaqEntries.FAQ_ENTRIES.ENTITY_ID), false)
 val IDX_FAQ_ENTRIES_ENTITY_SORT: Index = Internal.createIndex(DSL.name("idx_faq_entries_entity_sort"), FaqEntries.FAQ_ENTRIES, arrayOf(FaqEntries.FAQ_ENTRIES.ENTITY_TYPE, FaqEntries.FAQ_ENTRIES.ENTITY_ID, FaqEntries.FAQ_ENTRIES.SORT_ORDER), false)
 val IDX_MEDIA_FILENAME: Index = Internal.createIndex(DSL.name("idx_media_filename"), Media.MEDIA, arrayOf(Media.MEDIA.FILENAME), false)
