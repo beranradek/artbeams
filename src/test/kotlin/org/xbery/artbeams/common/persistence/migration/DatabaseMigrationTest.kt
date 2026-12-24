@@ -9,6 +9,7 @@ import io.kotest.core.spec.Spec
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -24,7 +25,7 @@ import kotlin.reflect.KClass
 @EnabledIf(DockerCondition::class)
 class DatabaseMigrationTest :
     FunSpec({
-        val postgres = PostgreSQLContainer("postgres:16")
+        val postgres = PostgreSQLContainer("postgres:17")
 
         beforeSpec { postgres.start() }
         afterSpec { postgres.stop() }
@@ -92,10 +93,11 @@ class DatabaseMigrationTest :
             }
         }
 
-        /** Schema of the last version deployed before Flyway, with a few rows. */
-        fun createDatabaseBeforeFlyway(database: String) {
+        /** Schema of the last version deployed before Flyway, with a few rows. Production does not have two of its tables. */
+        fun createDatabaseBeforeFlyway(database: String, missingTables: List<String> = listOf("product_course", "queue")) {
             createDatabase(database)
             runScript(database, "src/test/resources/sql/create_tables_bc16e1f.sql")
+            missingTables.forEach { table -> connect(database) { it.createStatement().execute("DROP TABLE $table") } }
             connect(database) {
                 it.createStatement().execute(
                     "INSERT INTO search_index (id, entity_type, entity_id, title, created, modified) " +
@@ -138,7 +140,7 @@ class DatabaseMigrationTest :
         }
 
         test("database where the manual scripts were already run passes too and keeps its data") {
-            createDatabaseBeforeFlyway("manual_scripts")
+            createDatabaseBeforeFlyway("manual_scripts", missingTables = emptyList())
             // The original search script created the table itself.
             connect("manual_scripts") { it.createStatement().execute("DROP TABLE search_index") }
             runLegacyScripts(
@@ -168,6 +170,35 @@ class DatabaseMigrationTest :
             val tokens = query("manual_scripts", "SELECT unsubscribe_token FROM email_workflow_runs")
             tokens.size shouldBe 3
             tokens.shouldBeUnique()
+        }
+
+        test("missing indexes are created and extensions can be in another schema") {
+            createDatabaseBeforeFlyway("other_schema")
+            connect("other_schema") {
+                it.createStatement().execute(
+                    "CREATE SCHEMA heroku_ext; CREATE EXTENSION pg_trgm SCHEMA heroku_ext; CREATE EXTENSION unaccent SCHEMA heroku_ext;" +
+                        "ALTER TABLE search_index ALTER COLUMN metadata TYPE jsonb USING NULL;" +
+                        "DROP INDEX idx_orders_state, idx_articles_draft"
+                )
+            }
+
+            migrate("other_schema")
+
+            val indexes = "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname"
+            query("other_schema", indexes).minus("flyway_schema_history_pk") shouldBe
+                query("empty_db", indexes).minus("flyway_schema_history_pk")
+            query("other_schema", "SELECT data_type FROM information_schema.columns WHERE column_name = 'metadata'")
+                .shouldContainExactly("text")
+        }
+
+        test("production check accepts the schema before Flyway and reports differences that would break the deploy") {
+            val check = File("docs/database/production-check.sql").readText()
+            createDatabaseBeforeFlyway("check_ok")
+            createDatabaseBeforeFlyway("check_problem")
+            connect("check_problem") { it.createStatement().execute("ALTER TABLE articles DROP COLUMN draft; DROP TABLE faq_entries") }
+
+            query("check_ok", check) shouldNotContain "PROBLEM"
+            query("check_problem", check).count { it == "PROBLEM" } shouldBe 2
         }
 
         test("migrated database without Flyway history can be migrated again") {

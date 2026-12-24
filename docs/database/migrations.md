@@ -68,16 +68,19 @@ The database has no changes from the failed migration (migrations before it stay
 Production was created before Flyway. The first run finds tables but no `flyway_schema_history`, marks the database with
 version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newer.
 
-Version 1 is the schema of commit `bc16e1f` (2026-10-23), the last version deployed before Flyway. We cannot read the production
-schema from the repository, so this is an assumption. `V2__email_series.sql` adds everything newer (e-mail templates, workflows and
-series, search index parts, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
+Version 1 is the schema of commit `bc16e1f` (2026-10-23) without the tables `product_course` and `queue`, which production does not
+have. `V2__email_series.sql` adds everything newer or missing (these two tables, e-mail templates, workflows and series, search index
+parts, indexes, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
 
 **Before the deploy** run the read-only check. It prints the state of production:
 
 `heroku pg:psql -a <app-name> -f docs/database/production-check.sql`
 
-- `PROBLEM`: do not deploy. Something from the assumed schema is missing. A migration has to add it first.
-- `OK` and `info`: deploy is possible. The `info` rows say what the migration will create.
+- `PROBLEM`: do not deploy. A migration or the application would fail, a migration has to fix the difference first.
+- `WARNING`: deploy is possible, but add a migration that fixes the difference (e.g. a missing unique index).
+- `OK` and `info`: deploy is possible. The `info` rows are harmless differences and things that the first deploy will create.
+
+It compares tables, columns (type, length, NOT NULL, default), primary keys, indexes, foreign keys, triggers, extensions and rights.
 
 **Paid products are not for sale after the first deploy**, until "Available for sale" is switched on at each product in
 `/admin/products`. To avoid the gap, add the config key `products.available.slugs` with their slugs (separated by commas) in
@@ -90,7 +93,7 @@ are not taken over.
 Optional detailed comparison with the expected schema, on a throwaway local PostgreSQL in Docker:
 
 ```bash
-docker run -d --rm --name schema-check -e POSTGRES_PASSWORD=check postgres:16 && sleep 5
+docker run -d --rm --name schema-check -e POSTGRES_PASSWORD=check postgres:17 && sleep 5
 docker exec -i schema-check psql -qU postgres < src/main/resources/db/migration/V1__baseline.sql
 docker exec -i schema-check psql -AtU postgres < docs/database/schema-list.sql > /tmp/expected.txt
 psql "$(heroku config:get DATABASE_URL -a <app-name>)" -At -f docs/database/schema-list.sql > /tmp/production.txt
@@ -109,6 +112,6 @@ Create an empty database, then:
    and fill in your own values.
 3. Start the application as usual. It applies new migrations at each start.
 
-An existing local database is handled as production: baseline, then newer migrations. It must have at least the schema of commit
-`bc16e1f`, newer manual scripts from `docs/database/legacy-migrations` may be applied or not.
+An existing local database is handled as production: baseline, then newer migrations. It must have at least the schema of
+`V1__baseline.sql`, newer manual scripts from `docs/database/legacy-migrations` may be applied or not.
 Do not set a production database as the local datasource, the application would migrate it.

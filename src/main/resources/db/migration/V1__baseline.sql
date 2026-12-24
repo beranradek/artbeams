@@ -1,4 +1,5 @@
--- Baseline: full schema of the last version deployed by hand (commit bc16e1f, 2026-10-23). It runs only on an empty database.
+-- Baseline: full schema which production had before Flyway. It runs only on an empty database.
+-- It is commit bc16e1f (2026-10-23) without tables product_course and queue, which were never created on production.
 -- Databases created before Flyway (production) are only marked with this version, the script does not run there.
 -- Never edit this file. See docs/database/migrations.md
 
@@ -143,15 +144,6 @@ CREATE TABLE courses (
   perex VARCHAR(4000) DEFAULT NULL
 );
 
-CREATE TABLE product_course (
-    product_id VARCHAR(40) NOT NULL,
-    course_id VARCHAR(40) NOT NULL,
-    PRIMARY KEY (product_id, course_id)
-);
-
-CREATE INDEX idx_product_course_product_id ON product_course (product_id);
-CREATE INDEX idx_product_course_course_id ON product_course (course_id);
-
 CREATE TABLE course_modules (
   id VARCHAR(40) NOT NULL PRIMARY KEY,
   course_id VARCHAR(40) NOT NULL,
@@ -281,24 +273,6 @@ CREATE TABLE antispam_quiz (
     question VARCHAR(128) NOT NULL PRIMARY KEY,
     answer VARCHAR(64) NOT NULL
 );
-
--- Template-to-copy for concrete queue
-CREATE TABLE queue (
-    id VARCHAR(60) NOT NULL PRIMARY KEY,
-    entered_time timestamp NOT NULL,
-    entered_origin VARCHAR(60) NOT NULL,
-    attempts INT NOT NULL DEFAULT 0,
-    next_action_time timestamp,
-    processed_time timestamp,
-    processed_origin VARCHAR(60),
-    last_attempt_time timestamp,
-    last_attempt_origin VARCHAR(60),
-    last_result TEXT,
-    expiration_time timestamp
-);
-
-CREATE INDEX IDX_QUEUE_NEXT_ACTION_TIME ON queue (next_action_time);
-CREATE INDEX IDX_QUEUE_EXPIRATION ON queue (expiration_time);
 
 CREATE TABLE auth_code (
     code VARCHAR(255) NOT NULL,
