@@ -368,6 +368,7 @@ class PaidProductController(
                     else -> "$siteUrl/$imageUrlRaw"
                 }
 
+            val available = productService.isAvailable(product)
             val productJsonLd =
                 StructuredDataGenerator.generateProductJsonLd(
                     product = product,
@@ -375,7 +376,8 @@ class PaidProductController(
                     description = structuredDescription,
                     imageUrl = imageUrl,
                     siteName = siteName,
-                    logoUrl = logoUrl
+                    logoUrl = logoUrl,
+                    available = available
                 )
 
             val breadcrumbJsonLd =
@@ -388,6 +390,7 @@ class PaidProductController(
 
             val params = mapOf(
                 "product" to product,
+                "productAvailable" to available,
                 "article" to article,
                 "userAccessReport" to userAccessReport,
                 "errorMessage" to errorMessage,

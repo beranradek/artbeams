@@ -88,6 +88,7 @@ class PaidProductControllerThankYouPageTest :
                 val productService = mockk<ProductService>()
                 val articleService = mockk<ArticleService>()
                 every { productService.findBySlug("kniha") } returns product
+                every { productService.isAvailable(product) } returns true
                 every { articleService.findBySlugPublic("kniha-podekovani") } returns article
                 every { appConfig.findConfig(any()) } answers { bankConfig[firstArg()] }
                 controller = PaidProductController(

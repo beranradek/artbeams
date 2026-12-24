@@ -4,6 +4,7 @@ import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.categories.domain.Category
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.users.domain.User
+import java.math.RoundingMode
 import java.time.format.DateTimeFormatter
 
 /**
@@ -14,6 +15,17 @@ import java.time.format.DateTimeFormatter
  */
 object StructuredDataGenerator {
     private const val DEFAULT_SELLING_COUNTRY = "CZ"
+
+    /** Paid products can be returned within 30 days without a reason, see the terms and conditions (article VII). */
+    private const val RETURN_WINDOW_DAYS = 30
+
+    private const val RETURN_POLICY_FIELD = """    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "$DEFAULT_SELLING_COUNTRY",
+      "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "merchantReturnDays": $RETURN_WINDOW_DAYS,
+      "returnFees": "https://schema.org/FreeReturn"
+    }"""
 
     /**
      * Generates JSON-LD structured data for a blog article. Implements Schema.org BlogPosting type
@@ -106,6 +118,8 @@ $itemListElements
 
     /**
      * Generates JSON-LD structured data for a product detail page. Uses Schema.org Product + Offer.
+     *
+     * @param available whether customers can get the product now
      */
     fun generateProductJsonLd(
         product: Product,
@@ -113,16 +127,20 @@ $itemListElements
         description: String,
         imageUrl: String?,
         siteName: String,
-        logoUrl: String
+        logoUrl: String,
+        available: Boolean
     ): String {
+        // Reason: A product that cannot be ordered yet is OutOfStock. PreOrder would promise that orders are accepted.
+        val availability = if (available) "InStock" else "OutOfStock"
+        val returnPolicy = if (product.price.isZero()) "" else ",\n$RETURN_POLICY_FIELD"
         val offers =
             """
   "offers": {
     "@type": "Offer",
     "url": "$pageUrl",
     "priceCurrency": "${escapeJson(product.price.currency)}",
-    "price": "${product.price.price}",
-    "availability": "https://schema.org/InStock",
+    "price": "${product.price.price.setScale(2, RoundingMode.HALF_UP)}",
+    "availability": "https://schema.org/$availability",
     "shippingDetails": {
       "@type": "OfferShippingDetails",
       "shippingRate": {
@@ -149,12 +167,7 @@ $itemListElements
           "unitCode": "DAY"
         }
       }
-    },
-    "hasMerchantReturnPolicy": {
-      "@type": "MerchantReturnPolicy",
-      "applicableCountry": "$DEFAULT_SELLING_COUNTRY",
-      "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted"
-    }
+    }$returnPolicy
   }
             """.trimIndent()
 

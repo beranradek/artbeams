@@ -7,6 +7,15 @@
 <#import "/components/imageGallery.ftl" as gallery>
 <#import "/components/authorSection.ftl" as author>
 
+<#-- Must match availability in the structured data of the product -->
+<#macro purchase>
+<#if productAvailable!false>
+  <a href="/produkt/${product.slug}/objednavka" class="btn-purchase">Koupit e-book &gt;&gt;</a>
+<#else>
+  <p class="offer-highlight text-xl">Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!</p>
+</#if>
+</#macro>
+
 <@layout.page pageStyles=pageStyles pageStyles2=pageStyles2>
 
 <div class="min-h-screen bg-background">
@@ -40,11 +49,7 @@
           <li>Máte pocit, že spánek vás neosvěží a zůstáváte vyčerpaní?</p>
         </ul>
         <div class="flex flex-col sm:flex-row gap-4 centered">
-          <p class="offer-highlight text-xl">Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!</p>
-          <#-- <a href="#order" class="btn-purchase">
-            Koupit e-book &gt;&gt;
-          </a>
-          -->
+          <@purchase />
         </div>
       </div>
     </div>
@@ -327,10 +332,7 @@
 
 <section class="bg-background centered y-box-spacing">
   <div class="centered">
-    <p class="text-xl offer-highlight">
-      <#-- Začněte svou cestu ke kvalitnímu spánku ještě dnes -->
-      Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!
-    </p>
+    <@purchase />
   </div>
 </section>
 

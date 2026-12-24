@@ -61,6 +61,7 @@ class FreeProductControllerAuthTest :
             val now = Instant.now()
             val product = Product(AssetAttributes.EMPTY, "p1", "title", null, null, null, null, null, null, Price.ZERO, null, null)
             every { productService.findBySlug("p1") } returns product
+            every { productService.isAvailable(product) } returns true
 
             val article =
                 Article(

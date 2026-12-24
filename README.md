@@ -52,6 +52,12 @@ To enable automatic synchronization of subscriber unsubscribe events with your A
 
 Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default value is `ultraleadgeneration.com`. Apply `src/main/resources/sql/migrations/add_contact_form_domain_blacklist.sql` to existing databases.
 
+## Availability of paid products
+
+A paid product is shown as "not available yet" (web page, JSON-LD `OutOfStock`, `llms.txt`) until its slug is listed in the
+`products.available.slugs` key of the `config` table (comma-separated slugs, editable in `/admin/config`).
+Free products are always available. Paid products are marked as returnable within 30 days in the structured data.
+
 ## Development
 
 ### Conventions

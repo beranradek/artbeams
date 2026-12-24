@@ -1,16 +1,18 @@
 package org.xbery.artbeams.common.seo
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import java.math.BigDecimal
 
 class StructuredDataGeneratorTest :
     StringSpec({
-        "generateProductJsonLd should include merchant return policy and shipping details for offers" {
+        "product that is not sold yet is out of stock, with 30 days for return and shipping details" {
             val product = Product(
                 common = AssetAttributes.EMPTY,
                 slug = "prakticky-pruvodce-hlubokym-spankem",
@@ -32,7 +34,8 @@ class StructuredDataGeneratorTest :
                 description = "Prakticky pruvodce ke spanku",
                 imageUrl = null,
                 siteName = "Vysnene Zdravi",
-                logoUrl = "https://www.vysnenezdravi.cz/media/logo.png"
+                logoUrl = "https://www.vysnenezdravi.cz/media/logo.png",
+                available = false
             )
 
             jsonLd shouldContain "\"shippingDetails\""
@@ -41,7 +44,30 @@ class StructuredDataGeneratorTest :
             jsonLd shouldContain "\"value\": 0"
             jsonLd shouldContain "\"hasMerchantReturnPolicy\""
             jsonLd shouldContain "\"@type\": \"MerchantReturnPolicy\""
-            jsonLd shouldContain "\"returnPolicyCategory\": \"https://schema.org/MerchantReturnNotPermitted\""
+            jsonLd shouldContain "\"returnPolicyCategory\": \"https://schema.org/MerchantReturnFiniteReturnWindow\""
+            jsonLd shouldContain "\"merchantReturnDays\": 30"
+            jsonLd shouldContain "\"availability\": \"https://schema.org/OutOfStock\""
+            jsonLd shouldContain "\"price\": \"490.00\""
+            ObjectMappers.DEFAULT_MAPPER
+                .readTree(jsonLd)
+                .get("offers")
+                .has("hasMerchantReturnPolicy") shouldBe true
+        }
+
+        "free product is in stock without return policy" {
+            val jsonLd = StructuredDataGenerator.generateProductJsonLd(
+                product = Product.Empty,
+                pageUrl = "https://www.example.com/produkt/free",
+                description = "",
+                imageUrl = null,
+                siteName = "Example",
+                logoUrl = "https://www.example.com/logo.png",
+                available = true
+            )
+
+            val offers = ObjectMappers.DEFAULT_MAPPER.readTree(jsonLd).get("offers")
+            offers.get("availability").asString() shouldBe "https://schema.org/InStock"
+            offers.has("hasMerchantReturnPolicy") shouldBe false
         }
 
         "values cannot close the script element that contains JSON-LD" {

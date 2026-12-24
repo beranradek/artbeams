@@ -10,6 +10,12 @@ import org.xbery.artbeams.products.domain.Product
 interface ProductService {
     fun findProducts(): List<Product>
 
+    /**
+     * Whether customers can get the product now. Free products are always available, paid products only if they are
+     * listed in configuration [ProductServiceImpl.CONFIG_AVAILABLE_PRODUCTS].
+     */
+    fun isAvailable(product: Product): Boolean
+
     fun saveProduct(edited: EditedProduct, ctx: OperationCtx): Product?
 
     fun findBySlug(slug: String): Product?
