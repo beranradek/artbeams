@@ -83,8 +83,7 @@ parts, indexes, contact form blacklist) and skips what is already there. You do 
 It compares tables, columns (type, length, NOT NULL, default), primary keys, indexes, foreign keys, triggers, extensions and rights.
 
 **Paid products are not for sale after the first deploy**, until "Available for sale" is switched on at each product in
-`/admin/products`. To avoid the gap, add the config key `products.available.slugs` with their slugs (separated by commas) in
-`/admin/config` before the deploy. V3 takes the values over.
+`/admin/products`. Free products stay available.
 
 **After the deploy** check the texts in `/admin/email-templates`. E-mails for password setup, password recovery and access to the member
 section now use these templates with default texts. The former subjects from config (`mailer.password.*`, `mailer.member.section.*`)

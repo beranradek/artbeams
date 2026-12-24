@@ -250,12 +250,6 @@ WITH expected_columns AS (
     UNION ALL
     SELECT 17, 'Flyway history', 'info', CASE WHEN to_regclass('public.flyway_schema_history') IS NULL
         THEN 'none, the first deploy marks the baseline' ELSE 'exists, Flyway has already run' END
-    UNION ALL
-    SELECT 18, 'products for sale', 'info', count(*) || ' paid products, not for sale after the deploy until switched on in /admin/products'
-        || ' (config key products.available.slugs is not filled in)'
-    FROM products WHERE price_regular > 0
-        AND NOT EXISTS (SELECT 1 FROM config WHERE entry_key = 'products.available.slugs' AND entry_value <> '')
-    HAVING count(*) > 0
 ), items (sort, item) AS (
     VALUES (1, 'PostgreSQL is 13 or newer'), (2, 'rights to change the schema'), (3, 'extensions'), (4, 'missing tables'),
         (6, 'missing columns'), (7, 'column types'), (8, 'column lengths'), (9, 'NOT NULL'), (10, 'defaults'),

@@ -133,6 +133,8 @@ class DatabaseMigrationTest :
                 .shouldContainExactly("s1")
             query("before_flyway", "SELECT template_key FROM email_templates ORDER BY template_key")
                 .shouldContainExactly("member-section-access", "order-refunded", "password-recovery", "password-setup")
+            query("before_flyway", "SELECT available_for_sale || ' ' || return_period_days FROM products")
+                .shouldContainExactly("false 30")
 
             val historyAfterFirstRun = history("before_flyway")
             migrate("before_flyway")
