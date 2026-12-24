@@ -74,18 +74,21 @@
           -->
         </#if>
         <#if xlat['twitter.url']??>
-          <a href="${xlat['twitter.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Twitter">
-            <svg class="icon"><use href="#icon-twitter"></use></svg>
+          <a href="${xlat['twitter.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Twitter"
+             aria-label="Twitter ${xlat['website.title']?no_esc}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-twitter"></use></svg>
           </a>
         </#if>
         <#if xlat['instagram.url']??>
-          <a href="${xlat['instagram.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Instagram">
-            <svg class="icon"><use href="#icon-instagram"></use></svg>
+          <a href="${xlat['instagram.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Instagram"
+             aria-label="Instagram ${xlat['website.title']?no_esc}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg>
           </a>
         </#if>
         <#if xlat['whatsapp.url']??>
-          <a href="${xlat['whatsapp.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="WhatsApp">
-            <svg class="icon"><use href="#icon-whatsapp"></use></svg>
+          <a href="${xlat['whatsapp.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="WhatsApp"
+             aria-label="WhatsApp ${xlat['website.title']?no_esc}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"></use></svg>
           </a>
         </#if>
       </div>

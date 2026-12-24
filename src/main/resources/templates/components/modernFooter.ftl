@@ -9,16 +9,20 @@
         <p><span data-i18n-key="website.purpose">${xlat['website.purpose']?no_esc}</span></p>
         <div class="mt-4">
           <#if xlat['fb.page.url']??>
-            <a href="${xlat['fb.page.url']?no_esc}" class="footer-social-icon"><svg class="icon"><use href="#icon-facebook"></use></svg></a>
+            <a href="${xlat['fb.page.url']?no_esc}" class="footer-social-icon"
+               aria-label="Facebook ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"></use></svg></a>
           </#if>
           <#if xlat['instagram.url']??>
-            <a href="${xlat['instagram.url']?no_esc}" class="footer-social-icon"><svg class="icon"><use href="#icon-instagram"></use></svg></a>
+            <a href="${xlat['instagram.url']?no_esc}" class="footer-social-icon"
+               aria-label="Instagram ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg></a>
           </#if>
           <#if xlat['twitter.url']??>
-            <a href="${xlat['twitter.url']?no_esc}" class="footer-social-icon"><svg class="icon"><use href="#icon-twitter"></use></svg></a>
+            <a href="${xlat['twitter.url']?no_esc}" class="footer-social-icon"
+               aria-label="Twitter ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-twitter"></use></svg></a>
           </#if>
           <#if xlat['youtube.url']??>
-            <a href="${xlat['youtube.url']?no_esc}" class="footer-social-icon"><svg class="icon"><use href="#icon-youtube"></use></svg></a>
+            <a href="${xlat['youtube.url']?no_esc}" class="footer-social-icon"
+               aria-label="YouTube ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"></use></svg></a>
           </#if>
         </div>
       </div>
