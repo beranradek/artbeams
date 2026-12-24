@@ -68,4 +68,4 @@ jobs:
         run: |
           set -euo pipefail
           git remote add heroku "https://:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP_NAME}.git"
-          ./scripts/heroku-deploy.sh
+          bash scripts/heroku-deploy.sh
