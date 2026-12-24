@@ -12,12 +12,17 @@
 --  -- Count relationships
 --  SELECT COUNT(*) FROM user_role ur JOIN users u ON ur.user_id = u.id WHERE u.login = 'testadmin';
 
--- Create roles (idempotent)
+-- Create roles (idempotent by name, the application also creates them at its start)
+-- Names must be the same as in CommonRoles.kt, authorization is case-sensitive.
+-- The conflict on id repairs upper case names from an older version of this script.
 INSERT INTO roles (id, created, created_by, modified, modified_by, name)
-VALUES
-  ('role-admin', now(), 'seed', now(), 'seed', 'ADMIN'),
-  ('role-member', now(), 'seed', now(), 'seed', 'MEMBER')
-ON CONFLICT (id) DO NOTHING;
+SELECT v.id, now(), 'seed', now(), 'seed', v.name
+FROM (VALUES
+  ('role-admin', 'admin'),
+  ('role-member', 'member')
+) AS v(id, name)
+WHERE NOT EXISTS (SELECT 1 FROM roles r WHERE r.name = v.name)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
 
 -- Create test users (idempotent by login to avoid duplicates)
 -- Passwords here are PBKDF2-HMAC-SHA512 serialized credentials that
@@ -35,12 +40,12 @@ WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.login = v.login);
 
 -- Assign roles to users (idempotent using WHERE NOT EXISTS)
 INSERT INTO user_role (user_id, role_id)
-SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'ADMIN' WHERE u.login = 'testadmin' AND NOT EXISTS (
+SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'admin' WHERE u.login = 'testadmin' AND NOT EXISTS (
   SELECT 1 FROM user_role ur WHERE ur.user_id = u.id AND ur.role_id = r.id
 );
 
 INSERT INTO user_role (user_id, role_id)
-SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'MEMBER' WHERE u.login = 'testmember' AND NOT EXISTS (
+SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'member' WHERE u.login = 'testmember' AND NOT EXISTS (
   SELECT 1 FROM user_role ur WHERE ur.user_id = u.id AND ur.role_id = r.id
 );
 
