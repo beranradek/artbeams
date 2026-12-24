@@ -54,6 +54,7 @@
     <tr>
       <th scope="col">File name</th>
       <th scope="col">Content type</th>
+      <th scope="col">Dimensions</th>
       <th scope="col">Size [B]</th>
       <th scope="col">Access</th>
       <th scope="col" class="admin-col-actions">Actions</th>
@@ -61,19 +62,22 @@
   </thead>
   <tbody>
 <#list files as file>
+<#-- ?c: no thousands separator, otherwise the size parameter is not parsed and delete removes all variants of the file. -->
+<#assign sizeParam = (file.width!0)?c>
     <tr>
-      <td><a href="/media/${file.filename}?size=${file.width}" target="_blank" rel="noopener">${file.filename}</a></td>
+      <td><a href="/media/${file.filename}?size=${sizeParam}" target="_blank" rel="noopener">${file.filename}</a></td>
       <td>${file.contentType!}</td>
+      <td class="text-nowrap"><#if (file.width!0) gt 0 && (file.height!0) gt 0>${file.width?c} x ${file.height?c} px<#else>-</#if></td>
       <td>${file.size!}</td>
       <td><#if file.privateAccess><span class="badge text-bg-warning">Private</span><#else><span class="badge text-bg-light border">Public</span></#if></td>
       <td class="admin-col-actions">
         <@c.rowActions>
-          <@c.deleteForm url="/admin/media/${file.filename}/delete?size=${file.width}" confirm="Delete ${file.filename}?" />
+          <@c.deleteForm url="/admin/media/${file.filename}/delete?size=${sizeParam}" confirm="Delete ${file.filename}?" />
         </@c.rowActions>
       </td>
     </tr>
 <#else>
-    <@c.emptyRow colspan=5 />
+    <@c.emptyRow colspan=6 />
 </#list>
   </tbody>
 </@c.table>

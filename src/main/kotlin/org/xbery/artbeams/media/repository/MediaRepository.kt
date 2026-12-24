@@ -21,6 +21,7 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.sql.PreparedStatement
+import java.sql.ResultSet
 import java.sql.Types
 import javax.imageio.ImageIO
 import javax.sql.DataSource
@@ -305,40 +306,10 @@ class MediaRepository(
     /**
      * Retrieves metadata of files from database, does not load their binary data.
      */
-    open fun listFiles(): List<FileData> {
-        val files = mutableListOf<FileData>()
-        dataSource.connection.use { conn ->
-            conn
-                .prepareStatement("SELECT filename, content_type, size, private_access, width, height FROM media ORDER BY filename")
-                .use { ps ->
-                    ps.executeQuery().use { rs ->
-                        while (rs.next()) {
-                            val filename = rs.getString(1)
-                            val contentType = rs.getString(2)
-                            val size = rs.getLong(3)
-                            val privateAccess = rs.getBoolean(4)
-                            val width = rs.getInt(5)
-                            val height = rs.getInt(6)
-                            files.add(
-                                FileData(
-                                    filename,
-                                    contentType ?: MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                                    size,
-                                    ByteArray(0),
-                                    privateAccess,
-                                    width,
-                                    height
-                                )
-                            )
-                        }
-                    }
-                }
-        }
-        return files.toList()
-    }
+    open fun listFiles(): List<FileData> = searchFiles(null, null, null)
 
     /**
-     * Search files with optional filters.
+     * Search files with optional filters. Retrieves metadata only, does not load binary data of the files.
      * @param searchTerm optional filename search (case-insensitive)
      * @param contentTypeFilter optional content type filter (e.g., "image/", "application/pdf")
      * @param privateAccessFilter optional private access filter
@@ -385,28 +356,28 @@ class MediaRepository(
 
                 ps.executeQuery().use { rs ->
                     while (rs.next()) {
-                        val filename = rs.getString(1)
-                        val contentType = rs.getString(2)
-                        val size = rs.getLong(3)
-                        val privateAccess = rs.getBoolean(4)
-                        val width = rs.getInt(5)
-                        val height = rs.getInt(6)
-                        files.add(
-                            FileData(
-                                filename,
-                                contentType ?: MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                                size,
-                                ByteArray(0),
-                                privateAccess,
-                                width,
-                                height
-                            )
-                        )
+                        files.add(mapFileMetadata(rs))
                     }
                 }
             }
         }
         return files.toList()
+    }
+
+    private fun mapFileMetadata(rs: ResultSet): FileData = FileData(
+        filename = rs.getString("filename"),
+        contentType = rs.getString("content_type") ?: MediaType.APPLICATION_OCTET_STREAM_VALUE,
+        size = rs.getLong("size"),
+        data = ByteArray(0),
+        privateAccess = rs.getBoolean("private_access"),
+        width = getIntOrNull(rs, "width"),
+        height = getIntOrNull(rs, "height")
+    )
+
+    // Reason: ResultSet.getInt returns 0 for NULL, but unknown dimensions must stay unknown.
+    private fun getIntOrNull(rs: ResultSet, column: String): Int? {
+        val value = rs.getInt(column)
+        return if (rs.wasNull()) null else value
     }
 
     private fun isImage(contentType: String): Boolean = contentType.startsWith("image/")
