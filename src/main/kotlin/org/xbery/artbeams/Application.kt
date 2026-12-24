@@ -2,6 +2,7 @@ package org.xbery.artbeams
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
+import org.xbery.artbeams.common.persistence.migration.DatabaseMigrationApplication
 
 @SpringBootApplication
 open class Application
@@ -11,5 +12,9 @@ open class Application
  * @param args command line arguments
  */
 fun main(args: Array<String>) {
-    runApplication<Application>(*args)
+    if (DatabaseMigrationApplication.isRequested(args)) {
+        DatabaseMigrationApplication.run(args)
+    } else {
+        runApplication<Application>(*args)
+    }
 }

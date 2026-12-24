@@ -70,7 +70,8 @@ Application is then available on: http://localhost:8080/
 
 #### Database
 - Uses PostgreSQL with JOOQ for type-safe SQL queries
-- Database schema in `src/main/resources/sql/create_tables.sql`
+- Authoritative full schema in `src/main/resources/sql/create_tables.sql`, changed only together with a Flyway migration
+  in `src/main/resources/db/migration` (applied automatically on deploy, see `docs/database/migrations.md`)
 - Run `./gradlew jooqCodegen` after schema changes to regenerate classes in `org.xbery.artbeams.jooq.schema` package
 - JOOQ generated files (`src/main/jooqGenerated/**`) are excluded from linting
 
@@ -182,10 +183,13 @@ org.xbery.artbeams/
 6. Add corresponding templates in `src/main/resources/templates`
 
 ### Database Changes
-1. Update SQL schema in `src/main/resources/sql/create_tables.sql`
-2. Run `./gradlew jooqCodegen` to regenerate classes
-3. Update mappers/unmappers if needed
-4. Add migration logic if required
+1. Add a new Flyway migration `src/main/resources/db/migration/V<next number>__<description>.sql`, never edit an existing one
+2. Make the same change in `src/main/resources/sql/create_tables.sql`
+3. Run `./gradlew jooqCodegen` to regenerate classes
+4. Update mappers/unmappers if needed
+5. Run `./gradlew test --tests '*DatabaseMigrationTest'` (needs Docker)
+
+Rules (backward compatible changes, recovery of a failed migration): `docs/database/migrations.md`
 
 ### Security Considerations
 - Never log sensitive information

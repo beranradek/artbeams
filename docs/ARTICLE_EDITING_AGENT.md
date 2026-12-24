@@ -82,7 +82,7 @@ export OPENAI_API_KEY="your-openai-api-key-here"
 Run the SQL script to add the system prompt configuration:
 
 ```bash
-psql -U your_username -d your_database -f src/main/resources/sql/article_editing_agent_config.sql
+psql -U your_username -d your_database -f docs/database/legacy-migrations/article_editing_agent_config.sql
 ```
 
 Or manually insert into the `config` table:

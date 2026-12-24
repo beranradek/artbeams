@@ -5,9 +5,9 @@ Run only targeted tests (low-RAM machine), e.g. `./gradlew test --tests "org.xbe
 
 ## Steps
 
-- [x] 1. Schema: migration `sql/migrations/add_email_series.sql` and `create_tables.sql` (trigger, time zone, delay days,
+- [x] 1. Schema: migration `db/migration/V2__email_series.sql` and `create_tables.sql` (trigger, time zone, delay days,
       send time, unsubscribe token with backfill, cancel reason, delivery send time and zone, `order-refunded` template;
-      also in `insert_config.sql`). Apply locally with `psql`.
+      also in `insert_config.sql`). Applied by Flyway.
 - [x] 2. Domain: `EmailWorkflowTrigger` enum, `EmailWorkflow.trigger`, `timeZone`; `EmailWorkflowStep.delayDays`, `sendTime`
       with `init` validation. Tests: step validation.
 - [x] 3. Scheduling: `EmailWorkflowSchedule.dueAt(triggeredAt, step, zone)` and `nextSendWindowStart(now, sendTime, zone)`.
@@ -41,6 +41,6 @@ Run only targeted tests (low-RAM machine), e.g. `./gradlew test --tests "org.xbe
 
 ## Deployment notes
 
-1. Run `add_email_series.sql` on the production database before the deploy (new columns have defaults, old code
-   keeps working with them).
+1. Nothing to run by hand: `V2__email_series.sql` is applied in the Heroku release phase (new columns have defaults,
+   old code keeps working with them).
 2. After deploy, create a series in `/admin/email-workflows` with trigger "On download".

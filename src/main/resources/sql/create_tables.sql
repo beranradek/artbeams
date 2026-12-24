@@ -1,5 +1,15 @@
--- If needed, initialize your database with the schema
--- psql -U artbeams_user -d artbeams -f src/main/resources/sql/create_tables.sql
+-- Authoritative full schema of the database: the state after all Flyway migrations in src/main/resources/db/migration.
+-- It is the source of jOOQ code generation and documentation. Databases are created and changed ONLY by the migrations.
+-- Each schema change = new migration + the same change here. DatabaseMigrationTest fails when the two differ.
+-- PostgreSQL features which jOOQ cannot parse are between the "[jooq ignore start]" and "[jooq ignore stop]" comments.
+-- See docs/database/migrations.md
+
+-- [jooq ignore start]
+-- Trigram matching for autocomplete and removing of diacritics in search.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+-- [jooq ignore stop]
+
 CREATE TABLE roles (
 	id VARCHAR(40) NOT NULL PRIMARY KEY,
 	created timestamp NOT NULL,
@@ -178,7 +188,11 @@ CREATE TABLE email_workflow_runs (
     completed_at timestamp DEFAULT NULL,
     cancelled_at timestamp DEFAULT NULL,
     cancel_reason VARCHAR(200) DEFAULT NULL,
-    unsubscribe_token VARCHAR(64) NOT NULL,
+    unsubscribe_token VARCHAR(64) NOT NULL
+    -- [jooq ignore start]
+    DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
+    -- [jooq ignore stop]
+    ,
     -- NEWS (NEWS consent required at send time) or PURCHASE (paid order, soft opt-in, unsubscribe link only).
     consent_basis VARCHAR(16) NOT NULL DEFAULT 'NEWS' CHECK (consent_basis IN ('NEWS', 'PURCHASE')),
     UNIQUE (workflow_id, acquisition_id)
@@ -206,9 +220,7 @@ CREATE TABLE email_workflow_deliveries (
 CREATE INDEX idx_email_workflow_deliveries_due ON email_workflow_deliveries (next_attempt_at) WHERE sent_at IS NULL;
 
 -- Courses and course_modules tables
--- These tables back the Courses/Modules feature. They are also present
--- in migration scripts located in src/main/resources/sql/migrations so
--- that production databases and jOOQ code generation see the same schema.
+-- These tables back the Courses/Modules feature.
 CREATE TABLE courses (
   id VARCHAR(40) NOT NULL PRIMARY KEY,
   created timestamp DEFAULT NULL,
@@ -322,7 +334,6 @@ ALTER TABLE order_items ADD CONSTRAINT ordered_product_fk FOREIGN KEY (product_i
 ALTER TABLE order_items ADD CONSTRAINT order_fk FOREIGN KEY (order_id) REFERENCES orders (id);
 CREATE INDEX idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX idx_order_items_product_id ON order_items (product_id);
--- ALTER TABLE order_items ADD COLUMN downloaded timestamp DEFAULT NULL;
 
 CREATE TABLE comments (
 	id VARCHAR(40) NOT NULL PRIMARY KEY,
@@ -454,8 +465,6 @@ CREATE INDEX idx_user_activity_log_entity ON user_activity_log (entity_type, ent
 CREATE INDEX idx_user_activity_log_user_time ON user_activity_log (user_id, action_time DESC);
 
 -- Search index table for full-text search across articles, categories, and products
--- Note: This file is used by JOOQ for code generation (H2 simulation).
--- PostgreSQL-specific features (tsvector, GIN indexes, triggers) are in migration_search_index.sql
 CREATE TABLE search_index (
     id VARCHAR(40) NOT NULL PRIMARY KEY,
     entity_type VARCHAR(20) NOT NULL,  -- 'ARTICLE', 'CATEGORY', 'PRODUCT'
@@ -464,7 +473,14 @@ CREATE TABLE search_index (
     description TEXT,
     keywords VARCHAR(1000),
     slug VARCHAR(128),
-    search_vector TEXT,                  -- tsvector in PostgreSQL, TEXT for JOOQ compatibility
+    search_vector
+    -- Reason: jOOQ cannot parse the tsvector type. PostgreSQL reads "tsvector", jOOQ skips it and reads "TEXT".
+    -- [jooq ignore start]
+    tsvector /*
+    -- [jooq ignore stop]
+    TEXT
+    -- */
+    ,
     metadata TEXT,                       -- Flexible metadata as JSON string
     valid_from timestamp,
     valid_to timestamp,
@@ -474,14 +490,31 @@ CREATE TABLE search_index (
 
 -- Indexes for search performance
 CREATE INDEX idx_search_entity ON search_index(entity_type, entity_id);
--- PostgreSQL-specific GIN indexes are in migration_search_index.sql:
--- CREATE INDEX idx_search_fts ON search_index USING GIN(search_vector);
--- CREATE INDEX idx_search_trigram_title ON search_index USING GIN(title gin_trgm_ops);
+-- [jooq ignore start]
+CREATE INDEX idx_search_fts ON search_index USING GIN(search_vector);
+CREATE INDEX idx_search_trigram_title ON search_index USING GIN(title gin_trgm_ops);
+-- [jooq ignore stop]
 CREATE INDEX idx_search_slug ON search_index(slug);
 CREATE INDEX idx_search_validity ON search_index(valid_from, valid_to);
 CREATE INDEX idx_search_modified ON search_index(modified DESC);
 
--- PostgreSQL trigger for auto-populating search_vector is in migration_search_index.sql
+-- [jooq ignore start]
+-- Generates search_vector on insert/update.
+CREATE FUNCTION search_index_update_vector() RETURNS trigger AS $$
+BEGIN
+    NEW.search_vector := to_tsvector('simple',
+        COALESCE(NEW.title, '') || ' ' ||
+        COALESCE(NEW.description, '') || ' ' ||
+        COALESCE(NEW.keywords, '')
+    );
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER search_index_vector_trigger
+    BEFORE INSERT OR UPDATE ON search_index
+    FOR EACH ROW EXECUTE FUNCTION search_index_update_vector();
+-- [jooq ignore stop]
 
 -- FAQ entries for articles, products and homepage (entity_type + entity_id).
 CREATE TABLE faq_entries (
