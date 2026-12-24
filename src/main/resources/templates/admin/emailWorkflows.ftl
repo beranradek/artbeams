@@ -79,5 +79,5 @@
   <h2 class="h4 mt-4">Add workflow</h2>
   <@workflowForm workflow="" action="/admin/email-workflows/add" submitLabel="Add workflow"/>
   <template id="workflow-step-template"><@stepRow step=""/></template>
-  <script src="/static/js/email-workflows.js" defer></script>
+  <script nonce="${_cspNonce}" src="/static/js/email-workflows.js" defer></script>
 </@layout.page>

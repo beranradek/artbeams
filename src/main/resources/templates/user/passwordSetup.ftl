@@ -16,7 +16,7 @@
 
       <div class="form-group">
         <@forms.inputText type="password" field=fields.password label="${xlat['password']}" size=60 vertical=true />
-        <div id="password-strength-indicator" class="password-strength-indicator" style="display: none; margin-top: 8px;">
+        <div id="password-strength-indicator" class="password-strength-indicator">
           <div class="strength-bar-container">
             <div id="strength-bar" class="strength-bar"></div>
           </div>
@@ -27,18 +27,18 @@
 
       <div class="form-group">
         <@forms.inputText type="password" field=fields.password2 label="${xlat['password.again-for-control']}" size=60 vertical=true />
-        <div id="password-match-indicator" class="password-match-indicator" style="display: none; margin-top: 8px;"></div>
+        <div id="password-match-indicator" class="password-match-indicator"></div>
       </div>
 
       <@forms.buttonSubmit text="${xlat['passwordSetup.setPassword']}" class="btn btn-primary" id="submitBtn" />
     </form>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/zxcvbn@4.4.2/dist/zxcvbn.js"></script>
-<script>
+<script nonce="${_cspNonce}" src="https://cdn.jsdelivr.net/npm/zxcvbn@4.4.2/dist/zxcvbn.js"></script>
+<script nonce="${_cspNonce}">
 (function() {
-  const passwordInput = document.getElementById('passwordSetup-password');
-  const password2Input = document.getElementById('passwordSetup-password2');
+  const passwordInput = document.getElementById('${fields.password.elementId}');
+  const password2Input = document.getElementById('${fields.password2.elementId}');
   const strengthIndicator = document.getElementById('password-strength-indicator');
   const strengthBar = document.getElementById('strength-bar');
   const strengthText = document.getElementById('strength-text');
@@ -144,8 +144,9 @@
 })();
 </script>
 
-<style>
+<style nonce="${_cspNonce}">
 .password-strength-indicator {
+  display: none; /* shown by the script, CSP blocks style attributes */
   margin-top: 8px;
 }
 
@@ -181,6 +182,8 @@
 }
 
 .password-match-indicator {
+  display: none;
+  margin-top: 8px;
   font-size: 14px;
   font-weight: 500;
 }

@@ -89,7 +89,7 @@
   </main>
 
   <!-- Bootstrap core JavaScript -->
-  <script src="/static/js/bootstrap.min.js"></script>
+  <script nonce="${_cspNonce!}" src="/static/js/bootstrap.min.js"></script>
  </body>
 </html>
 </#macro>
