@@ -51,6 +51,7 @@ INSERT INTO localisation (entry_key, entry_value) VALUES ('mailer-lite.form.text
 
 INSERT INTO localisation (entry_key, entry_value) VALUES ('website.about.header', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('website.title', '???');
+INSERT INTO localisation (entry_key, entry_value) VALUES ('website.name', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('website.purpose', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('website.description', '???');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('website.disclaimer', '???');

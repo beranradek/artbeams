@@ -5,24 +5,24 @@
   <div class="container">
     <div class="row">
       <div class="col-lg-3 col-md-6 mb-4 mb-md-0">
-        <h5 class="footer-heading text-uppercase mb-4"><span data-i18n-key="website.title">${xlat['website.title']?no_esc}</span></h5>
+        <h5 class="footer-heading text-uppercase mb-4"><span data-i18n-key="website.name">${xlat['website.name']?no_esc}</span></h5>
         <p><span data-i18n-key="website.purpose">${xlat['website.purpose']?no_esc}</span></p>
         <div class="mt-4">
           <#if xlat['fb.page.url']??>
             <a href="${xlat['fb.page.url']?no_esc}" class="footer-social-icon"
-               aria-label="Facebook ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"></use></svg></a>
+               aria-label="Facebook ${xlat['website.name']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-facebook"></use></svg></a>
           </#if>
           <#if xlat['instagram.url']??>
             <a href="${xlat['instagram.url']?no_esc}" class="footer-social-icon"
-               aria-label="Instagram ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg></a>
+               aria-label="Instagram ${xlat['website.name']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg></a>
           </#if>
           <#if xlat['twitter.url']??>
             <a href="${xlat['twitter.url']?no_esc}" class="footer-social-icon"
-               aria-label="Twitter ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-twitter"></use></svg></a>
+               aria-label="Twitter ${xlat['website.name']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-twitter"></use></svg></a>
           </#if>
           <#if xlat['youtube.url']??>
             <a href="${xlat['youtube.url']?no_esc}" class="footer-social-icon"
-               aria-label="YouTube ${xlat['website.title']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"></use></svg></a>
+               aria-label="YouTube ${xlat['website.name']?no_esc}"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"></use></svg></a>
           </#if>
         </div>
       </div>
@@ -116,7 +116,7 @@
     <div class="row align-items-center">
       <div class="col-md-7 text-center text-md-start">
         <p class="small mb-0">
-          &copy; ${.now?string('yyyy')} <span data-i18n-key="website.title">${xlat['website.title']?no_esc}</span>. <span data-i18n-key="website.disclaimer">${xlat['website.disclaimer']?no_esc}</span>
+          &copy; ${.now?string('yyyy')} <span data-i18n-key="website.name">${xlat['website.name']?no_esc}</span>. <span data-i18n-key="website.disclaimer">${xlat['website.disclaimer']?no_esc}</span>
         </p>
       </div>
       <div class="col-md-5 text-center text-md-end">

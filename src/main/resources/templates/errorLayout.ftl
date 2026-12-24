@@ -14,7 +14,7 @@
   <meta property="og:locale" content="${xlat['website.locale']?no_esc}" />
   <meta property="og:description" content="${description!}" />
 
-  <title><#if title??>${title} | </#if>${xlat['website.title']?no_esc}</title>
+  <title><#if title??>${title} | </#if>${xlat['website.name']?no_esc}</title>
 
   <!-- Only one CSS file composed from Bootstrap and other common styles: -->
   <!-- Boostrap template is based on https://getbootstrap.com/docs/5.3/examples/navbar-static/ and some regular non-sticky footer -->
@@ -29,7 +29,7 @@
       <!-- Navbar, not fixed to the top (fixed-top), but static -->
       <nav class="navbar navbar-expand-md navbar-light bg-light">
         <div class="container-fluid">
-          <a class="navbar-brand" href="/">${xlat['website.title']?no_esc}</a>
+          <a class="navbar-brand" href="/">${xlat['website.name']?no_esc}</a>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Zobrazit nebo skrýt menu">
             <span class="navbar-toggler-icon"></span>
           </button>

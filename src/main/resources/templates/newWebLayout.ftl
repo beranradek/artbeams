@@ -68,7 +68,7 @@
   </#if>
 
 	  <#-- Content discovery helpers (SEO/GEO) -->
-	  <link rel="alternate" type="application/rss+xml" title="${xlat['website.title']?no_esc}" href="${_urlBase}/feed.xml" />
+	  <link rel="alternate" type="application/rss+xml" title="${xlat['website.name']?no_esc}" href="${_urlBase}/feed.xml" />
 	  <link rel="alternate" type="text/plain" title="LLMs" href="${_urlBase}/llms.txt" />
 
 	  <#-- Author link for articles -->
@@ -86,7 +86,7 @@
 			  <#if product??>
 			    <meta property="og:title" content="${product.title!}" />
 			    <meta property="og:type" content="product" />
-			    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
+			    <meta property="og:site_name" content="${xlat['website.name']?no_esc}" />
 			    <#assign productShareImage = "">
 			    <#if product.image??>
 			      <#assign productShareImage = product.image!>
@@ -109,7 +109,7 @@
 		  <#elseif article??>
 	    <meta property="og:title" content="${article.title!}" />
 	    <meta property="og:type" content="article" />
-	    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
+	    <meta property="og:site_name" content="${xlat['website.name']?no_esc}" />
 	    <#if article.image??>
 	      <meta property="og:image" content="${_urlBase}/media/${article.image}?size=${xlat['article.img.tablet.width']?no_esc}" />
 	      <meta property="og:image:width" content="${xlat['article.img.tablet.width']?no_esc}" />
@@ -134,12 +134,12 @@
   <#elseif category??>
     <meta property="og:title" content="${category.title!}" />
     <meta property="og:type" content="article:section" />
-    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
+    <meta property="og:site_name" content="${xlat['website.name']?no_esc}" />
     <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
   <#else>
-    <meta property="og:title" content="${xlat['website.title']?no_esc}" />
+    <meta property="og:title" content="<#if title??>${title}<#else>${xlat['website.title']?no_esc}</#if>" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="${xlat['website.title']?no_esc}" />
+    <meta property="og:site_name" content="${xlat['website.name']?no_esc}" />
     <meta property="og:image" content="${_urlBase}/static/images/header.jpg" />
   </#if>
   <meta property="og:url" content="${_url}" />
@@ -177,7 +177,7 @@
   <meta name="twitter:creator" content="@YourTwitterHandle" />
   -->
 
-  <title><#if title??>${title} | </#if>${xlat['website.title']?no_esc}</title>
+  <title><#if title??>${title} | ${xlat['website.name']?no_esc}<#else>${xlat['website.title']?no_esc}</#if></title>
 
 	  <#-- JSON-LD Structured Data for GEO/SEO -->
 	  <#if productJsonLd??>

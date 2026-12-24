@@ -4,7 +4,7 @@
   <div class="container py-5">
     <div class="row align-items-center">
       <div class="col-lg-7 mb-5 mb-lg-0">
-        <h1 class="display-4 fw-bold mb-4"><span data-i18n-key="website.title">${xlat['website.title']?no_esc}</span></h1>
+        <h1 class="display-4 fw-bold mb-4"><span data-i18n-key="website.name">${xlat['website.name']?no_esc}</span></h1>
         <p class="lead mb-4">
           <span data-i18n-key="website.description">${xlat['website.description']?no_esc}</span>
         </p>

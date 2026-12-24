@@ -29,7 +29,7 @@ class LlmsTxtGenerator(
         // Reason: Only info attributes are loaded here, without bodies of articles
         val articles = articleService.findLatest(Int.MAX_VALUE)
         return buildString {
-            appendLine("# ${plainText(xlat["website.title"]).ifEmpty { DEFAULT_SITE_NAME }}")
+            appendLine("# ${plainText(xlat["website.name"]).ifEmpty { DEFAULT_SITE_NAME }}")
             appendParagraph(plainText(xlat["website.description"]), "> ")
             appendParagraph(plainText(xlat["website.disclaimer"]))
 

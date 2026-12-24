@@ -70,7 +70,7 @@ class CrawlerFilesController(
 
         val siteUrl = getUrlBase(request).trimEnd('/')
         val xlat = controllerComponents.localisationRepository.getEntries()
-        val siteName = xlat["website.title"] ?: "ArtBeams"
+        val siteName = xlat["website.name"] ?: "ArtBeams"
         val siteDescription = xlat["website.description"] ?: ""
 
         // `ArticleRepository.findLatest` already filters `showOnBlog=true` and `draft=false` at DB level.

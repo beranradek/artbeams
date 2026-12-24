@@ -25,6 +25,7 @@ open class LoginController(
     fun loginForm(request: HttpServletRequest): Any {
         val model = createModel(
             request,
+            "title" to "Přihlášení",
             "userAccessReport" to common.userAccessService.getUserAccessReport(request)
         )
         return ModelAndView(ADMIN_LOGIN_VIEW, model)

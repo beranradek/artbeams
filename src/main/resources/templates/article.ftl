@@ -59,7 +59,7 @@
         </#if>
         <link itemprop="mainEntityOfPage" href="${_urlBase}/${article.slug}" />
         <span itemprop="publisher" itemscope itemtype="https://schema.org/Organization" class="invisible">
-          <span itemprop="name">${xlat['website.title']?no_esc}</span>
+          <span itemprop="name">${xlat['website.name']?no_esc}</span>
           <link itemprop="url" href="${_urlBase}" />
           <#if xlat['logo.img.src']?? || xlat['favicon.img.src']??>
           <span itemprop="logo" itemscope itemtype="https://schema.org/ImageObject">

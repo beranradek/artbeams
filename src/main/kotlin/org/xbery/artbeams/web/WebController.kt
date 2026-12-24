@@ -65,7 +65,7 @@ class WebController(
         // Generate website structured data for homepage
         val siteUrl = getUrlBase(request)
         val xlat = controllerComponents.localisationRepository.getEntries()
-        val siteName = xlat["website.title"] ?: "ArtBeams"
+        val siteName = xlat["website.name"] ?: "ArtBeams"
         val siteDescription = xlat["website.description"] ?: ""
         val logoUrl = "$siteUrl${xlat["logo.img.src"] ?: "/media/favicon.ico"}"
 
@@ -106,7 +106,7 @@ class WebController(
         if (category != null) {
             val articles = articleService.findByCategoryId(category.id, articlesPerPageLimit)
             val siteUrl = getUrlBase(request).trimEnd('/')
-            val siteName = controllerComponents.localisationRepository.getEntries()["website.title"] ?: "ArtBeams"
+            val siteName = controllerComponents.localisationRepository.getEntries()["website.name"] ?: "ArtBeams"
             val breadcrumbJsonLd =
                 StructuredDataGenerator.generateBreadcrumbJsonLd(
                     listOf(
@@ -208,7 +208,7 @@ class WebController(
         // Generate structured data for GEO/SEO
         val siteUrl = getUrlBase(request)
         val siteName =
-            controllerComponents.localisationRepository.getEntries()["website.title"]
+            controllerComponents.localisationRepository.getEntries()["website.name"]
                 ?: "ArtBeams"
         val logoUrl =
             "$siteUrl${controllerComponents.localisationRepository.getEntries()["logo.img.src"] ?: "/media/favicon.ico"}"
@@ -274,6 +274,7 @@ class WebController(
                 createBlogModel(
                     request,
                     FormData(SubscriptionFormData.Empty, ValidationResult.empty),
+                    "title" to SEARCH_TITLE,
                     "query" to query,
                     "articles" to emptyList<Any>(),
                     "categories" to emptyList<Any>(),
@@ -303,6 +304,7 @@ class WebController(
                 createBlogModel(
                     request,
                     FormData(SubscriptionFormData.Empty, ValidationResult.empty),
+                    "title" to SEARCH_TITLE,
                     "query" to query,
                     "articles" to articles,
                     "categories" to categories,
@@ -343,6 +345,7 @@ class WebController(
     }
 
     companion object {
+        private const val SEARCH_TITLE = "Vyhledávání"
         val commentFormDef: FormMapping<EditedComment> = CommentForm.definition
         val subscriptionFormDef: FormMapping<SubscriptionFormData> = SubscriptionForm.definition
     }

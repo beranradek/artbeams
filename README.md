@@ -58,6 +58,16 @@ A paid product is shown as "not available yet" (web page, JSON-LD `OutOfStock`, 
 `products.available.slugs` key of the `config` table (comma-separated slugs, editable in `/admin/config`).
 Free products are always available. Paid products are marked as returnable within 30 days in the structured data.
 
+## Name and title of the website
+
+Texts are edited in `/admin/localisations`:
+
+- `website.title` - full title of the homepage (`<title>`, `og:title`), e.g. "Brand - better sleep and regeneration",
+- `website.name` - short name used everywhere else: suffix of page titles, header, footer, `og:site_name`, JSON-LD, RSS, `llms.txt`.
+  When it is missing, the part of `website.title` before the first ` - ` or ` | ` is used.
+
+E-mails use `web.name` from `/admin/config`.
+
 ## Search engines and AI crawlers
 
 - `/robots.txt` (`src/main/resources/robots.txt`), `/sitemap.xml`, `/feed.xml`, `/llms.txt` and `/llms-full.txt` are served by

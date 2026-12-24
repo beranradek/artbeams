@@ -106,6 +106,10 @@ class SearchPageTest :
             search("tea").contentAsString shouldContain "aria-label=\"Facebook "
         }
 
+        "has its own title with the short name of the website" {
+            search("tea").contentAsString shouldContain "<title>Vyhledávání | Example</title>"
+        }
+
         "uses a new nonce for each request, the same in the header and in the page" {
             val nonces = List(2) {
                 val response = search("tea")
@@ -181,7 +185,8 @@ class SearchPageTest :
         private val HEADER_NONCE = Regex("'nonce-([^']+)'")
         private val SCRIPT_NONCE = Regex("<script[^>]* nonce=\"([^\"]+)\"")
 
-        private val localisations = FreeMarkerTestConfiguration.defaultLocalisations()
+        private val localisations = FreeMarkerTestConfiguration.defaultLocalisations() +
+            mapOf("website.name" to "Example", "website.title" to "Example - articles about tea")
         private val localisationRepository = mockk<LocalisationRepository> { every { getEntries() } returns localisations }
         private val searchService = mockk<SearchService>()
 

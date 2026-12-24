@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="" />
     <meta name="keywords" content=""/>
-    <title><#if pageTitle??>${pageTitle}<#else><#if title??>${title}<#else>CMS Administration | </#if></#if>${xlat['website.title']?no_esc}</title>
+    <title><#if pageTitle??>${pageTitle}<#else><#if title??>${title}<#else>CMS Administration | </#if></#if>${xlat['website.name']?no_esc}</title>
     <link rel="shortcut icon" href="${xlat['favicon.img.src']?no_esc}" />
     
     <!-- Bootstrap -->

@@ -27,6 +27,7 @@ class LocalisationRepository(
         .fetch { c ->
             requireNotNull(c.entryKey) to requireNotNull(c.entryValue)
         }.toMap()
+        .let { withWebsiteName(it) }
 
     fun findLocalisations(pagination: Pagination, search: String? = null): ResultPage<Localisation> {
         val searchPattern = if (!search.isNullOrBlank()) "%${search.trim()}%" else null
@@ -98,4 +99,23 @@ class LocalisationRepository(
         .execute() > 0
 
     fun requireByKey(entryKey: String): Localisation = findByKey(entryKey) ?: error("Localisation with key $entryKey not found")
+
+    companion object {
+        /** Full title of the homepage, e.g. "Brand - what the website is about". */
+        const val WEBSITE_TITLE = "website.title"
+
+        /** Short name of the website: suffix of page titles, name of the publisher, name of the feed. */
+        const val WEBSITE_NAME = "website.name"
+        private val TITLE_SEPARATOR = Regex("\\s+[-|]\\s+")
+
+        /** Derives the name from the title when the name is not filled in, so the name is always available. */
+        internal fun withWebsiteName(entries: Map<String, String>): Map<String, String> {
+            val title = entries[WEBSITE_TITLE]
+            return if (title == null || !entries[WEBSITE_NAME].isNullOrBlank()) {
+                entries
+            } else {
+                entries + (WEBSITE_NAME to title.split(TITLE_SEPARATOR).first().trim())
+            }
+        }
+    }
 }

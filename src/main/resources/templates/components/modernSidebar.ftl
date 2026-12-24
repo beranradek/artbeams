@@ -10,7 +10,7 @@
   <div class="card sidebar border-0 shadow-sm">
     <div class="card-body">
       <h4><span data-i18n-key="sidebar.about.heading">O stránkách</span></h4>
-      <p><em><span data-i18n-key="website.title">${xlat['website.title']?no_esc}</span></em> <span data-i18n-key="website.purpose">${xlat['website.purpose']?no_esc}</span></p>
+      <p><em><span data-i18n-key="website.name">${xlat['website.name']?no_esc}</span></em> <span data-i18n-key="website.purpose">${xlat['website.purpose']?no_esc}</span></p>
     </div>
   </div>
 
@@ -75,19 +75,19 @@
         </#if>
         <#if xlat['twitter.url']??>
           <a href="${xlat['twitter.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Twitter"
-             aria-label="Twitter ${xlat['website.title']?no_esc}">
+             aria-label="Twitter ${xlat['website.name']?no_esc}">
             <svg class="icon" aria-hidden="true"><use href="#icon-twitter"></use></svg>
           </a>
         </#if>
         <#if xlat['instagram.url']??>
           <a href="${xlat['instagram.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="Instagram"
-             aria-label="Instagram ${xlat['website.title']?no_esc}">
+             aria-label="Instagram ${xlat['website.name']?no_esc}">
             <svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg>
           </a>
         </#if>
         <#if xlat['whatsapp.url']??>
           <a href="${xlat['whatsapp.url']?no_esc}" class="social-icon" data-bs-toggle="tooltip" data-bs-placement="top" title="WhatsApp"
-             aria-label="WhatsApp ${xlat['website.title']?no_esc}">
+             aria-label="WhatsApp ${xlat['website.name']?no_esc}">
             <svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"></use></svg>
           </a>
         </#if>

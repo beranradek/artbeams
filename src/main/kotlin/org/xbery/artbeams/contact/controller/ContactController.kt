@@ -37,6 +37,7 @@ class ContactController(
         val contactForm = contactFormDef.fill(FormData(contactRequest, ValidationResult.empty))
         val model = createModel(
             request,
+            "title" to "Kontakt",
             TPL_PARAM_CONTACT_FORM to contactForm,
             "contactEmail" to contactService.getContactEmail(),
             "showSidebar" to false

@@ -87,7 +87,7 @@ class CrawlerFilesControllerTest :
         }
         private val localisationRepository = mockk<LocalisationRepository> {
             every { getEntries() } returns mapOf(
-                "website.title" to "Example",
+                "website.name" to "Example",
                 "website.description" to "Summary of the website.",
                 "website.disclaimer" to "Informational only,\n<b>not</b> medical care.",
                 "terms-and-conditions.url" to "/obchodni-podminky",

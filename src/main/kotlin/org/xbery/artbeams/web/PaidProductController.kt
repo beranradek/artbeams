@@ -348,7 +348,7 @@ class PaidProductController(
 
             val siteUrl = getUrlBase(request).trimEnd('/')
             val xlat = controllerComponents.localisationRepository.getEntries()
-            val siteName = xlat["website.title"] ?: "ArtBeams"
+            val siteName = xlat["website.name"] ?: "ArtBeams"
             val logoUrl = "$siteUrl${xlat["logo.img.src"] ?: "/media/favicon.ico"}"
             val pageUrl = "$siteUrl/produkt/${product.slug}"
 
