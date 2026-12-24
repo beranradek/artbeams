@@ -92,17 +92,21 @@ class DatabaseMigrationTest :
             }
         }
 
+        /** Schema of the last version deployed before Flyway, with a few rows. */
         fun createDatabaseBeforeFlyway(database: String) {
             createDatabase(database)
-            runScript(database, "$MIGRATIONS/V1__baseline.sql")
+            runScript(database, "src/test/resources/sql/create_tables_bc16e1f.sql")
             connect(database) {
                 it.createStatement().execute(
-                    "INSERT INTO email_workflows (id, created, created_by, modified, modified_by, product_id, name) " +
-                        "VALUES ('w1', now(), 'test', now(), 'test', 'p1', 'Workflow')"
+                    "INSERT INTO search_index (id, entity_type, entity_id, title, created, modified) " +
+                        "VALUES ('s1', 'ARTICLE', 'a1', 'Healthy sleep', now(), now());" +
+                        "INSERT INTO products (id, slug, title, price_regular) VALUES ('p1', 'product', 'Product', 100)"
                 )
             }
-            insertRun(database, "r1")
-            insertRun(database, "r2")
+        }
+
+        fun runLegacyScripts(database: String, vararg scripts: String) {
+            scripts.forEach { runScript(database, "docs/database/legacy-migrations/$it") }
         }
 
         test("schema of an empty database after all migrations is the same as create_tables.sql") {
@@ -116,47 +120,77 @@ class DatabaseMigrationTest :
             }
         }
 
-        test("database created before Flyway gets the baseline and only the newer migrations") {
+        test("database of the last version before Flyway gets the baseline and only the newer migrations") {
             createDatabaseBeforeFlyway("before_flyway")
 
             migrate("before_flyway")
 
             history("before_flyway").take(2).shouldContainExactly("1 BASELINE", "2 SQL")
             dumpSchema("before_flyway") shouldBe dumpSchema("empty_db")
-            insertRun("before_flyway", "inserted-by-previous-version")
-            val tokens = query("before_flyway", "SELECT unsubscribe_token FROM email_workflow_runs")
-            tokens.size shouldBe 3
-            tokens.shouldBeUnique()
+            query("before_flyway", "SELECT id FROM search_index WHERE search_vector @@ plainto_tsquery('simple', 'sleep')")
+                .shouldContainExactly("s1")
+            query("before_flyway", "SELECT template_key FROM email_templates ORDER BY template_key")
+                .shouldContainExactly("member-section-access", "order-refunded", "password-recovery", "password-setup")
 
             val historyAfterFirstRun = history("before_flyway")
             migrate("before_flyway")
             history("before_flyway") shouldBe historyAfterFirstRun
         }
 
-        test("database where the e-mail series script was already run by hand passes too") {
-            createDatabaseBeforeFlyway("manual_series")
-            runScript("manual_series", "$MIGRATIONS/V2__email_series.sql")
+        test("database where the manual scripts were already run passes too and keeps its data") {
+            createDatabaseBeforeFlyway("manual_scripts")
+            // The original search script created the table itself.
+            connect("manual_scripts") { it.createStatement().execute("DROP TABLE search_index") }
+            runLegacyScripts(
+                "manual_scripts",
+                "migration_search_index.sql",
+                "migration_search_index_fix_types.sql",
+                "add_contact_form_domain_blacklist.sql",
+                "add_email_templates.sql",
+                "add_email_workflows.sql"
+            )
+            connect("manual_scripts") {
+                it.createStatement().execute(
+                    "INSERT INTO email_workflows (id, created, created_by, modified, modified_by, product_id, name) " +
+                        "VALUES ('w1', now(), 'test', now(), 'test', 'p1', 'Workflow');" +
+                        "UPDATE email_templates SET subject = 'Edited' WHERE template_key = 'password-setup'"
+                )
+            }
+            insertRun("manual_scripts", "r1")
+            insertRun("manual_scripts", "r2")
 
-            migrate("manual_series")
+            migrate("manual_scripts")
 
-            dumpSchema("manual_series") shouldBe dumpSchema("empty_db")
+            dumpSchema("manual_scripts") shouldBe dumpSchema("empty_db")
+            query("manual_scripts", "SELECT subject FROM email_templates WHERE template_key = 'password-setup'")
+                .shouldContainExactly("Edited")
+            insertRun("manual_scripts", "inserted-by-previous-version")
+            val tokens = query("manual_scripts", "SELECT unsubscribe_token FROM email_workflow_runs")
+            tokens.size shouldBe 3
+            tokens.shouldBeUnique()
+        }
+
+        test("migrated database without Flyway history can be migrated again") {
+            createDatabase("without_history")
+            migrate("without_history")
+            connect("without_history") { it.createStatement().execute("DROP TABLE flyway_schema_history") }
+
+            migrate("without_history")
+
+            dumpSchema("without_history") shouldBe dumpSchema("empty_db")
         }
 
         test("failed migration ends with an exception and leaves no changes") {
             createDatabaseBeforeFlyway("failed")
-            // The second half of V2 fails on the missing table.
-            connect("failed") { it.createStatement().execute("DROP TABLE email_workflow_deliveries") }
+            // V2 fails on the missing columns of this table, after it created other tables.
+            connect("failed") { it.createStatement().execute("CREATE TABLE email_workflow_deliveries (id integer)") }
 
             shouldThrowAny { migrate("failed") }
 
             history("failed").shouldContainExactly("1 BASELINE")
-            shouldThrow<SQLException> { query("failed", "SELECT trigger_event FROM email_workflows") }
+            shouldThrow<SQLException> { query("failed", "SELECT id FROM email_workflows") }
         }
-    }) {
-    companion object {
-        private const val MIGRATIONS = "src/main/resources/db/migration"
-    }
-}
+    })
 
 /**
  * Skips the test where Docker is not available (build on Heroku, some local machines).

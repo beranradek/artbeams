@@ -17,7 +17,7 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
 
 ## Add a migration
 
-1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V3__product_availability.sql`.
+1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V4__order_invoice_number.sql`.
    Two underscores after the number. When another branch merged the same number first, take the next one.
 2. Make the same change in `create_tables.sql`. Add new columns to the end of the table, as `ALTER TABLE` does.
    Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.
@@ -58,18 +58,34 @@ The database has no changes from the failed migration (migrations before it stay
 1. Read the error in the log of the GitHub Actions job (or `heroku releases:output -a <app-name>`).
 2. Error in the SQL: fix the failed file (it is not applied anywhere yet, so it is the only allowed edit of a merged migration),
    test it and deploy a new commit. Developers who already applied it locally recreate the local database.
-3. Temporary problem (lock timeout, database not available): run the workflow again. It repeats only the release phase.
+3. Temporary problem (lock timeout, database not available): run the workflow again for the same commit. It repeats only the release
+   phase, also when a config variable was changed in the meantime.
 
 "Checksum mismatch" means that somebody edited an applied migration. Restore the original file, do not use `flyway repair`.
 
 ## First deploy with Flyway
 
 Production was created before Flyway. The first run finds tables but no `flyway_schema_history`, marks the database with
-version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newer. No manual step is needed.
+version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newer.
 
-Recommended read-only check before it, all rows must have `ok = t`:
+Version 1 is the schema of commit `bc16e1f` (2026-10-23), the last version deployed before Flyway. We cannot read the production
+schema from the repository, so this is an assumption. `V2__email_series.sql` adds everything newer (e-mail templates, workflows and
+series, search index parts, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
+
+**Before the deploy** run the read-only check. It prints the state of production:
 
 `heroku pg:psql -a <app-name> -f docs/database/production-check.sql`
+
+- `PROBLEM`: do not deploy. Something from the assumed schema is missing. A migration has to add it first.
+- `OK` and `info`: deploy is possible. The `info` rows say what the migration will create.
+
+**Paid products are not for sale after the first deploy**, until "Available for sale" is switched on at each product in
+`/admin/products`. To avoid the gap, add the config key `products.available.slugs` with their slugs (separated by commas) in
+`/admin/config` before the deploy. V3 takes the values over.
+
+**After the deploy** check the texts in `/admin/email-templates`. E-mails for password setup, password recovery and access to the member
+section now use these templates with default texts. The former subjects from config (`mailer.password.*`, `mailer.member.section.*`)
+are not taken over.
 
 Optional detailed comparison with the expected schema, on a throwaway local PostgreSQL in Docker:
 
@@ -81,7 +97,8 @@ psql "$(heroku config:get DATABASE_URL -a <app-name>)" -At -f docs/database/sche
 diff /tmp/expected.txt /tmp/production.txt; docker stop schema-check
 ```
 
-Extra objects on production (`>`) are harmless. A missing table or column (`<`) needs a new migration.
+Extra objects on production (`>`) are harmless. A missing table or column (`<`) must be added by a migration, except the search
+index parts, which V2 adds.
 
 ## Local development
 
@@ -92,6 +109,6 @@ Create an empty database, then:
    and fill in your own values.
 3. Start the application as usual. It applies new migrations at each start.
 
-An existing local database is handled as production: baseline, then newer migrations. It must have all manual scripts from
-`docs/database/legacy-migrations` applied (the e-mail series script may be applied or not).
+An existing local database is handled as production: baseline, then newer migrations. It must have at least the schema of commit
+`bc16e1f`, newer manual scripts from `docs/database/legacy-migrations` may be applied or not.
 Do not set a production database as the local datasource, the application would migrate it.
