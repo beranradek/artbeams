@@ -144,7 +144,7 @@ class PostPaymentTaskHandlerTest :
 
             f.handler.execute(task(PostPaymentTaskType.EMAIL_WORKFLOW, "item-1"))
 
-            verify(exactly = 1) { f.workflows.startForAcquisition("user-1", "product-1", "item-1", true) }
+            verify(exactly = 1) { f.workflows.startForAcquisition("user-1", "product-1", "item-1") }
         }
 
         "subscribes the customer to the mailing group of the product and passes a failure on" {

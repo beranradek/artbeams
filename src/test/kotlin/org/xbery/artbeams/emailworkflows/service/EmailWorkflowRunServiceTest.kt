@@ -5,6 +5,8 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRunInfo
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRunRepository
@@ -19,7 +21,8 @@ class EmailWorkflowRunServiceTest :
         class Fixture {
             val runs = mockk<EmailWorkflowRunRepository>()
             val deliveries = mockk<EmailWorkflowDeliveryRepository>(relaxed = true)
-            val service = EmailWorkflowRunService(runs, deliveries, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC))
+            val tasks = mockk<BackgroundTaskService>(relaxed = true)
+            val service = EmailWorkflowRunService(runs, deliveries, tasks, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC))
         }
 
         "unsubscribe cancels the run and all its remaining deliveries" {
@@ -30,6 +33,7 @@ class EmailWorkflowRunServiceTest :
             f.service.unsubscribe(token) shouldBe EmailWorkflowRunInfo("run-1", "Spánek", true)
 
             verify(exactly = 1) { f.deliveries.cancelPendingOfRun("run-1", Instant.EPOCH, "Unsubscribed by recipient") }
+            verify(exactly = 1) { f.tasks.cancelByOwner(EmailSeriesTasks.ownerOfRun("run-1"), "Unsubscribed by recipient") }
         }
 
         "repeated unsubscribe changes nothing" {

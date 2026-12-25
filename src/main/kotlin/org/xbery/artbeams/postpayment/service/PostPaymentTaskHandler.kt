@@ -64,7 +64,7 @@ class PostPaymentTaskHandler(
         return BackgroundTaskResult.Done
     }
 
-    override fun onGivenUp(task: BackgroundTask, reason: String) {
+    override fun onGivenUp(task: BackgroundTask) {
         val orderId = requireNotNull(task.owner).id
         // Reason: a failed alert must not start another alert.
         if (requireType(task) != PostPaymentTaskType.ADMIN_ALERT) {
@@ -113,7 +113,7 @@ class PostPaymentTaskHandler(
     }
 
     private fun startEmailWorkflow(order: Order, item: OrderItem) {
-        emailWorkflowTriggerService.startForAcquisition(order.common.createdBy, item.productId, item.id, purchased = true)
+        emailWorkflowTriggerService.startForAcquisition(order.common.createdBy, item.productId, item.id)
     }
 
     private fun subscribeToMailingGroup(order: Order, item: OrderItem) {

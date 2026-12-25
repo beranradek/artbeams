@@ -4,6 +4,9 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.xbery.artbeams.common.security.SecureTokens
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesStart
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflow
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRun
@@ -16,35 +19,28 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-/** Starts e-mail workflow runs and queues their deliveries when a trigger event happens. */
+/** Starts e-mail workflow runs and plans their deliveries when a trigger event happens. */
 @Service
 class EmailWorkflowTriggerService(
     private val workflows: EmailWorkflowRepository,
     private val runs: EmailWorkflowRunRepository,
     private val deliveries: EmailWorkflowDeliveryRepository,
     private val userProducts: UserProductRepository,
+    private val taskService: BackgroundTaskService,
     private val clock: Clock
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
     /**
-     * Starts acquisition workflows of the product once per acquired order item.
-     * @param purchased true for a paid order (purchase is the consent basis), false for a free product
-     */
-    @Transactional
-    fun startForAcquisition(userId: String, productId: String, acquisitionId: String, purchased: Boolean) {
-        start(EmailWorkflowTrigger.ACQUISITION, userId, productId, acquisitionId, basis(purchased))
-    }
-
-    /**
-     * Starts download workflows (e-mail series) of the product. Repeated downloads do nothing.
+     * Requests the start of download workflows (e-mail series) of the product. Repeated downloads do nothing.
      * A paid product starts a series once per paid order item, so a new purchase after a refund starts it again.
      * A free product starts a series once per user and requires the NEWS consent of the recipient.
+     *
+     * Call it in the transaction that records the download, the series is started in the background after the commit.
      */
-    @Transactional
-    fun startForDownload(userId: String, productId: String, paidProduct: Boolean) {
+    fun scheduleForDownload(userId: String, productId: String, paidProduct: Boolean) {
         if (!paidProduct) {
-            start(EmailWorkflowTrigger.DOWNLOAD, userId, productId, userId, EmailWorkflowConsentBasis.NEWS)
+            schedule(EmailSeriesStart(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowConsentBasis.NEWS, userId, productId, userId))
             return
         }
         val orderItemId = userProducts.findFirstEligibleOrderItemId(userId, productId)
@@ -52,41 +48,66 @@ class EmailWorkflowTriggerService(
             logger.warn("No paid order of product {} for user {}, e-mail series not started", productId, userId)
             return
         }
-        start(EmailWorkflowTrigger.DOWNLOAD, userId, productId, orderItemId, EmailWorkflowConsentBasis.PURCHASE)
+        schedule(EmailSeriesStart(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowConsentBasis.PURCHASE, userId, productId, orderItemId))
     }
 
-    private fun basis(purchased: Boolean): EmailWorkflowConsentBasis =
-        if (purchased) EmailWorkflowConsentBasis.PURCHASE else EmailWorkflowConsentBasis.NEWS
+    /**
+     * Requests the start of acquisition workflows of a free product. Call it in the transaction that records the acquisition.
+     * A paid order starts them by [startForAcquisition] as one of the steps after payment.
+     */
+    fun scheduleForFreeAcquisition(userId: String, productId: String, orderItemId: String) {
+        schedule(EmailSeriesStart(EmailWorkflowTrigger.ACQUISITION, EmailWorkflowConsentBasis.NEWS, userId, productId, orderItemId))
+    }
 
-    private fun start(
-        trigger: EmailWorkflowTrigger,
-        userId: String,
-        productId: String,
-        triggerKey: String,
-        consentBasis: EmailWorkflowConsentBasis
-    ) {
+    private fun schedule(start: EmailSeriesStart) {
+        if (workflows.findActiveWorkflowsForProduct(start.productId, start.trigger).isEmpty()) return
+        // Reason: a workflow could be added after the previous download, so a finished task is repeated. The unique key of the run ensures
+        // that no series starts twice.
+        taskService.restart(EmailSeriesTasks.START, start.taskKey, start.taskOwner, notDoneAfter = clock.instant())
+    }
+
+    /** Starts acquisition workflows of the product once per paid order item. */
+    @Transactional
+    fun startForAcquisition(userId: String, productId: String, orderItemId: String) {
+        createRuns(EmailSeriesStart(EmailWorkflowTrigger.ACQUISITION, EmailWorkflowConsentBasis.PURCHASE, userId, productId, orderItemId))
+    }
+
+    /**
+     * Starts the requested workflows.
+     * @return false when the purchase was refunded in the meantime
+     */
+    @Transactional
+    fun start(start: EmailSeriesStart): Boolean {
+        val purchased = start.consentBasis == EmailWorkflowConsentBasis.PURCHASE
+        if (purchased && userProducts.findFirstEligibleOrderItemId(start.userId, start.productId) != start.triggerKey) return false
+        createRuns(start)
+        return true
+    }
+
+    private fun createRuns(start: EmailSeriesStart) {
         val triggeredAt = clock.instant()
-        workflows.findActiveWorkflowsForProduct(productId, trigger).forEach { workflow ->
+        workflows.findActiveWorkflowsForProduct(start.productId, start.trigger).forEach { workflow ->
             val run = EmailWorkflowRun(
                 id = UUID.randomUUID().toString(),
                 workflowId = workflow.id,
-                userId = userId,
-                productId = productId,
-                triggerKey = triggerKey,
+                userId = start.userId,
+                productId = start.productId,
+                triggerKey = start.triggerKey,
                 unsubscribeToken = SecureTokens.generate(UNSUBSCRIBE_TOKEN_LENGTH),
-                consentBasis = consentBasis
+                consentBasis = start.consentBasis
             )
             // Reason: the unique run key is the idempotency guard also for concurrent triggers.
             if (runs.createIfAbsent(run, triggeredAt)) {
-                queueDeliveries(run, workflow, triggeredAt)
+                planDeliveries(run, workflow, triggeredAt)
             }
         }
     }
 
-    private fun queueDeliveries(run: EmailWorkflowRun, workflow: EmailWorkflow, triggeredAt: Instant) {
+    private fun planDeliveries(run: EmailWorkflowRun, workflow: EmailWorkflow, triggeredAt: Instant) {
         workflow.steps.forEach { step ->
             val dueAt = EmailWorkflowSchedule.dueAt(triggeredAt, step, workflow.timeZone)
-            deliveries.append(run.id, step.id, step.emailTemplateId, dueAt, step.sendTime, workflow.timeZone)
+            val deliveryId = deliveries.append(run.id, step.id, step.emailTemplateId, dueAt, step.sendTime, workflow.timeZone)
+            taskService.addOrReopen(EmailSeriesTasks.DELIVERY, deliveryId, EmailSeriesTasks.ownerOfRun(run.id), dueAt)
         }
     }
 

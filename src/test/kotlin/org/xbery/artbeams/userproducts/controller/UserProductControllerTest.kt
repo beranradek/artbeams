@@ -44,6 +44,7 @@ class UserProductControllerTest :
                 mockk(),
                 mockk(),
                 mockk(),
+                mockk(),
                 components
             )
 

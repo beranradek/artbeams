@@ -45,6 +45,9 @@ class BackgroundTaskService(
 
     fun findByOwners(ownerType: String, ownerIds: Collection<String>): List<BackgroundTask> = repository.findByOwners(ownerType, ownerIds)
 
+    /** Cancels waiting and failed tasks of the owner, e.g. after a refund. The reason must not contain personal data. */
+    fun cancelByOwner(owner: BackgroundTaskOwner, reason: String): Int = repository.cancelByOwner(owner, clock.instant(), reason)
+
     /** Call it in the transaction that deletes the owner. */
     fun deleteByOwner(owner: BackgroundTaskOwner): Int = repository.deleteByOwner(owner)
 }

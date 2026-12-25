@@ -6,6 +6,7 @@ Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not crea
 | Used by | Kinds | Priority |
 | --- | --- | --- |
 | [Steps after payment](payments/POST_PAYMENT_STEPS.md) | `POST_PAYMENT_*` | 100 |
+| [E-mail series](email-series/email-series-spec.md) | `EMAIL_SERIES_START`, `EMAIL_SERIES_DELIVERY`, `EMAIL_SERIES_FAILURE_SUMMARY` | 0 |
 
 ## How it works
 
@@ -27,6 +28,16 @@ Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not crea
 | `DONE` | finished | after 90 days |
 | `CANCELLED` | not needed any more, reason in `last_error` | after 90 days |
 | `FAILED` | all attempts failed, or the failure is permanent | never, it stays until somebody starts it again |
+
+## Failed e-mails of a series
+
+The administrator gets one e-mail at 7:00 with a summary of e-mails of series that finally failed the day before. A day without a failure
+has no e-mail. System Events contain each of them. There is no administration page for these tasks yet, so start them again by SQL when
+the cause is fixed (all attempts again, an e-mail with a fixed time still waits for its time of day):
+
+`heroku pg:psql -a <app-name> -c "UPDATE background_tasks SET status = 'PENDING', attempts = 0, next_attempt_at = now() AT TIME ZONE 'UTC', finished_at = NULL WHERE kind = 'EMAIL_SERIES_DELIVERY' AND status = 'FAILED'"`
+
+To give them up, set `status = 'CANCELLED'` instead; the cleanup then deletes them.
 
 ## Add a new kind of task
 

@@ -155,6 +155,18 @@ class BackgroundTaskRepository(
                 .fetch(::toTask)
         }
 
+    /** Cancels waiting and failed tasks of the owner. A result of a task that is being processed right now is ignored. */
+    fun cancelByOwner(owner: BackgroundTaskOwner, at: Instant, reason: String): Int = dsl
+        .update(tasks)
+        .set(tasks.STATUS, BackgroundTaskStatus.CANCELLED.name)
+        .set(tasks.FINISHED_AT, at)
+        .set(tasks.NEXT_ATTEMPT_AT, null as Instant?)
+        .set(tasks.CLAIMED_UNTIL, null as Instant?)
+        .set(tasks.LAST_ERROR, reason.take(LAST_ERROR_MAX_LENGTH))
+        .where(tasks.OWNER_TYPE.eq(owner.type).and(tasks.OWNER_ID.eq(owner.id)))
+        .and(tasks.STATUS.`in`(BackgroundTaskStatus.PENDING.name, BackgroundTaskStatus.FAILED.name))
+        .execute()
+
     fun deleteByOwner(owner: BackgroundTaskOwner): Int = dsl
         .deleteFrom(tasks)
         .where(tasks.OWNER_TYPE.eq(owner.type).and(tasks.OWNER_ID.eq(owner.id)))

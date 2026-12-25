@@ -24,8 +24,11 @@ interface BackgroundTaskHandler {
      */
     fun execute(task: BackgroundTask): BackgroundTaskResult
 
-    /** Called in the transaction that gives the task up, so e.g. an alert added here cannot be lost. */
-    fun onGivenUp(task: BackgroundTask, reason: String) {}
+    /**
+     * Called in the transaction that gives the task up, so e.g. an alert added here cannot be lost.
+     * The task has the time of the last failure in finishedAt and its reason in lastError.
+     */
+    fun onGivenUp(task: BackgroundTask) {}
 
     /** Called after each failed attempt was saved, for logging. */
     fun onFailedAttempt(failure: BackgroundTaskFailure) {}

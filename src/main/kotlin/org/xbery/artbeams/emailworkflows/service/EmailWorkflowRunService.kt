@@ -3,6 +3,8 @@ package org.xbery.artbeams.emailworkflows.service
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowRunInfo
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRunRepository
@@ -13,6 +15,7 @@ import java.time.Clock
 class EmailWorkflowRunService(
     private val runs: EmailWorkflowRunRepository,
     private val deliveries: EmailWorkflowDeliveryRepository,
+    private val taskService: BackgroundTaskService,
     private val clock: Clock
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
@@ -46,6 +49,7 @@ class EmailWorkflowRunService(
         val now = clock.instant()
         if (runs.cancel(runId, now, reason)) {
             deliveries.cancelPendingOfRun(runId, now, reason)
+            taskService.cancelByOwner(EmailSeriesTasks.ownerOfRun(runId), reason)
         }
     }
 

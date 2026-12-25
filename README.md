@@ -24,7 +24,7 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * Evernote integration using simple developer token 
   (real applications authenticate with Evernote using OAuth, but for the purpose of exploring the API, you can get a developer token that allows you to access your own Evernote account. To get a developer token, visit https://www.evernote.com/api/DeveloperToken.action).
 * Mailer for Mailgun transactional emails.
-* Product e-mail workflows: administrators can compose delayed sequences from non-system templates; deliveries use a durable, consent-aware retrying outbox with at-least-once delivery semantics.
+* Product e-mail workflows: administrators can compose delayed sequences from non-system templates; deliveries are consent-aware and use the [shared queue](docs/BACKGROUND_TASKS.md) (retries for a day, at-least-once delivery); the administrator gets a daily summary of failed ones.
 * Product e-mail series: a workflow can start on product download (once per purchase of a paid product, once per user
   for a free one; paying customers get it on the purchase basis, free products need NEWS consent). Steps are sent on a
   day offset at a fixed local time (e.g. 09:00 Europe/Prague, DST-safe, never at night), every e-mail has an unsubscribe

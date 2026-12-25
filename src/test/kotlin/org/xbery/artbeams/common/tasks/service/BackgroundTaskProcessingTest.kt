@@ -53,8 +53,8 @@ class BackgroundTaskProcessingTest :
                     return action(task)
                 }
 
-                override fun onGivenUp(task: BackgroundTask, reason: String) {
-                    givenUp.add(reason)
+                override fun onGivenUp(task: BackgroundTask) {
+                    givenUp.add(task.lastError.orEmpty())
                 }
 
                 override fun onFailedAttempt(failure: BackgroundTaskFailure) {

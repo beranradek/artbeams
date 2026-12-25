@@ -140,6 +140,24 @@ moved after its lease ends (10 minutes).
 The database stays at V7, the old version ignores the new table. The script can be run repeatedly. The next deploy of the new version
 moves the steps again. A step that was in progress during the rollback is repeated after its lease ends.
 
+### E-mail series in `background_tasks` (no migration)
+
+The version that sends e-mail series by the shared queue needs V7, but has no migration of its own. It moves planned e-mails by itself:
+each minute it adds a task for every delivery with `next_attempt_at` and clears this column. The old version sends only deliveries with
+this column, so no e-mail is sent twice.
+
+**After the deploy** check that nothing waits in the old way. The result must be 0 after about 5 minutes:
+
+`heroku pg:psql -a <app-name> -c 'SELECT count(*) FROM email_workflow_deliveries WHERE next_attempt_at IS NOT NULL AND sent_at IS NULL AND cancelled_at IS NULL'`
+
+**Rollback of the application** to a version before it. The old version does not know the tasks, so planned e-mails would not be sent:
+
+1. `heroku rollback -a <app-name>` and wait until the old version runs, see V7.
+2. `heroku pg:psql -a <app-name> -f docs/database/rollback/email_series_deliveries_back.sql`
+3. Only for a rollback to a version before V7: run also the script of V7.
+
+Requests to start a series that were not processed before the rollback wait for the next deploy of the new version.
+
 ## Local development
 
 Create an empty database, then:
