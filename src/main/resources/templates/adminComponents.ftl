@@ -99,23 +99,23 @@
 <#if pagination.pageCount gt 1>
 <#assign current = pagination.page>
 <#assign last = pagination.pageCount>
-<#assign base = "?limit=${pagination.limit}${additionalParams}&offset=">
+<#assign base = "?limit=${pagination.limit?c}${additionalParams}&offset=">
 <nav class="admin-pagination" aria-label="Pagination">
   <ul class="pagination pagination-sm mb-0">
     <li class="page-item<#if pagination.isFirstPage()> disabled</#if>">
-      <a class="page-link" href="${base}${pagination.previousOffset}" aria-label="Previous page"><@icon "chevron-left"/></a>
+      <a class="page-link" href="${base}${pagination.previousOffset?c}" aria-label="Previous page"><@icon "chevron-left"/></a>
     </li>
     <#list 1..last as p>
       <#if p == 1 || p == last || (p >= current - 2 && p <= current + 2)>
         <li class="page-item<#if p == current> active</#if>"<#if p == current> aria-current="page"</#if>>
-          <a class="page-link" href="${base}${(p - 1) * pagination.limit}">${p}</a>
+          <a class="page-link" href="${base}${((p - 1) * pagination.limit)?c}">${p}</a>
         </li>
       <#elseif p == current - 3 || p == current + 3>
         <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
       </#if>
     </#list>
     <li class="page-item<#if pagination.isLastPage()> disabled</#if>">
-      <a class="page-link" href="${base}${pagination.nextOffset}" aria-label="Next page"><@icon "chevron-right"/></a>
+      <a class="page-link" href="${base}${pagination.nextOffset?c}" aria-label="Next page"><@icon "chevron-right"/></a>
     </li>
   </ul>
   <#if pagination.totalCount??>

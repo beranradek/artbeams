@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository
 import org.xbery.artbeams.common.persistence.jooq.instantField
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesDeliveryOrigin
 import org.xbery.artbeams.emailworkflows.domain.EmailSeriesStart
 import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
@@ -118,6 +119,21 @@ class EmailWorkflowDeliveryRepository(
                 consentBasis = EmailWorkflowConsentBasis.valueOf(record[runConsentBasis]!!)
             )
         }
+
+    /** Series, template and recipient of deliveries by the delivery ID. */
+    fun findOrigins(ids: Collection<String>): Map<String, EmailSeriesDeliveryOrigin> = dsl
+        .select(deliveryId, workflowId, workflowName, templateKey, runUserId)
+        .from(deliveries)
+        .join(runs)
+        .on(deliveryRunId.eq(workflowRunId))
+        .join(workflows)
+        .on(runWorkflowId.eq(workflowId))
+        .join(templates)
+        .on(templateId.eq(emailTemplateId))
+        .where(deliveryId.`in`(ids))
+        .fetch {
+            it[deliveryId]!! to EmailSeriesDeliveryOrigin(it[workflowId]!!, it[workflowName]!!, it[templateKey]!!, it[runUserId]!!)
+        }.toMap()
 
     fun isSent(id: String): Boolean = dsl.fetchExists(dsl.selectOne().from(deliveries).where(deliveryId.eq(id).and(sentAt.isNotNull)))
 

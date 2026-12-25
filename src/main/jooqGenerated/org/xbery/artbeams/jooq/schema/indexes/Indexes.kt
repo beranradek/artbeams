@@ -25,7 +25,6 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
-import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests
@@ -81,9 +80,6 @@ val IDX_ORDERS_ORDER_NUMBER: Index = Internal.createIndex(DSL.name("idx_orders_o
 val IDX_ORDERS_PAID_TIME: Index = Internal.createIndex(DSL.name("idx_orders_paid_time"), Orders.ORDERS, arrayOf(Orders.ORDERS.PAID_TIME), false)
 val IDX_ORDERS_PAYMENT_METHOD: Index = Internal.createIndex(DSL.name("idx_orders_payment_method"), Orders.ORDERS, arrayOf(Orders.ORDERS.PAYMENT_METHOD), false)
 val IDX_ORDERS_STATE: Index = Internal.createIndex(DSL.name("idx_orders_state"), Orders.ORDERS, arrayOf(Orders.ORDERS.STATE), false)
-val IDX_POST_PAYMENT_TASKS_DUE: Index = Internal.createIndex(DSL.name("idx_post_payment_tasks_due"), PostPaymentTasks.POST_PAYMENT_TASKS, arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.NEXT_ATTEMPT_AT), false)
-val IDX_POST_PAYMENT_TASKS_FAILED: Index = Internal.createIndex(DSL.name("idx_post_payment_tasks_failed"), PostPaymentTasks.POST_PAYMENT_TASKS, arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.ORDER_ID), false)
-val IDX_POST_PAYMENT_TASKS_ORDER_ID: Index = Internal.createIndex(DSL.name("idx_post_payment_tasks_order_id"), PostPaymentTasks.POST_PAYMENT_TASKS, arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.ORDER_ID), false)
 val IDX_PRODUCT_COURSE_COURSE_ID: Index = Internal.createIndex(DSL.name("idx_product_course_course_id"), ProductCourse.PRODUCT_COURSE, arrayOf(ProductCourse.PRODUCT_COURSE.COURSE_ID), false)
 val IDX_PRODUCT_COURSE_PRODUCT_ID: Index = Internal.createIndex(DSL.name("idx_product_course_product_id"), ProductCourse.PRODUCT_COURSE, arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID), false)
 val IDX_PRODUCTS_SLUG: Index = Internal.createIndex(DSL.name("idx_products_slug"), Products.PRODUCTS, arrayOf(Products.PRODUCTS.SLUG), false)

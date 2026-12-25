@@ -19,6 +19,7 @@ import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.UnauthorizedException
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.pdf.PdfSigner
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.media.repository.MediaRepository
@@ -87,22 +88,22 @@ class UserProductController(
 
             if (!consentService.hasValidConsent(login, ConsentType.NEWS)) {
                 throw ConsentRequiredException(
-                    "Uživatel $login zatím nepotvrdil souhlas s podmínkami, proto nemůže být produkt $productSlug zatím stažen."
+                    "Uživatel ${user.id} zatím nepotvrdil souhlas s podmínkami, proto nemůže být produkt $productSlug zatím stažen."
                 )
             }
 
             // Check an order (any order) of the product for given user exists
             val orderItems = orderService.findOrderItemsOfUserAndProduct(user.id, product.id)
-            if (orderItems.isEmpty()) throw UnauthorizedException("Uživatel ${user.login} si neobjednal produkt ${product.slug}")
+            if (orderItems.isEmpty()) throw UnauthorizedException("Uživatel ${user.id} si neobjednal produkt ${product.slug}")
             val orders = orderItems.map { orderService.requireByOrderId(it.orderId) }
-            if (orders.isEmpty()) throw UnauthorizedException("Objednávka produktu ${product.slug} nebyla nalezena pro uživatele ${user.login}")
+            if (orders.isEmpty()) throw UnauthorizedException("Objednávka produktu ${product.slug} nebyla nalezena pro uživatele ${user.id}")
 
             val completedOrders = orders.filter {
                 isEligibleForDownload(it, product.priceRegular.isZero())
             }
             if (completedOrders.isEmpty()) {
                 throw UnauthorizedException(
-                    "Uživatel ${user.login} nezaplatil za produkt ${product.slug}, který vyžaduje provedení platby."
+                    "Uživatel ${user.id} nezaplatil za produkt ${product.slug}, který vyžaduje provedení platby."
                 )
             }
             val completedOrder = completedOrders.first()
@@ -143,7 +144,7 @@ class UserProductController(
                 )
             } catch (e: Exception) {
                 // Don't fail download if logging fails
-                logger.error("Failed to log product download activity", e)
+                logger.error("Failed to log product download activity: ${BackgroundTaskErrors.describe(e)}")
             }
 
             ResponseEntity

@@ -29,16 +29,28 @@ Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not crea
 | `CANCELLED` | not needed any more, reason in `last_error` | after 90 days |
 | `FAILED` | all attempts failed, or the failure is permanent | never, it stays until somebody starts it again |
 
+## Administration
+
+Page **Background Tasks** (`/admin/background-tasks`, menu **More** on smaller screens), only for administrators. It lists all tasks, the
+newest first, with a filter by kind and status. It shows the masked last error, attempts, time of the next attempt and links to the order, or
+to the series and customer.
+
+- **Start again** (failed tasks): the task gets all attempts again and runs at once. An e-mail of a series with a fixed time still waits for
+  its time of day.
+- **Cancel** (waiting and failed tasks): the task is not done and is deleted after 90 days. The last error stays in the reason. For an
+  e-mail of a series also the delivery is cancelled, other e-mails of the series are sent. A task that is in progress cannot be cancelled.
+  The same action requested again opens the task again, e.g. a new download of the product starts its cancelled series. To stop a series
+  for all customers, deactivate its workflow.
+- The application log says which administrator (ID) did it.
+
+For steps after payment prefer the order detail: it can also send an access e-mail that is already done, and it writes to Activity Logs.
+
 ## Failed e-mails of a series
 
 The administrator gets one e-mail at 7:00 with a summary of e-mails and starts of series that finally failed the day before. A day
 without a failure has no e-mail. When the summary itself cannot be sent, it is repeated for a day as other tasks and then once a day for
-30 days. After a long outage of the mail service, more summaries can come together, one for each day with a failure. System Events contain each of them. There is no administration page for these tasks yet, so start them again by SQL when
-the cause is fixed (all attempts again, an e-mail with a fixed time still waits for its time of day):
-
-`heroku pg:psql -a <app-name> -c "UPDATE background_tasks SET status = 'PENDING', attempts = 0, next_attempt_at = now() AT TIME ZONE 'UTC', finished_at = NULL WHERE kind IN ('EMAIL_SERIES_START', 'EMAIL_SERIES_DELIVERY', 'EMAIL_SERIES_FAILURE_SUMMARY') AND status = 'FAILED'"`
-
-To give them up, set `status = 'CANCELLED'` instead; the cleanup then deletes them.
+30 days. After a long outage of the mail service, more summaries can come together, one for each day with a failure. System Events contain
+each of the failures. When the cause is fixed, start the failed tasks again in the administration, or cancel them.
 
 ## Add a new kind of task
 
@@ -47,6 +59,7 @@ To give them up, set `status = 'CANCELLED'` instead; the cleanup then deletes th
    - returns `Done`, `Cancelled(reason)`, or `NotNow(time)`, which does not count as an attempt,
    - throws an exception to repeat the task, or `PermanentTaskFailureException` to give up at once,
    - loads current data by the key and checks that the action is still needed.
-3. Optionally override `retryPolicy`, `onGivenUp` (e.g. an alert, same transaction) and `onFailedAttempt` (logging).
+3. Optionally override `retryPolicy`, `onGivenUp` (e.g. an alert, same transaction), `onFailedAttempt` (logging), `adminLinks` (links on the
+   administration page) and `onCancelledByAdmin` (to cancel also data of the feature).
 4. Add tasks by `BackgroundTaskService.addOrReopen` in the transaction of the business change. Fill in the owner when the tasks have to be
    listed or deleted together with an entity.

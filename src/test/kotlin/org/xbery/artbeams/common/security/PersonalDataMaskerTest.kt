@@ -18,6 +18,13 @@ class PersonalDataMaskerTest :
             PersonalDataMasker.mask("code aB3+xY9aB3+xY9aB3+xY9aB3== is not valid") shouldBe "code ***== is not valid"
         }
 
+        "masks values of a row in database errors, also with more lines" {
+            PersonalDataMasker.mask("null value\n  Detail: Failing row contains (1, Jana Nova, text\n  atentni\nof comment).\n  Where: here") shouldBe
+                "null value\n  Detail: Failing row contains (***\n  Where: here"
+            PersonalDataMasker.mask("duplicate key \"users_login\"\n  Detail: Key (login)=(jana) already exists.") shouldBe
+                "duplicate key \"users_login\"\n  Detail: Key (login)=***"
+        }
+
         "keeps entity IDs, class names and common texts" {
             val id = "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
             listOf(

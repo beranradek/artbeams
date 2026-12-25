@@ -11,6 +11,7 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderInfo
 import org.xbery.artbeams.orders.domain.OrderItem
@@ -78,14 +79,14 @@ class OrderServiceImpl(
                 details = "Order number: ${createdOrderWithItems.orderNumber}"
             )
         } catch (e: Exception) {
-            logger.error("Failed to log order creation activity for order ${createdOrderWithItems.id}", e)
+            logger.error("Failed to log order creation activity for order ${createdOrderWithItems.id}: ${BackgroundTaskErrors.describe(e)}")
         }
 
         // Send admin notification about new order
         try {
             adminNotificationService.sendNewOrderNotification(createdOrderWithItems)
         } catch (e: Exception) {
-            logger.error("Failed to send admin notification for new order ${createdOrderWithItems.id}", e)
+            logger.error("Failed to send admin notification for new order ${createdOrderWithItems.id}: ${BackgroundTaskErrors.describe(e)}")
         }
 
         return createdOrderWithItems
@@ -150,7 +151,7 @@ class OrderServiceImpl(
                 details = "Order number: ${order.orderNumber}"
             )
         } catch (e: Exception) {
-            logger.error("Failed to log payment confirmation activity for order $orderId", e)
+            logger.error("Failed to log payment confirmation activity for order $orderId: ${BackgroundTaskErrors.describe(e)}")
         }
     }
 

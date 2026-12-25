@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.client.RestTemplate
 import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.common.security.PersonalDataMasker
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import tools.jackson.databind.ObjectMapper
 
 /**
@@ -75,7 +76,7 @@ abstract class AbstractJsonApi(
 
     /**
      * Sends HTTP request with given request entity. Returns response entity.
-     * Bodies of successful responses are not logged, they may contain personal data.
+     * Bodies of responses are not logged, they may contain personal data.
      *
      * @throws HttpStatusCodeException for Unauthorized, Forbidden, BadRequest, BadGateway and other situations based on unsuccessful response code
      * @throws RestClientException for a server error response, as determined via ResponseErrorHandler.hasError(ClientHttpResponse),
@@ -88,20 +89,14 @@ abstract class AbstractJsonApi(
         requestEntity: HttpEntity<*>
     ): ResponseEntity<String> = try {
         val response = restTemplate.exchange(uri, method, requestEntity, String::class.java, uriVariables)
-        logger.info(
-            "Successful call to " + uri +
-                " with status code " + response.statusCode
-        )
+        logger.info("Successful call to ${loggedUri(uri)} with status code ${response.statusCode}")
         response
     } catch (e: HttpStatusCodeException) {
-        logger.error(
-            "Unsuccessful call to " + uri +
-                " with status code " + e.statusCode +
-                ", response: " + PersonalDataMasker.maskEmails(e.responseBodyAsString).take(ERROR_RESPONSE_MAX_LENGTH)
-        )
+        // Reason: the service may repeat the name or IP address from the request in the response body.
+        logger.error("Unsuccessful call to ${loggedUri(uri)} with status code ${e.statusCode}")
         throw e
     } catch (e: RestClientException) {
-        logger.error("Error while calling " + uri + ": " + e.mostSpecificCause.message, e.mostSpecificCause)
+        logger.error("Error while calling ${loggedUri(uri)}: ${BackgroundTaskErrors.describe(e.mostSpecificCause)}")
         throw e
     }
 
@@ -115,7 +110,6 @@ abstract class AbstractJsonApi(
      </T> */
     protected open fun <T> fromJson(entity: HttpEntity<String>, cls: Class<T>): T = objectMapper.readValue(entity.body, cls)
 
-    private companion object {
-        const val ERROR_RESPONSE_MAX_LENGTH = 1000
-    }
+    // Reason: the path can contain an e-mail address, the query can contain keys, tokens and an IP address.
+    private fun loggedUri(uri: String): String = PersonalDataMasker.mask(uri.substringBefore('?'))
 }

@@ -11,7 +11,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.jooq.impl.DSL
 import org.springframework.context.ApplicationEventPublisher
 import org.xbery.artbeams.activitylog.domain.ActionType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
@@ -19,13 +18,13 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.persistence.MutableClock
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.tasks.domain.PermanentTaskFailureException
 import org.xbery.artbeams.common.tasks.repository.BackgroundTaskRepository
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskAddedEvent
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskProcessor
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
-import org.xbery.artbeams.jooq.schema.tables.references.POST_PAYMENT_TASKS
 import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
 import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.repository.OrderItemRepository
@@ -36,7 +35,6 @@ import org.xbery.artbeams.orders.repository.mapper.OrderMapper
 import org.xbery.artbeams.orders.repository.mapper.OrderUnmapper
 import org.xbery.artbeams.orders.service.OrderServiceImpl
 import org.xbery.artbeams.postpayment.domain.PostPaymentTaskType
-import org.xbery.artbeams.postpayment.repository.OldPostPaymentTaskRepository
 import org.xbery.artbeams.postpayment.repository.PostPaymentTaskRepository
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
 import org.xbery.artbeams.users.domain.User
@@ -78,7 +76,6 @@ class PostPaymentTaskProcessingTest :
             val publisher = mockk<ApplicationEventPublisher>(relaxed = true)
             val queue = db.transactional(BackgroundTaskRepository(db.dsl))
             val tasks = BackgroundTaskService(queue, publisher, clock)
-            val oldTasks = db.transactional(OldPostPaymentTaskRepository(db.dsl))
             val orders = OrderRepository(db.dsl, OrderMapper(), OrderUnmapper())
             val orderItems = OrderItemRepository(db.dsl, OrderItemMapper(), OrderItemUnmapper())
             val service = PostPaymentTaskService(tasks, PostPaymentTaskRepository(db.dsl), orders, orderItems, activityLog, clock)
@@ -117,7 +114,7 @@ class PostPaymentTaskProcessingTest :
             val processor = processor()
 
             init {
-                db.dsl.execute("DELETE FROM background_tasks; DELETE FROM post_payment_tasks; DELETE FROM order_items; DELETE FROM orders;")
+                db.dsl.execute("DELETE FROM background_tasks; DELETE FROM order_items; DELETE FROM orders;")
                 db.dsl.execute(
                     "INSERT INTO orders (id, created, created_by, modified, modified_by, order_number, state) " +
                         "VALUES ('o1', now(), 'u1', now(), 'u1', '2612010001', 'CONFIRMED')"
@@ -378,6 +375,16 @@ class PostPaymentTaskProcessingTest :
             f.service.repeatFailedSteps("o1", "admin-1") shouldBe 0
         }
 
+        "administration of tasks links to the orders, a deleted order has no link" {
+            val f = Fixture()
+            f.pay()
+            val tasks = f.queue.findByOwners("ORDER", listOf("o1"))
+
+            f.handler.adminLinks(tasks) shouldBe tasks.associate { it.id to listOf(BackgroundTaskLink("Order 2612010001", "/admin/orders/o1")) }
+            db.dsl.execute("DELETE FROM order_items; DELETE FROM orders")
+            f.handler.adminLinks(tasks) shouldBe tasks.associate { it.id to emptyList() }
+        }
+
         "tasks are deleted together with the order" {
             val f = Fixture()
             f.pay()
@@ -385,125 +392,5 @@ class PostPaymentTaskProcessingTest :
             f.orderService.deleteOrder("o1") shouldBe true
 
             f.service.findByOrderId("o1").shouldBeEmpty()
-        }
-
-        val old = POST_PAYMENT_TASKS
-        val earlier = Instant.parse("2026-12-01T09:00:00Z")
-
-        /** Task written by the application version before the shared queue. */
-        fun addOldTask(
-            type: PostPaymentTaskType,
-            subjectId: String,
-            status: BackgroundTaskStatus,
-            nextAttemptAt: Instant? = earlier.takeIf { status == BackgroundTaskStatus.PENDING },
-            claimedUntil: Instant? = null,
-            created: Instant = earlier,
-            finishedAt: Instant? = earlier.takeIf { status != BackgroundTaskStatus.PENDING }
-        ) {
-            db.dsl
-                .insertInto(old)
-                .set(old.ID, "old-$type")
-                .set(old.ORDER_ID, "o1")
-                .set(old.TASK_TYPE, type.name)
-                .set(old.SUBJECT_ID, subjectId)
-                .set(old.STATUS, status.name)
-                .set(old.ATTEMPTS, 3)
-                .set(old.CREATED, created)
-                .set(old.NEXT_ATTEMPT_AT, nextAttemptAt)
-                .set(old.CLAIMED_UNTIL, claimedUntil)
-                .set(old.FINISHED_AT, finishedAt)
-                .set(old.LAST_ERROR, "HTTP 500")
-                .execute()
-        }
-
-        fun count(table: String) = db.dsl.fetchCount(DSL.table(table))
-
-        "tasks of the previous version are moved and processed once" {
-            val f = Fixture()
-            db.dsl.execute("UPDATE orders SET state = 'PAID'")
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING)
-            addOldTask(PostPaymentTaskType.EMAIL_WORKFLOW, "i1", BackgroundTaskStatus.DONE)
-            addOldTask(PostPaymentTaskType.MAILING_GROUP, "i1", BackgroundTaskStatus.FAILED)
-
-            (1..4).map { thread { f.oldTasks.moveToBackgroundTasks(f.clock.now) } }.forEach { it.join() }
-
-            count("post_payment_tasks") shouldBe 0
-            f.service.findOrdersWithFailedStep() shouldBe mapOf("o1" to "2612010001")
-            f.task().shouldNotBeNull().attempts shouldBe 3
-            repeat(2) { f.processor.processDue() }
-            f.attempts.toList() shouldBe listOf(PostPaymentTaskType.ACCESS_EMAIL)
-            f.task()?.status shouldBe BackgroundTaskStatus.DONE
-            f.task(PostPaymentTaskType.MAILING_GROUP)?.lastError shouldBe "HTTP 500"
-        }
-
-        "task that the previous version is working on is moved after its lease ends" {
-            val f = Fixture()
-            db.dsl.execute("UPDATE orders SET state = 'PAID'")
-            val leaseEnd = f.clock.now.plus(Duration.ofMinutes(5))
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING, leaseEnd, leaseEnd)
-
-            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 0
-            f.clock.now = f.clock.now.plus(Duration.ofMinutes(6))
-            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 1
-
-            f.processor.processDue()
-            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 1
-        }
-
-        "older task of the previous version does not start a newer finished one again" {
-            val f = Fixture()
-            f.pay()
-            f.processor.processDue()
-            // Claimed by the previous version when it was stopped, the administrator sent the e-mail again by the new version.
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING, earlier, earlier)
-
-            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 1
-            f.processor.processDue()
-
-            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 1
-        }
-
-        "task that the previous version added after the move is processed" {
-            val f = Fixture()
-            f.pay()
-            f.processor.processDue()
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING, created = f.clock.now.plusSeconds(1))
-
-            f.oldTasks.moveToBackgroundTasks(f.clock.now)
-            f.processor.processDue()
-
-            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 2
-        }
-
-        "task that the previous version did later is not repeated, an older result is ignored" {
-            val f = Fixture()
-            f.failing = mapOf(PostPaymentTaskType.ACCESS_EMAIL to PermanentTaskFailureException("No address"))
-            f.pay()
-            f.processor.processDue()
-
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.DONE)
-            f.oldTasks.moveToBackgroundTasks(f.clock.now)
-            f.task()?.status shouldBe BackgroundTaskStatus.FAILED
-
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.DONE, finishedAt = f.clock.now.plusSeconds(1))
-            f.oldTasks.moveToBackgroundTasks(f.clock.now)
-            f.task()?.status shouldBe BackgroundTaskStatus.DONE
-            f.service.findOrdersWithFailedStep() shouldBe emptyMap()
-        }
-
-        "rollback script returns all tasks to the previous version, the next deploy moves them again" {
-            val f = Fixture()
-            f.failing = mapOf(PostPaymentTaskType.ACCESS_EMAIL to mailDown)
-            f.pay()
-            f.processor.processDue()
-            db.dsl.execute("INSERT INTO background_tasks (id, kind, task_key, status, created) VALUES ('x', 'OTHER', 'x', 'PENDING', now())")
-            val before = f.service.findByOrderId("o1").toSet()
-
-            repeat(2) { db.runScript("docs/database/rollback/V7_post_payment_tasks_back.sql") }
-
-            count("post_payment_tasks") shouldBe 3
-            count("background_tasks") shouldBe 1
-            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 3
-            f.service.findByOrderId("o1").toSet() shouldBe before
         }
     })

@@ -74,7 +74,7 @@ version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newe
 Version 1 is the schema of commit `bc16e1f` (2026-10-23) without the tables `product_course` and `queue`, which production does not
 have. `V2__email_series.sql` adds everything newer or missing (these two tables, e-mail templates, workflows and series, search index
 parts, indexes, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
-`V6__drop_queue.sql` drops the unused table `queue` again.
+`V6__drop_queue.sql` drops the unused table `queue` again, `V8__drop_post_payment_tasks.sql` drops the table from V5.
 `V4__roles_not_null_and_media_type_length.sql` removes the last known difference of production: nullable columns in `roles`.
 
 **Before the deploy** run the read-only check. It prints the state of production:
@@ -122,23 +122,23 @@ old version keeps running.
 
 ### V7 - table `background_tasks`
 
-V7 only creates the table. The new application version then moves the rows of `post_payment_tasks` by itself, right after its start and
-each minute. Reason: the old version still writes to the old table until it is stopped. A step that the old version is working on is
-moved after its lease ends (10 minutes).
+V7 only creates the table. The versions deployed with V7 moved the rows of `post_payment_tasks` by themselves. V8 drops the old table.
 
-**After the deploy** check that the old table is empty. The result must be 0 after about 15 minutes:
+### V8 - drop of the table `post_payment_tasks`
+
+**Before the deploy** check that the table is empty. The result must be 0:
 
 `heroku pg:psql -a <app-name> -c 'SELECT count(*) FROM post_payment_tasks'`
 
-**Rollback of the application** to a version before V7. The old version does not know the new table, so waiting steps after payment
-(e.g. access e-mails) would stay there. Do both steps, in this order:
+`docs/database/production-check.sql` checks it too. When it is not 0, do not deploy: the running version moves the rows each minute, a
+step in progress at most after 10 minutes. The migration fails on a table with rows, and the old version keeps running.
 
-1. `heroku rollback -a <app-name>` and wait until the old version runs (`heroku releases -a <app-name>`, `heroku ps -a <app-name>`).
-   Do not run the script sooner, the new version would move the steps to the new table again.
-2. `heroku pg:psql -a <app-name> -f docs/database/rollback/V7_post_payment_tasks_back.sql`
+**During the deploy** the old version runs for a short time after the drop. Its job that moves the rows logs an error
+`relation "post_payment_tasks" does not exist` each minute until it is stopped. Nothing is lost.
 
-The database stays at V7, the old version ignores the new table. The script can be run repeatedly. The next deploy of the new version
-moves the steps again. A step that was in progress during the rollback is repeated after its lease ends.
+**Rollback of the application** to the version before V8 (release v385) needs no change of the database. The same error is in the log each
+minute, steps after payment and e-mail series work. A rollback to a version before V7 is not possible any more, because it needs the
+dropped table.
 
 ### E-mail series in `background_tasks` (no migration)
 
@@ -152,9 +152,11 @@ this column, so no e-mail is sent twice.
 
 **Rollback of the application** to a version before it. The old version does not know the tasks, so planned e-mails would not be sent:
 
-1. `heroku rollback -a <app-name>` and wait until the old version runs, see V7.
+1. `heroku rollback -a <app-name>` and wait until the old version runs (`heroku releases -a <app-name>`, `heroku ps -a <app-name>`).
+   Do not run the script sooner, the new version would move the e-mails to the queue again.
 2. `heroku pg:psql -a <app-name> -f docs/database/rollback/email_series_deliveries_back.sql`
-3. Only for a rollback to a version before V7: run also the script of V7.
+
+Never go back to a version before V7, see V8.
 
 Requests to start a series that were not processed before the rollback wait for the next deploy of the new version.
 

@@ -48,8 +48,9 @@ class EmailWorkflowRunService(
     private fun cancelRun(runId: String, reason: String) {
         val now = clock.instant()
         if (runs.cancel(runId, now, reason)) {
-            deliveries.cancelPendingOfRun(runId, now, reason)
+            // Reason: tasks first, as when an administrator cancels one task. Another order could end in a deadlock.
             taskService.cancelByOwner(EmailSeriesTasks.ownerOfRun(runId), reason)
+            deliveries.cancelPendingOfRun(runId, now, reason)
         }
     }
 

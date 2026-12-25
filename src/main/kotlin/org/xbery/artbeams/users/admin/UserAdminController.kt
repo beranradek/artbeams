@@ -80,10 +80,10 @@ class UserAdminController(
     }
 
     @PostMapping("/save")
-    fun save(request: HttpServletRequest): Any {
+    fun save(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
         val params = ServletRequestParams(request)
         val formData = editFormDef.bind(params)
-        return if (!formData.isValid) {
+        if (!formData.isValid) {
             logger.warn("Form with validation errors: " + formData.validationResult)
             renderEditForm(request, formData.data, formData.validationResult)
         } else {

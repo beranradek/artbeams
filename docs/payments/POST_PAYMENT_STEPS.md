@@ -31,6 +31,7 @@ the e-mail is worse.
 - **Order detail**: state, attempts and last error of each step. **Send access e-mail again** is available for every paid order,
   also for orders paid before this function existed. Finished steps are shown for 90 days.
   **Repeat other failed steps** is shown when there are any.
+- **Background Tasks** (`/admin/background-tasks`): all steps of all orders, see [Background tasks](../BACKGROUND_TASKS.md#administration).
 - **System Events**: `POST_PAYMENT_PROCESSING_FAILED` after the first failure and after the last attempt.
 - **Activity Logs**: `POST_PAYMENT_STEP_REPEATED` when an administrator repeated a step.
 

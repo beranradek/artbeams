@@ -23,7 +23,7 @@ class LoginAsServiceImpl(
 
     override fun loginAsUser(currentUser: User, asUser: User, request: HttpServletRequest) {
         requireAuthorized(currentUser.roles.find { it.name == CommonRoles.ADMIN.roleName }) {
-            "User ${currentUser.login} is not authorized to login as another user"
+            "User ${currentUser.id} is not authorized to login as another user"
         }
 
         // Implemented based on:
@@ -34,10 +34,10 @@ class LoginAsServiceImpl(
         val authentication = loginVerificationService.createAuthenticationToken(asUser.copy(roles = roles))
         if (authentication.isAuthenticated) {
             storeAuthenticated(authentication, request)
-            logger.info("User ${currentUser.login} was logged in as user ${asUser.login}")
+            logger.info("User ${currentUser.id} was logged in as user ${asUser.id}")
         } else {
-            logger.error("Authentication failed for user ${asUser.login}")
-            throw SecurityException("Authentication failed for user ${asUser.login}")
+            logger.error("Authentication failed for user ${asUser.id}")
+            throw SecurityException("Authentication failed for user ${asUser.id}")
         }
     }
 }

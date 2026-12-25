@@ -23,7 +23,7 @@
     <link rel="stylesheet" type="text/css" href="/static/css/sales-styles.css" />
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <#-- Admin-only theme, must stay last to override the common styles -->
-    <link rel="stylesheet" type="text/css" href="/static/css/admin-ui.css?v15" />
+    <link rel="stylesheet" type="text/css" href="/static/css/admin-ui.css?v16" />
 
     <#include "/commonScripts.ftl">
   </head>
@@ -89,6 +89,9 @@
               <a class="nav-link" href="/admin/system-events" role="menuitem">System Events</a>
             </li>
             <li class="nav-item nav-secondary-inline" role="none">
+              <a class="nav-link" href="/admin/background-tasks" role="menuitem">Background Tasks</a>
+            </li>
+            <li class="nav-item nav-secondary-inline" role="none">
               <a class="nav-link" href="/admin/search-console" role="menuitem">Search Console</a>
             </li>
             <li class="nav-item dropdown nav-more" role="none">
@@ -102,6 +105,7 @@
                 <li><a class="dropdown-item" href="/admin/email-workflows">E-mail workflows</a></li>
                 <li><a class="dropdown-item" href="/admin/activity-logs">Activity Logs</a></li>
                 <li><a class="dropdown-item" href="/admin/system-events">System Events</a></li>
+                <li><a class="dropdown-item" href="/admin/background-tasks">Background Tasks</a></li>
                 <li><a class="dropdown-item" href="/admin/search-console">Search Console</a></li>
               </ul>
             </li>

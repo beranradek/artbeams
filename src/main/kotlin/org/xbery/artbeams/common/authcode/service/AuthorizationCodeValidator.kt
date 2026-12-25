@@ -113,7 +113,7 @@ class AuthorizationCodeValidator(
         tokenPayload
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         val msg = "Decryption of authorization code failed: ${e::class.simpleName}"
-        logger.warn(msg, e)
+        logger.warn(msg)
         throw InvalidAuthorizationCodeException(
             InvalidAuthorizationCode.DECRYPTION_FAILED,
             msg

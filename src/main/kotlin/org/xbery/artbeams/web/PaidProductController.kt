@@ -17,6 +17,7 @@ import org.xbery.artbeams.common.error.InvalidInputException
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.seo.StructuredDataGenerator
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
@@ -279,7 +280,7 @@ class PaidProductController(
         } catch (e: Exception) {
             // Don't block the order on validation errors, just log them
             // The invoicing system has already confirmed the order
-            logger.error("SimpleShop product validation error for product $simpleShopProductId: ${e.message}", e)
+            logger.error("SimpleShop product validation error for product $simpleShopProductId: ${BackgroundTaskErrors.stackTrace(e)}")
         }
     }
 
@@ -295,14 +296,14 @@ class PaidProductController(
             if (e.statusCode == StatusCode.FORBIDDEN) {
                 logger.warn("Rejected SimpleShop '$callbackName' callback for product $slug: ${e.message}")
             } else {
-                logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${e.message}", e)
+                logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${BackgroundTaskErrors.stackTrace(e)}")
             }
             ResponseEntity.status(status).body(status.toString())
         } catch (e: IllegalArgumentException) {
-            logger.error("SimpleShop '$callbackName' callback for product $slug has invalid input: ${e.message}", e)
+            logger.error("SimpleShop '$callbackName' callback for product $slug has invalid input: ${BackgroundTaskErrors.stackTrace(e)}")
             ResponseEntity.status(HttpStatus.BAD_REQUEST).body(HttpStatus.BAD_REQUEST.toString())
         } catch (e: Exception) {
-            logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${e.message}", e)
+            logger.error("SimpleShop '$callbackName' callback for product $slug failed: ${BackgroundTaskErrors.stackTrace(e)}")
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(HttpStatus.INTERNAL_SERVER_ERROR.toString())
         }
 
@@ -334,7 +335,7 @@ class PaidProductController(
         user: User
     ) {
         requireFound(order.items.find { it.productId == product.id && it.quantity > 0 && it.createdBy == user.id }) {
-            "Order item of user ${user.login} was not found for product ${product.slug} and orderNumber ${order.orderNumber}"
+            "Order item of user ${user.id} was not found for product ${product.slug} and orderNumber ${order.orderNumber}"
         }
     }
 

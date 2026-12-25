@@ -68,7 +68,7 @@ class CommentServiceImpl(
         }
         updatedComment
     } catch (ex: Exception) {
-        logger.error("Update of comment ${edited.id} finished with error ${ex.message}", ex)
+        logger.error("Update of comment ${edited.id} finished with error ${BackgroundTaskErrors.describe(ex)}")
         throw ex
     }
 
@@ -105,14 +105,14 @@ class CommentServiceImpl(
 
     private fun approvedOrWaiting(comment: Comment): Comment {
         if (spamDetector.isSpam(comment.comment, comment.userName, comment.email)) {
-            logger.info("Comment detected as spam: userName=${comment.userName}, email=${comment.email}, comment=${comment.comment}")
+            logger.info("Comment ${comment.id} of entity ${comment.entityKey.entityId} detected as spam")
             val spamComment = comment.copy(state = CommentState.WAITING_FOR_APPROVAL)
 
             // Send admin notification about spam detection
             try {
                 adminNotificationService.sendSpamDetectedNotification(spamComment)
             } catch (e: Exception) {
-                logger.error("Failed to send admin notification for spam comment", e)
+                logger.error("Failed to send admin notification for spam comment: ${BackgroundTaskErrors.describe(e)}")
             }
 
             return spamComment
@@ -167,12 +167,9 @@ class CommentServiceImpl(
                         """.trimIndent()
 
                         mailSender.sendMailWithHtml(user.email, subject, htmlBody)
-                        logger.info("Comment notification sent to ${user.email} for article '${article.title}'")
+                        logger.info("Comment notification sent to user ${user.id} for article '${article.title}'")
                     } else {
-                        val login = user?.login ?: "unknown"
-                        val firstName = user?.firstName ?: ""
-                        val lastName = user?.lastName ?: ""
-                        logger.warn("Author $login/$firstName $lastName has no email set.")
+                        logger.warn("Author ${article.createdBy} has no email set.")
                     }
                 }
             }

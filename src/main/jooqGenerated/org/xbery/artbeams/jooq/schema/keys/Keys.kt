@@ -32,7 +32,6 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
-import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests
@@ -67,7 +66,6 @@ import org.xbery.artbeams.jooq.schema.tables.records.MediaRecord
 import org.xbery.artbeams.jooq.schema.tables.records.NewsSubscriptionRecord
 import org.xbery.artbeams.jooq.schema.tables.records.OrderItemsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.OrdersRecord
-import org.xbery.artbeams.jooq.schema.tables.records.PostPaymentTasksRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductCourseRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.RefundRequestsRecord
@@ -113,8 +111,6 @@ val CONSTRAINT_62: UniqueKey<MediaRecord> = Internal.createUniqueKey(Media.MEDIA
 val CONSTRAINT_7A1: UniqueKey<NewsSubscriptionRecord> = Internal.createUniqueKey(NewsSubscription.NEWS_SUBSCRIPTION, DSL.name("CONSTRAINT_7A1"), arrayOf(NewsSubscription.NEWS_SUBSCRIPTION.ID), true)
 val CONSTRAINT_7: UniqueKey<OrderItemsRecord> = Internal.createUniqueKey(OrderItems.ORDER_ITEMS, DSL.name("CONSTRAINT_7"), arrayOf(OrderItems.ORDER_ITEMS.ID), true)
 val CONSTRAINT_C3: UniqueKey<OrdersRecord> = Internal.createUniqueKey(Orders.ORDERS, DSL.name("CONSTRAINT_C3"), arrayOf(Orders.ORDERS.ID), true)
-val CONSTRAINT_40: UniqueKey<PostPaymentTasksRecord> = Internal.createUniqueKey(PostPaymentTasks.POST_PAYMENT_TASKS, DSL.name("CONSTRAINT_40"), arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.ID), true)
-val CONSTRAINT_407B: UniqueKey<PostPaymentTasksRecord> = Internal.createUniqueKey(PostPaymentTasks.POST_PAYMENT_TASKS, DSL.name("CONSTRAINT_407B"), arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.TASK_TYPE, PostPaymentTasks.POST_PAYMENT_TASKS.SUBJECT_ID), true)
 val CONSTRAINT_E5: UniqueKey<ProductCourseRecord> = Internal.createUniqueKey(ProductCourse.PRODUCT_COURSE, DSL.name("CONSTRAINT_E5"), arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID, ProductCourse.PRODUCT_COURSE.COURSE_ID), true)
 val CONSTRAINT_C: UniqueKey<ProductsRecord> = Internal.createUniqueKey(Products.PRODUCTS, DSL.name("CONSTRAINT_C"), arrayOf(Products.PRODUCTS.ID), true)
 val CONSTRAINT_18: UniqueKey<RefundRequestsRecord> = Internal.createUniqueKey(RefundRequests.REFUND_REQUESTS, DSL.name("CONSTRAINT_18"), arrayOf(RefundRequests.REFUND_REQUESTS.ID), true)
@@ -141,7 +137,6 @@ val CONSTRAINT_455: ForeignKey<EmailWorkflowStepsRecord, EmailWorkflowsRecord> =
 val CONSTRAINT_4559: ForeignKey<EmailWorkflowStepsRecord, EmailTemplatesRecord> = Internal.createForeignKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_4559"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.EMAIL_TEMPLATE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_1, arrayOf(EmailTemplates.EMAIL_TEMPLATES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val ORDER_FK: ForeignKey<OrderItemsRecord, OrdersRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("order_fk"), arrayOf(OrderItems.ORDER_ITEMS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val ORDERED_PRODUCT_FK: ForeignKey<OrderItemsRecord, ProductsRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("ordered_product_fk"), arrayOf(OrderItems.ORDER_ITEMS.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
-val CONSTRAINT_407: ForeignKey<PostPaymentTasksRecord, OrdersRecord> = Internal.createForeignKey(PostPaymentTasks.POST_PAYMENT_TASKS, DSL.name("CONSTRAINT_407"), arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_ORDER_FK: ForeignKey<RefundRequestsRecord, OrdersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_order_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_USER_FK: ForeignKey<RefundRequestsRecord, UsersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_user_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val USER_ACTIVITY_LOG_USER_FK: ForeignKey<UserActivityLogRecord, UsersRecord> = Internal.createForeignKey(UserActivityLog.USER_ACTIVITY_LOG, DSL.name("user_activity_log_user_fk"), arrayOf(UserActivityLog.USER_ACTIVITY_LOG.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)

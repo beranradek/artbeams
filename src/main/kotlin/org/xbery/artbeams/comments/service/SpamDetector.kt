@@ -32,7 +32,7 @@ open class SpamDetector(
             pattern.matcher(normalizedComment).find()
         }
         if (spam) {
-            logger.info("Spam: Suspicious pattern in comment: $comment")
+            logger.info("Spam: Suspicious pattern in comment")
         }
         return spam
     }
@@ -45,7 +45,7 @@ open class SpamDetector(
                 pattern.matcher(email).find()
             }
         if (spam) {
-            logger.info("Spam: Suspicious email: $email")
+            logger.info("Spam: Suspicious email")
         }
         return spam
     }
@@ -57,7 +57,7 @@ open class SpamDetector(
             pattern.matcher(normalizedUsername).find()
         }
         if (spam) {
-            logger.info("Spam: Suspicious username: $userName")
+            logger.info("Spam: Suspicious username")
         }
         return spam
     }
@@ -69,7 +69,7 @@ open class SpamDetector(
             pattern.matcher(normalizedComment).find()
         }
         if (spam) {
-            logger.info("Spam: Suspicious content in comment: $comment")
+            logger.info("Spam: Suspicious content in comment")
         }
         return spam
     }
@@ -81,7 +81,7 @@ open class SpamDetector(
             pattern.matcher(normalizedComment).find()
         }
         if (spam) {
-            logger.info("Spam: Suspicious link in comment: $comment")
+            logger.info("Spam: Suspicious link in comment")
         }
         return spam
     }
@@ -104,7 +104,7 @@ open class SpamDetector(
         // The threshold is set to 2% of the text - adjust as needed
         val spam = czechCharCount < comment.length * 0.02
         if (spam) {
-            logger.info("Spam: Non-Czech content detected in comment: $comment")
+            logger.info("Spam: Non-Czech content detected in comment")
         }
         return spam
     }

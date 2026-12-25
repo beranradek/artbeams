@@ -1,4 +1,4 @@
--- Read-only check of production before the first deploy with Flyway. See docs/database/migrations.md
+-- Read-only check of production before a deploy, mainly before the first one with Flyway. See docs/database/migrations.md
 -- heroku pg:psql -a <app-name> -f docs/database/production-check.sql
 -- PROBLEM = do not deploy, a migration or the application would fail. WARNING = deploy is possible, fix it later by a migration.
 -- info = harmless difference, or what the first deploy will do. OK = as expected.
@@ -250,11 +250,16 @@ WITH expected_columns AS (
     UNION ALL
     SELECT 17, 'Flyway history', 'info', CASE WHEN to_regclass('public.flyway_schema_history') IS NULL
         THEN 'none, the first deploy marks the baseline' ELSE 'exists, Flyway has already run' END
+    UNION ALL
+    -- Reason: query_to_xml reads the table only when it exists, a usual subquery would fail without it.
+    SELECT 18, 'rows in tables to be dropped', 'PROBLEM', 'post_payment_tasks is not empty, V8 would fail'
+    WHERE CASE WHEN to_regclass('public.post_payment_tasks') IS NULL THEN FALSE
+        ELSE query_to_xml('SELECT 1 FROM public.post_payment_tasks LIMIT 1', FALSE, TRUE, '')::text LIKE '%<row%' END
 ), items (sort, item) AS (
     VALUES (1, 'PostgreSQL is 13 or newer'), (2, 'rights to change the schema'), (3, 'extensions'), (4, 'missing tables'),
         (6, 'missing columns'), (7, 'column types'), (8, 'column lengths'), (9, 'NOT NULL'), (10, 'defaults'),
         (11, 'primary keys and unique indexes'), (12, 'foreign keys'), (13, 'other indexes'), (14, 'search trigger'),
-        (16, 'number sequence of orders')
+        (16, 'number sequence of orders'), (18, 'rows in tables to be dropped')
 )
 SELECT result, item, note FROM (
     SELECT sort, severity AS result, item, string_agg(finding, '; ' ORDER BY finding) AS note FROM findings GROUP BY sort, severity, item

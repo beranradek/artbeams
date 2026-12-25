@@ -42,7 +42,7 @@ class NewsSubscriptionService(
 
         val groupId = appConfig.requireConfig("news.subscription.confirmation.groupId")
         mailingApi.resubscribeToGroup(trimmedEmail, "", groupId, ipAddress)
-        logger.info("Successfully added $trimmedEmail to MailerLite newsletter subscription approval group $groupId")
+        logger.info("Successfully added subscription ${subscription.id} to MailerLite newsletter subscription approval group $groupId")
         return subscription
     }
 
@@ -67,12 +67,14 @@ class NewsSubscriptionService(
         // This removes the subscriber from group if already present, then re-adds them
         val groupId = appConfig.requireConfig("news.subscription.groupId")
         mailingApi.resubscribeToGroup(trimmedEmail, "", groupId, ipAddress)
-        logger.info("Successfully added $trimmedEmail to MailerLite newsletter group $groupId as confirmed subscriber (with workflow trigger)")
+        logger.info(
+            "Successfully added subscription ${subscription.id} to MailerLite newsletter group $groupId as confirmed subscriber (with workflow trigger)"
+        )
 
         // Renew consent to create fresh consent with current valid_from timestamp
         // This revokes any existing consent and creates a new one
         consentService.renewConsent(trimmedEmail, ConsentType.NEWS)
-        logger.info("Renewed NEWS consent for $trimmedEmail")
+        logger.info("Renewed NEWS consent of subscription ${subscription.id}")
 
         return true
     }

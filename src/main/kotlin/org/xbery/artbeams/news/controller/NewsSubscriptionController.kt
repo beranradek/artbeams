@@ -14,6 +14,7 @@ import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.form.FormErrors
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.news.service.NewsSubscriptionService
 import jakarta.servlet.http.HttpServletRequest
 
@@ -43,11 +44,7 @@ class NewsSubscriptionController(
             val ipAddress: String = request.remoteAddr
             val recaptchaResult = recaptchaService.verifyRecaptcha(request)
             if (!recaptchaResult.success) {
-                logger.warn(
-                    "Captcha token was incorrect, score=${recaptchaResult.score}, " +
-                        "for news subscription email=${subscriptionData.email}, " +
-                        "IP=$ipAddress"
-                )
+                logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for news subscription")
                 subscriptionFormResponse(FormErrors.formDataWithCaptchaInvalidError(formData), request)
             } else {
                 val email = subscriptionData.email
@@ -57,10 +54,10 @@ class NewsSubscriptionController(
                 } else {
                     try {
                         newsSubscriptionService.subscribeToNewsletter(email, ipAddress)
-                        logger.info("Successfully processed news subscription for email: $email")
+                        logger.info("Successfully processed news subscription")
                         ajaxRedirect("/news/confirmation")
                     } catch (ex: Exception) {
-                        logger.error("Error while processing news subscription email=$email: ${ex.message}", ex)
+                        logger.error("Error while processing news subscription: ${BackgroundTaskErrors.stackTrace(ex)}")
                         subscriptionFormResponse(FormErrors.formDataWithInternalError(formData), request)
                     }
                 }
@@ -81,11 +78,11 @@ class NewsSubscriptionController(
      * An HTML page about successful subscription is rendered.
      */
     @GetMapping("/confirm")
-    fun confirmSubscription(request: HttpServletRequest): Any {
-        val email = requireNotNull(findEmailInRequest(request))
+    fun confirmSubscription(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
+        val email = requireNotNull(findEmailInRequest(request)) { "Email is missing" }
         // Creates or updates user (possible new registration can be created). Adds consent to user.
         newsSubscriptionService.confirmSubscription(email, request.remoteAddr)
-        return redirect("/news/confirmed")
+        redirect("/news/confirmed")
     }
 
     @GetMapping("/confirmed")
