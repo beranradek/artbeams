@@ -1,0 +1,95 @@
+/*
+ * Footer of all public pages, see templates/components/modernFooter.ftl.
+ * A part of styles.css. Login pages and member section have other base styles and link this file separately,
+ * so it must not depend on variables and rules of other files (except Bootstrap).
+ */
+.page-footer {
+  --footer-background: #0a1622;
+  --footer-text: #f1f0fb;
+  --footer-accent: #33c3f0;
+  --footer-highlight: #ffd700;
+  position: relative;
+  /* At the bottom of the window also on short pages, body is a flex column */
+  margin-top: auto;
+  background-color: var(--footer-background);
+  color: var(--footer-text);
+  font-family: 'Inter', sans-serif;
+  padding: 3rem 0 2rem;
+}
+
+.page-footer .btn {
+  font-weight: 400;
+}
+
+.page-footer .text-secondary-custom {
+  color: var(--footer-accent);
+}
+
+/* Footer headings and links with improved contrast */
+.footer-heading {
+  color: var(--footer-accent);
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 1.5rem;
+}
+
+.footer-link {
+  color: var(--footer-text);
+  opacity: 0.9;
+  display: block;
+  margin-bottom: 0.5rem;
+  text-decoration: none;
+  transition: all 0.3s;
+}
+
+.footer-link:hover {
+  opacity: 1;
+  color: var(--footer-highlight);
+  text-decoration: underline;
+}
+
+/* Footer social icons */
+.footer-social-icon {
+  color: var(--footer-highlight);
+  background-color: rgba(255, 255, 255, 0.15);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  transition: all 0.3s;
+  text-decoration: none;
+}
+
+.footer-social-icon:hover {
+  background-color: var(--footer-accent);
+  color: var(--footer-background);
+  transform: translateY(-3px);
+}
+
+.footer-line {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 768px) {
+  .page-footer {
+    padding: 2rem 0 1rem;
+  }
+
+  .footer-heading {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+}
+
+/* Same width as on other pages, common-styles.css makes the container wider */
+@media (min-width: 1400px) {
+  .page-footer .container {
+    max-width: 1420px;
+  }
+}

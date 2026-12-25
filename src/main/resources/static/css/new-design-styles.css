@@ -23,8 +23,6 @@
   /* Dark text */
   --text-light: #ffffff;
   /* Light text */
-  --footer-text: #f1f0fb;
-  /* Very light blue-white for footer text */
 }
 
 body {
@@ -263,8 +261,4 @@ main.container > .blog-main {
   float: right;
   padding: 10px;
   cursor: pointer;
-}
-
-.footer-line {
-  background-color: rgba(255, 255, 255, 0.2);
 }

@@ -216,6 +216,7 @@ ${websiteJsonLd?no_esc}
   <link href="/static/css/new-design-styles.css?v1" type="text/css" rel="stylesheet">
   <link href="/static/css/new-hero-styles.css?v1" type="text/css" rel="stylesheet">
   <link href="/static/css/new-components.css?v1" type="text/css" rel="stylesheet">
+  <link href="/static/css/footer.css?v1" type="text/css" rel="stylesheet">
   <link href="/static/css/responsive-images.css?v1" type="text/css" rel="stylesheet">
   -->
   <#-- Critical CSS loaded synchronously -->
@@ -264,7 +265,7 @@ ${websiteJsonLd?no_esc}
   </#if>
 
   </head>
-  <body class="d-flex flex-column h-100" id="body-element">
+  <body class="d-flex flex-column min-vh-100" id="body-element">
     
     <@navbar.modernNavbar />
 

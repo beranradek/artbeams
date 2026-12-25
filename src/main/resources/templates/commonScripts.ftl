@@ -1,4 +1,4 @@
-<script nonce="${_cspNonce}">
+<script nonce="${_cspNonce!}">
     /* Function for running handler on click event on given element. */
     function registerOnClickHandler(elementId, handler) {
         var element = document.getElementById(elementId);
@@ -46,7 +46,9 @@
      * its inner HTML content with htmlContent of AJAX response body.
      */
     function ajaxHandleFormWithClass(formClass, useRecaptcha) {
-        document.querySelector('.' + formClass).addEventListener('submit', function (event) {
+        const form = document.querySelector('.' + formClass);
+        if (!form) return;
+        form.addEventListener('submit', function (event) {
           event.preventDefault();
           var formElement = this;
           const formData = new FormData(formElement);

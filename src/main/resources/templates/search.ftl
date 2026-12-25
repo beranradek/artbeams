@@ -8,7 +8,7 @@
       <#if searchQuery?length < 2>
         <p class="text-muted"><span data-i18n-key="search.enter.more.chars">Zadejte prosím více znaků.</span></p>
       <#else>
-        <p class="text-muted">Nalezeno <strong>${totalResults!0}</strong> výsledků</p>
+        <p class="text-muted">Počet výsledků: <strong>${totalResults!0}</strong></p>
       </#if>
     </div>
   </div>
@@ -86,7 +86,7 @@
         "title": result.title,
         "perex": result.description!"",
         "image": result.metadata.image!"",
-        "validFrom": .now
+        "validFrom": result.validFrom
       }>
       <@articleCard.articleCardModern article=article />
     </#list>

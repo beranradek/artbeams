@@ -14,6 +14,7 @@ concurrency:
 
 env:
   HEROKU_APP_NAME: ${{ vars.HEROKU_APP_NAME }}
+  HEALTH_CHECK_URL: ${{ vars.HEALTH_CHECK_URL || 'https://www.vysnenezdravi.cz/health' }}
 
 jobs:
   deploy:
@@ -62,7 +63,7 @@ jobs:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
         run: heroku apps:info -a "$HEROKU_APP_NAME" >/dev/null
 
-      - name: Deploy to Heroku and check DB migrations (release phase)
+      - name: Deploy to Heroku, check DB migrations (release phase) and health of the website
         env:
           HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
         run: |

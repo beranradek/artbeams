@@ -50,7 +50,7 @@ class WebController(
 ) : BaseController(controllerComponents) {
 
     private val articlesPerPageLimit: Int = 20
-    private val searchLimit: Int = 20
+    private val searchLimit: Int = 50
     private val latestArticlesSidebarLimit: Int = 5
     private val searchSemaphore = Semaphore(3, true)
 

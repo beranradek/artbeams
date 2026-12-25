@@ -15,8 +15,6 @@ This guide documents the complete implementation of the advanced search suggesti
 
 #### 2. Migration Scripts
 - Schema is part of the Flyway baseline, see [database/migrations.md](database/migrations.md)
-- **Location**: `docs/database/legacy-migrations/czech_fts_setup.sql`
-- Optional Czech language FTS configuration guide
 
 #### 3. Domain Models
 - **Location**: `src/main/kotlin/org/xbery/artbeams/search/domain/`
@@ -28,8 +26,8 @@ This guide documents the complete implementation of the advanced search suggesti
 #### 4. Repository Layer
 - **Location**: `src/main/kotlin/org/xbery/artbeams/search/repository/`
 - `SearchIndexRepository.kt` - JOOQ repository with:
-  - Trigram-based autocomplete queries
-  - Full-text search with ts_rank ranking
+  - Autocomplete queries
+  - Search with ranking
   - Entity management methods
 - `SearchIndexMapper.kt` - Database to domain mapping
 - `SearchIndexUnmapper.kt` - Domain to database mapping
@@ -107,37 +105,6 @@ fun reindexSearch(): String {
 }
 ```
 
-### Step 5: (Optional) Configure Czech Language Support
-
-If you want advanced Czech stemming and lemmatization:
-
-1. Download Czech Hunspell dictionary files:
-   - https://github.com/LibreOffice/dictionaries/tree/master/cs_CZ
-   - Files: `cs_CZ.dic`, `cs_CZ.aff`
-
-2. Download Czech stopwords:
-   - https://github.com/stopwords-iso/stopwords-cs
-
-3. Place files in PostgreSQL's tsearch_data directory:
-   ```bash
-   # Find the directory
-   pg_config --sharedir
-   # Example: /usr/share/postgresql/14/tsearch_data/
-
-   # Rename and copy files
-   cp cs_CZ.dic /path/to/tsearch_data/czech.dict
-   cp cs_CZ.aff /path/to/tsearch_data/czech.affix
-   cp stopwords-cs.txt /path/to/tsearch_data/czech.stop
-   ```
-
-4. Run Czech FTS setup:
-   ```bash
-   psql -U your_username -d your_database
-   \i docs/database/legacy-migrations/czech_fts_setup.sql
-   ```
-
-5. Uncomment the Czech configuration in `czech_fts_setup.sql`
-
 ## Features
 
 ### Autocomplete Suggestions
@@ -149,15 +116,16 @@ If you want advanced Czech stemming and lemmatization:
   - Rubriky (Categories)
   - Produkty (Products)
 - **Keyboard Navigation**: Arrow keys, Enter, Escape
-- **Caching**: 1 hour cache for frequent queries
+- **Caching**: until the search index changes
 
 ### Full Search
-- **Technology**: PostgreSQL full-text search (tsvector/tsquery)
-- **Ranking**: ts_rank_cd (cover density) for relevance
-- **Languages**:
-  - Default: "simple" (no stemming)
-  - Optional: "czech" (with Hunspell dictionaries)
-- **Fallback**: Graceful fallback from Czech to simple if Czech not configured
+- **All words** of the query must be found in the title, description (perex) or keywords, regardless of case and diacritics
+- **Czech word forms** (`CzechWordForms`): usual endings are removed from each word and the rest is matched from the start of a word
+  with a PostgreSQL regular expression. "migréna" finds "migréně", "spánek" finds "spánku" and "spánkové".
+  No dictionary or DB extension is needed. Changes inside of the stem are not covered ("kniha" does not find "knize")
+- **Short words**: a stem with 3 or 4 letters matches only with known endings, words with 1 or 2 letters only exactly.
+  Parts of words ("klid" in "neklid") are found only for queries with 4 and more characters
+- **Ranking**: whole phrase in the title, exact word in the title, other form in the title, exact word in the text, other form in the text
 
 ### Search Results Page
 - **Categorized Display**: Separate sections for categories, products, articles
@@ -166,23 +134,16 @@ If you want advanced Czech stemming and lemmatization:
 - **Total Count**: Displays total results found
 
 ### Performance
-- **Autocomplete**: <30ms (trigram index)
-- **Full Search**: <100ms (GIN FTS index)
-- **Indexing**: Real-time on entity save + nightly batch
-- **Caching**: Suggestions cached for 1 hour
+- The query reads the whole `search_index` table. This is fine for hundreds of entries, a big website would need an index on
+  normalized words
+- Results are cached until the search index changes (save of an entity, nightly or manual reindex)
 
 ## Architecture Decisions
 
-### Why PostgreSQL Native FTS?
-- ✅ No additional infrastructure (no Elasticsearch needed)
-- ✅ ACID compliance with existing data
-- ✅ Excellent performance with GIN indexes
-- ✅ Built-in Czech language support via Hunspell
-- ✅ Lower operational complexity
-
-### Why Two-Tier Search?
-1. **Autocomplete (pg_trgm)**: Fast substring matching for instant feedback
-2. **Full-Text Search (tsvector)**: Comprehensive ranked search with stemming
+### Why not PostgreSQL full-text search?
+- PostgreSQL has no Czech stemmer and Heroku Postgres does not allow custom dictionary files
+- Trigram similarity (`pg_trgm`) also finds unrelated words with similar letters
+- The column `search_vector`, its trigger and indexes are not used by the application now
 
 ### Why Separate Index Table?
 - Optimized for search performance (denormalized)
@@ -203,12 +164,6 @@ If you want advanced Czech stemming and lemmatization:
 **Solution**: Run initial indexing
 ```kotlin
 searchIndexer.reindexAll()
-```
-
-### Issue: Czech stemming not working
-**Solution**: Verify Czech dictionaries are installed and configuration is active
-```sql
-SELECT * FROM pg_ts_config WHERE cfgname = 'czech';
 ```
 
 ### Issue: Autocomplete not showing
@@ -312,9 +267,7 @@ LIMIT 15;
 
 ## Credits
 - Implementation: Claude AI Assistant
-- PostgreSQL FTS: https://www.postgresql.org/docs/current/textsearch.html
 - pg_trgm: https://www.postgresql.org/docs/current/pgtrgm.html
-- Czech Hunspell: https://github.com/LibreOffice/dictionaries
 
 ## Support
 For issues or questions, check:

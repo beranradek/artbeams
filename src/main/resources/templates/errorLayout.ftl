@@ -1,3 +1,4 @@
+<#import "/components/standaloneFooter.ftl" as footer>
 <#macro page>
 <!DOCTYPE html>
 <html lang="cs">
@@ -23,8 +24,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link href="/static/css/styles.css" type="text/css" rel="stylesheet">
 
-  </head>
-  <body class="d-flex flex-column h-100">
+  <link href="/static/css/custom-icons.css?v2" type="text/css" rel="stylesheet">
+
+  <#include "/commonScripts.ftl">
+ </head>
+ <body class="d-flex flex-column min-vh-100" id="body-element">
     <header>
       <!-- Navbar, not fixed to the top (fixed-top), but static -->
       <nav class="navbar navbar-expand-md navbar-light bg-light">
@@ -87,6 +91,8 @@
         <#nested/>
       </div>
   </main>
+
+  <@footer.standaloneFooter />
 
   <!-- Bootstrap core JavaScript -->
   <script nonce="${_cspNonce!}" src="/static/js/bootstrap.min.js"></script>

@@ -53,6 +53,7 @@ abstract class BaseController(
             model["_loggedUser"] = loggedUser
         }
         model["xlat"] = common.localisationRepository.getEntries()
+        model["footerCategories"] = common.findFooterCategories()
 
         // Google Analytics tracking ID (if configured)
         val gaTrackingId = common.configService.findByKey("ga.tracking.id")?.entryValue
