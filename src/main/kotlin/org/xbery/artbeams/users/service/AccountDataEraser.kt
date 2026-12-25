@@ -46,7 +46,8 @@ class AccountDataEraser(
         systemEventLogRepository.clearClientData(userId)
         refundRequestRepository.clearReasonsForUser(userId)
         // Pending codes (e.g. for password reset) must not be usable to revive the anonymized account
-        authorizationCodeRepository.deleteByUserId(userId)
+        // (codes for password setup are stored with the login instead of the user ID).
+        setOf(userId, login).forEach { authorizationCodeRepository.deleteByUserId(it) }
     }
 
     /**

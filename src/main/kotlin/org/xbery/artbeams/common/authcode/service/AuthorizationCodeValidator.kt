@@ -62,8 +62,6 @@ class AuthorizationCodeValidator(
         val authorizationCode = findCode(tokenPayload)
         if (authorizationCode.purpose != purpose) {
             val msg = "Authorization code purpose does not match: " +
-                "code=${tokenPayload.code}, " +
-                "userId=${tokenPayload.userId}, " +
                 "purpose=${tokenPayload.purpose} ($purpose expected)"
             logger.warn(
                 msg,
@@ -75,8 +73,7 @@ class AuthorizationCodeValidator(
             )
         }
         if (authorizationCode.validTo.isBefore(Instant.now())) {
-            val msg = "Authorization code expired: code=${tokenPayload.code}, userId=${tokenPayload.userId}, " +
-                "purpose=${tokenPayload.purpose}"
+            val msg = "Authorization code expired: purpose=${tokenPayload.purpose}"
             logger.warn(
                 msg,
                 null
@@ -89,8 +86,7 @@ class AuthorizationCodeValidator(
         if (authorizationCode.used != null) {
             // but it does not matter if still valid, necessity to validate token
             // before and after displaying a form can be a valid case
-            val msg = "Authorization code was already validated: code=${tokenPayload.code}, userId=${tokenPayload.userId}, " +
-                "purpose=${tokenPayload.purpose}"
+            val msg = "Authorization code was already validated: purpose=${tokenPayload.purpose}"
             logger.debug(
                 msg,
                 null
@@ -116,7 +112,7 @@ class AuthorizationCodeValidator(
         val tokenPayload = objectMapper.readValue(decryptedString, TokenPayload::class.java)
         tokenPayload
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-        val msg = "Decryption of authorization code failed: code=$code, msg=${e.message}"
+        val msg = "Decryption of authorization code failed: ${e::class.simpleName}"
         logger.warn(msg, e)
         throw InvalidAuthorizationCodeException(
             InvalidAuthorizationCode.DECRYPTION_FAILED,
@@ -131,7 +127,7 @@ class AuthorizationCodeValidator(
             tokenPayload.userId
         )
         if (authorizationCode == null) {
-            val msg = "Authorization code not found: code=${tokenPayload.code}, userId=${tokenPayload.userId}, purpose=${tokenPayload.purpose}"
+            val msg = "Authorization code not found: purpose=${tokenPayload.purpose}"
             logger.warn(
                 msg,
                 null

@@ -32,6 +32,7 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
+import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.Queue
@@ -171,6 +172,11 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
     val ORDERS: Orders get() = Orders.ORDERS
 
     /**
+     * The table <code>post_payment_tasks</code>.
+     */
+    val POST_PAYMENT_TASKS: PostPaymentTasks get() = PostPaymentTasks.POST_PAYMENT_TASKS
+
+    /**
      * The table <code>product_course</code>.
      */
     val PRODUCT_COURSE: ProductCourse get() = ProductCourse.PRODUCT_COURSE
@@ -260,6 +266,7 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
         NewsSubscription.NEWS_SUBSCRIPTION,
         OrderItems.ORDER_ITEMS,
         Orders.ORDERS,
+        PostPaymentTasks.POST_PAYMENT_TASKS,
         ProductCourse.PRODUCT_COURSE,
         Products.PRODUCTS,
         Queue.QUEUE,

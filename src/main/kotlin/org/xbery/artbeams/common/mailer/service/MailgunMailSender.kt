@@ -7,6 +7,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.mailer.config.MailgunMailerConfig
+import org.xbery.artbeams.common.security.PersonalDataMasker.maskEmail
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
 
@@ -25,7 +26,7 @@ open class MailgunMailSender(
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
     open fun sendMailWithText(recipientEmail: String, subject: String, body: String, replyTo: String? = null) {
-        logger.info("Sending email $subject to $recipientEmail")
+        logger.info("Sending email $subject to ${maskEmail(recipientEmail)}")
         try {
             val message = Message
                 .builder()
@@ -39,7 +40,7 @@ open class MailgunMailSender(
                 mailerConfig.getDomain(),
                 message
             )
-            logger.info("Email $subject to $recipientEmail was sent successfully.")
+            logger.info("Email $subject to ${maskEmail(recipientEmail)} was sent successfully.")
         } catch (ex: FeignException) {
             logMailerException(subject, recipientEmail, ex)
             systemEventLogService.logError(
@@ -74,7 +75,7 @@ open class MailgunMailSender(
         replyTo: String? = null,
         headers: Map<String, String> = emptyMap()
     ) {
-        logger.info("Sending HTML email $subject to $recipientEmail")
+        logger.info("Sending HTML email $subject to ${maskEmail(recipientEmail)}")
         try {
             val message = Message
                 .builder()
@@ -90,7 +91,7 @@ open class MailgunMailSender(
                 mailerConfig.getDomain(),
                 message
             )
-            logger.info("Email $subject to $recipientEmail was sent successfully.")
+            logger.info("Email $subject to ${maskEmail(recipientEmail)} was sent successfully.")
         } catch (ex: FeignException) {
             logMailerException(subject, recipientEmail, ex)
             systemEventLogService.logError(
@@ -120,7 +121,7 @@ open class MailgunMailSender(
 
     private fun logMailerException(subject: String, recipientEmail: String, ex: FeignException) {
         logger.error(
-            "Error while sending email $subject to $recipientEmail by calling ${mailerConfig.getApiBaseUrl()}.\n" +
+            "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}.\n" +
                 "Response status: ${ex.status()}, headers: ${
                     ex.responseHeaders().map {
                         it.key + ": " + it.value.joinToString(", ")
@@ -132,7 +133,7 @@ open class MailgunMailSender(
 
     private fun logMailerException(subject: String, recipientEmail: String, ex: Exception) {
         logger.error(
-            "Error while sending email $subject to $recipientEmail by calling ${mailerConfig.getApiBaseUrl()}, " +
+            "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}, " +
                 "message: ${ex.message}",
             ex
         )

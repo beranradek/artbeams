@@ -7,6 +7,7 @@ import org.springframework.web.client.HttpStatusCodeException
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.RestTemplate
 import org.xbery.artbeams.common.json.ObjectMappers
+import org.xbery.artbeams.common.security.PersonalDataMasker
 import tools.jackson.databind.ObjectMapper
 
 /**
@@ -74,6 +75,7 @@ abstract class AbstractJsonApi(
 
     /**
      * Sends HTTP request with given request entity. Returns response entity.
+     * Bodies of successful responses are not logged, they may contain personal data.
      *
      * @throws HttpStatusCodeException for Unauthorized, Forbidden, BadRequest, BadGateway and other situations based on unsuccessful response code
      * @throws RestClientException for a server error response, as determined via ResponseErrorHandler.hasError(ClientHttpResponse),
@@ -88,17 +90,14 @@ abstract class AbstractJsonApi(
         val response = restTemplate.exchange(uri, method, requestEntity, String::class.java, uriVariables)
         logger.info(
             "Successful call to " + uri +
-                " with status code " + response.statusCode +
-                ", response: " + response.body
+                " with status code " + response.statusCode
         )
         response
     } catch (e: HttpStatusCodeException) {
         logger.error(
             "Unsuccessful call to " + uri +
                 " with status code " + e.statusCode +
-                ", message " + e.mostSpecificCause.message +
-                ", response: " + e.responseBodyAsString,
-            e.mostSpecificCause
+                ", response: " + PersonalDataMasker.maskEmails(e.responseBodyAsString).take(ERROR_RESPONSE_MAX_LENGTH)
         )
         throw e
     } catch (e: RestClientException) {
@@ -115,4 +114,8 @@ abstract class AbstractJsonApi(
      * @return response converted from JSON
      </T> */
     protected open fun <T> fromJson(entity: HttpEntity<String>, cls: Class<T>): T = objectMapper.readValue(entity.body, cls)
+
+    private companion object {
+        const val ERROR_RESPONSE_MAX_LENGTH = 1000
+    }
 }

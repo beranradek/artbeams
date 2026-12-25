@@ -1,7 +1,10 @@
 <#import "/adminLayout.ftl" as layout>
+<#import "/adminComponents.ftl" as c>
 <@layout.page>
 
 <h1>Order ${order.orderNumber}</h1>
+
+<#if infoMessage??><div class="alert alert-info" role="status">${infoMessage}</div></#if>
 
 <div class="row mb-4">
   <div class="col-md-6">
@@ -98,6 +101,56 @@
     </table>
   </div>
 </div>
+
+<#if order.state.isAfterPayment() || postPaymentTasks?has_content>
+<div class="row mb-4">
+  <div class="col-md-12">
+    <h3>Steps After Payment</h3>
+    <#assign hasOtherFailedStep = false>
+    <@c.table>
+      <thead>
+        <tr>
+          <th scope="col">Step</th>
+          <th scope="col">State</th>
+          <th scope="col">Attempts</th>
+          <th scope="col">Finished</th>
+          <th scope="col">Next attempt</th>
+          <th scope="col">Last error</th>
+        </tr>
+      </thead>
+      <tbody>
+      <#list postPaymentTasks as task>
+        <#if task.status.name() == "FAILED" && task.type.name() != "ACCESS_EMAIL"><#assign hasOtherFailedStep = true></#if>
+        <tr>
+          <td>${task.type.label}</td>
+          <td><@c.postPaymentState task maxAttempts /></td>
+          <td>${task.attempts}</td>
+          <td class="text-nowrap"><#if task.finishedAt??>${task.finishedAt?string["d.M.yyyy, HH:mm"]}<#else>-</#if></td>
+          <td class="text-nowrap"><#if task.nextAttemptAt??>${task.nextAttemptAt?string["d.M.yyyy, HH:mm"]}<#else>-</#if></td>
+          <td>${task.lastError!"-"}</td>
+        </tr>
+      <#else>
+        <@c.emptyRow colspan=6 message="No records. The order was paid before these steps were recorded." />
+      </#list>
+      </tbody>
+    </@c.table>
+    <#if order.state.isAfterPayment()>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <form action="/admin/orders/${order.id}/access-email" method="POST" data-confirm="Send the access e-mail to the customer again?">
+        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+        <button type="submit" class="btn btn-primary">Send access e-mail again</button>
+      </form>
+      <#if hasOtherFailedStep>
+      <form action="/admin/orders/${order.id}/failed-steps" method="POST">
+        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+        <button type="submit" class="btn btn-outline-primary">Repeat other failed steps</button>
+      </form>
+      </#if>
+    </div>
+    </#if>
+  </div>
+</div>
+</#if>
 
 <div class="row">
   <div class="col-md-12">

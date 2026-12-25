@@ -2,6 +2,7 @@ package org.xbery.artbeams.admin.notification
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Service
 import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.comments.domain.Comment
@@ -27,8 +28,9 @@ class AdminNotificationService(
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
     /**
-     * Send notification to admin about new order.
+     * Send notification to admin about new order. Sent in the background, a slow mail provider must not delay the order callback.
      */
+    @Async
     fun sendNewOrderNotification(order: Order) {
         try {
             val adminEmail = appConfig.findConfig("admin.notification.email")
@@ -136,7 +138,7 @@ class AdminNotificationService(
                 htmlBody = htmlBody
             )
 
-            logger.info("Admin notification sent for new order ${order.id} (${order.orderNumber}) to $adminEmail")
+            logger.info("Admin notification sent for new order ${order.id} (${order.orderNumber})")
         } catch (e: Exception) {
             logger.error("Failed to send admin notification for new order ${order.id}", e)
             // Don't throw - notification failure should not break order creation
@@ -176,6 +178,37 @@ class AdminNotificationService(
         } catch (e: Exception) {
             logger.error("Failed to send refund request notification for order ${order.id}", e)
         }
+    }
+
+    /**
+     * Alerts the administrator that a step after the payment failed for good (e.g. the customer did not get the access e-mail).
+     * Unlike other notifications it throws an exception when it cannot be sent, so that the caller can repeat it.
+     *
+     * @param failedSteps names of the failed steps with reasons, without personal data
+     */
+    fun sendPostPaymentFailureAlert(order: Order, failedSteps: List<String>) {
+        val adminEmail = appConfig.findConfig("admin.notification.email")
+        if (adminEmail.isNullOrBlank()) {
+            logger.warn("Admin notification email not configured, post-payment failure of order ${order.id} is visible only in administration")
+            return
+        }
+        val orderAdminUrl = "${appConfig.findConfig("web.baseUrl") ?: "http://localhost:8080"}/admin/orders/${order.id}"
+        val steps = failedSteps.joinToString("") { "<li>${HtmlUtils.htmlEscape(it)}</li>" }
+        val htmlBody = """
+            <!DOCTYPE html>
+            <html><body style="font-family: sans-serif; line-height: 1.6; color: #333;">
+            <h2>Zaplacená objednávka vyžaduje vaši kontrolu</h2>
+            <p>Po zaplacení objednávky <strong>${HtmlUtils.htmlEscape(order.orderNumber)}</strong> se ani opakovaně nepodařilo dokončit:</p>
+            <ul>$steps</ul>
+            <p>Zákazník možná nedostal e-mail s přístupem k produktu. Automatické pokusy skončily, spusťte je znovu v detailu objednávky.</p>
+            <p><a href="${HtmlUtils.htmlEscape(orderAdminUrl)}">Otevřít objednávku v administraci</a></p>
+            </body></html>
+        """.trimIndent()
+        mailSender.sendMailWithHtml(
+            recipientEmail = adminEmail,
+            subject = "Zaplacená objednávka č. ${order.orderNumber} vyžaduje kontrolu",
+            htmlBody = htmlBody
+        )
     }
 
     /**

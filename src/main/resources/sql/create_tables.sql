@@ -337,6 +337,28 @@ ALTER TABLE order_items ADD CONSTRAINT order_fk FOREIGN KEY (order_id) REFERENCE
 CREATE INDEX idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX idx_order_items_product_id ON order_items (product_id);
 
+-- Outbox of steps that follow a confirmed payment, retried in the background until they are done or the attempts run out.
+CREATE TABLE post_payment_tasks (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    order_id VARCHAR(40) NOT NULL REFERENCES orders (id) ON DELETE CASCADE,
+    task_type VARCHAR(20) NOT NULL,
+    -- Order item ID of a step done for each item, otherwise the order ID. Unique with the type: each step exists only once.
+    subject_id VARCHAR(40) NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    created timestamp NOT NULL,
+    next_attempt_at timestamp DEFAULT NULL,
+    -- Set only while an application instance works on the task. Another one may take it over after this time.
+    claimed_until timestamp DEFAULT NULL,
+    finished_at timestamp DEFAULT NULL,
+    -- Without personal data.
+    last_error VARCHAR(500) DEFAULT NULL,
+    UNIQUE (task_type, subject_id)
+);
+CREATE INDEX idx_post_payment_tasks_order_id ON post_payment_tasks (order_id);
+CREATE INDEX idx_post_payment_tasks_due ON post_payment_tasks (next_attempt_at) WHERE status = 'PENDING';
+CREATE INDEX idx_post_payment_tasks_failed ON post_payment_tasks (order_id) WHERE status = 'FAILED';
+
 CREATE TABLE comments (
 	id VARCHAR(40) NOT NULL PRIMARY KEY,
 	parent_id VARCHAR(40) DEFAULT NULL,

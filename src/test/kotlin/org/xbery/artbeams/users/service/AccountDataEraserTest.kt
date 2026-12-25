@@ -43,6 +43,7 @@ class AccountDataEraserTest :
             verify { userActivityLogRepository.clearClientData("user-1") }
             verify { systemEventLogRepository.clearClientData("user-1") }
             verify { authorizationCodeRepository.deleteByUserId("user-1") }
+            verify { authorizationCodeRepository.deleteByUserId("Jane@Example.com") }
             verify { refundRequestRepository.clearReasonsForUser("user-1") }
         }
 

@@ -7,12 +7,17 @@ import net.formio.validation.ValidationResult
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.ModelAndView
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.orders.admin.service.OrderCreatingAdminService
 import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.service.OrderService
+import org.xbery.artbeams.postpayment.domain.PostPaymentTask
+import org.xbery.artbeams.postpayment.domain.PostPaymentTaskType
+import org.xbery.artbeams.postpayment.service.PostPaymentRetryPolicy
+import org.xbery.artbeams.postpayment.service.PostPaymentTaskService
 import org.xbery.artbeams.refunds.service.RefundRequestService
 import jakarta.servlet.http.HttpServletRequest
 
@@ -26,6 +31,7 @@ class OrderAdminController(
     private val orderService: OrderService,
     private val orderCreatingAdminService: OrderCreatingAdminService,
     private val refundRequestService: RefundRequestService,
+    private val postPaymentTaskService: PostPaymentTaskService,
     private val common: ControllerComponents
 ) : BaseController(common) {
     private val tplBasePath: String = "admin/orders"
@@ -51,7 +57,10 @@ class OrderAdminController(
             "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name },
             "searchTerm" to (searchTerm ?: ""),
             "stateFilter" to (stateFilter ?: ""),
-            "openRefundRequestCount" to refundRequestService.countOpenRequests()
+            "openRefundRequestCount" to refundRequestService.countOpenRequests(),
+            "failedOrders" to postPaymentTaskService.findOrdersWithFailedStep(),
+            "accessEmails" to findAccessEmails(resultPage.records.map { it.id }),
+            "maxAttempts" to PostPaymentRetryPolicy.MAX_ATTEMPTS
         )
         return ModelAndView("$tplBasePath/orderList", model)
     }
@@ -118,7 +127,9 @@ class OrderAdminController(
         val model = createModel(
             request,
             "order" to order,
-            "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name }
+            "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name },
+            "postPaymentTasks" to postPaymentTaskService.findByOrderId(id),
+            "maxAttempts" to PostPaymentRetryPolicy.MAX_ATTEMPTS
         )
         return ModelAndView("$tplBasePath/orderDetail", model)
     }
@@ -132,6 +143,41 @@ class OrderAdminController(
         orderService.updateOrderNotes(id, notes)
         return redirect("/admin/orders/$id")
     }
+
+    /** Sends the access e-mail (password setup or member section login) of a paid order again. */
+    @PostMapping("/{id}/access-email")
+    fun resendAccessEmail(
+        @PathVariable("id") id: String,
+        request: HttpServletRequest,
+        redirectAttributes: RedirectAttributes
+    ): Any = tryOrErrorResponse(request) {
+        val admin = common.getLoggedUser(request) ?: return@tryOrErrorResponse unauthorized(request)
+        val message = if (postPaymentTaskService.resendAccessEmail(id, admin.id)) {
+            "The access e-mail is being sent. Reload the page in a while to see the result."
+        } else {
+            "The access e-mail is being sent now or was sent less than a minute ago, so it was not sent again."
+        }
+        redirectAttributes.addFlashAttribute("infoMessage", message)
+        redirect("/admin/orders/$id")
+    }
+
+    /** Repeats the other failed steps that follow the payment. */
+    @PostMapping("/{id}/failed-steps")
+    fun repeatFailedSteps(
+        @PathVariable("id") id: String,
+        request: HttpServletRequest,
+        redirectAttributes: RedirectAttributes
+    ): Any = tryOrErrorResponse(request) {
+        val admin = common.getLoggedUser(request) ?: return@tryOrErrorResponse unauthorized(request)
+        val count = postPaymentTaskService.repeatFailedSteps(id, admin.id)
+        redirectAttributes.addFlashAttribute("infoMessage", "Repeated steps: $count. Reload the page in a while to see the result.")
+        redirect("/admin/orders/$id")
+    }
+
+    private fun findAccessEmails(orderIds: List<String>): Map<String, PostPaymentTask> = postPaymentTaskService
+        .findByOrderIds(orderIds)
+        .mapNotNull { (orderId, tasks) -> tasks.find { it.type == PostPaymentTaskType.ACCESS_EMAIL }?.let { orderId to it } }
+        .toMap()
 
     @DeleteMapping("/{id}")
     fun delete(@PathVariable("id") id: String, request: HttpServletRequest): Any {

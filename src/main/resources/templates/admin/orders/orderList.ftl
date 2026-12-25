@@ -7,6 +7,14 @@
   <@c.newButton url="/admin/orders/create" label="New Order" />
 </@c.pageHeader>
 
+<#if failedOrders?has_content>
+<div class="alert alert-danger" role="alert">
+  <strong>Paid orders that need your attention:</strong> a step after the payment (e.g. the access e-mail) failed and is not repeated any more.
+  Open the order and start it again:
+  <#list failedOrders as failedOrderId, failedOrderNumber><a href="/admin/orders/${failedOrderId}" class="alert-link">${failedOrderNumber}</a><#sep>, </#list>
+</div>
+</#if>
+
 <@c.filterBar action="/admin/orders" clearUrl="/admin/orders" submitLabel="Search">
   <@c.filterField label="Search" forId="searchInput" grow=true>
     <input type="text" class="form-control" id="searchInput" name="search" value="${searchTerm!""}"
@@ -67,6 +75,10 @@
             </select>
             <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
           </form>
+        </#if>
+        <#assign accessEmail = accessEmails[order.id]!>
+        <#if accessEmail?has_content && accessEmail.status.name() != "DONE" && accessEmail.status.name() != "CANCELLED">
+          <div class="small mt-1">Access e-mail: <@c.postPaymentState accessEmail maxAttempts /></div>
         </#if>
       </td>
       <td class="admin-col-actions">

@@ -39,7 +39,7 @@ open class MailgunMailerConfig(
             val api = MailgunClient
                 .config(getApiBaseUrl(), getApiKey())
                 .logLevel(feign.Logger.Level.BASIC)
-                .retryer(feign.Retryer.Default())
+                .retryer(ConnectFailureRetryer())
                 .logger(feign.Logger.ErrorLogger())
                 .errorDecoder(ErrorDecoder.Default())
                 .options(Request.Options(10, TimeUnit.SECONDS, 30, TimeUnit.SECONDS, true))

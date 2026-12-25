@@ -43,17 +43,17 @@ class AuthorizationCodeGenerator(
     ): String {
         try {
             val code = generateAuthorizationCode(purpose, userId, length, characterSource)
-            logger.info("Encrypting authorization code for purpose $purpose and user $userId")
+            logger.info("Encrypting authorization code for purpose $purpose")
             val secretKey = AESEncryption.getKeyFromPassword(getEncryptionSecret(), getEncryptionSalt())
             val payload = TokenPayload(code.code, code.purpose, code.userId)
             val payloadString = objectMapper.writeValueAsString(payload)
             val encryptedCode = AESEncryption.encryptPasswordBased(payloadString, secretKey)
-            logger.info("Authorization code for purpose $purpose and user $userId was encrypted")
+            logger.info("Authorization code for purpose $purpose was encrypted")
             return encryptedCode
         } catch (ex: Exception) {
             logger.error(
                 "Error during generating and encrypting authorization code " +
-                    "for purpose $purpose and user $userId: ${ex.message}",
+                    "for purpose $purpose: ${ex.message}",
                 ex
             )
             throw ex
@@ -70,7 +70,7 @@ class AuthorizationCodeGenerator(
         length: Int = DEFAULT_TOKEN_LENGTH,
         characterSource: String = DEFAULT_CHARACTER_SOURCE
     ): AuthorizationCode {
-        logger.info("Generating authorization code for purpose $purpose and user $userId")
+        logger.info("Generating authorization code for purpose $purpose")
         val currentTime = Instant.now()
         val code = AuthorizationCode(
             SecureTokens.generate(length, characterSource),
@@ -80,9 +80,9 @@ class AuthorizationCodeGenerator(
             currentTime.plusSeconds(getCodeValidityDuration(purpose).inWholeSeconds),
             null
         )
-        logger.info("Storing authorization code for purpose $purpose and user $userId")
+        logger.info("Storing authorization code for purpose $purpose")
         authorizationCodeRepository.createCode(code)
-        logger.info("Authorization code for purpose $purpose and user $userId was generated and stored")
+        logger.info("Authorization code for purpose $purpose was generated and stored")
         return code
     }
 

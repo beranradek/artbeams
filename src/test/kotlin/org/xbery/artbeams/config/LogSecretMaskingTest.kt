@@ -5,6 +5,7 @@ import ch.qos.logback.classic.LoggerContext
 import ch.qos.logback.classic.PatternLayout
 import ch.qos.logback.classic.spi.LoggingEvent
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean
@@ -16,7 +17,7 @@ import org.springframework.core.io.ClassPathResource
  */
 class LogSecretMaskingTest :
     StringSpec({
-        fun format(message: String): String {
+        fun format(message: String, error: Throwable? = null): String {
             val yaml = YamlPropertiesFactoryBean()
             yaml.setResources(ClassPathResource("application.yml"))
             val pattern = requireNotNull(yaml.getObject()).getProperty("logging.pattern.console")
@@ -33,7 +34,7 @@ class LogSecretMaskingTest :
             layout.pattern = pattern
             layout.start()
             val logger = context.getLogger("test")
-            return layout.doLayout(LoggingEvent("test", logger, Level.INFO, message, null, null))
+            return layout.doLayout(LoggingEvent("test", logger, Level.INFO, message, error, null))
         }
 
         "masks secret query parameters in logged URLs" {
@@ -41,6 +42,19 @@ class LogSecretMaskingTest :
             line shouldNotContain "TopSecret123"
             line shouldContain "state=***&cislo_objednavky=1"
             format("GET /x?secret=abc def") shouldNotContain "abc"
+        }
+
+        "masks e-mail addresses and tokens in messages and stack traces" {
+            val line = format(
+                "Link /password-setup?token=Ab1+/x== for jana.nova+1@example.com",
+                IllegalStateException("Rejected petr@example.com", IllegalArgumentException("to=eva@mail.example.com"))
+            )
+
+            listOf("Ab1", "jana.nova", "petr@", "eva@").forEach { line shouldNotContain it }
+            listOf("token=***", "j***@example.com", "p***@example.com", "e***@mail.example.com", "LogSecretMaskingTest").forEach {
+                line shouldContain it
+            }
+            line.split("IllegalStateException").size shouldBe 2
         }
 
         "keeps other messages unchanged" {
