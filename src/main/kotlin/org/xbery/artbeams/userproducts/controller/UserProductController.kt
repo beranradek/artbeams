@@ -27,11 +27,11 @@ import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
+import org.xbery.artbeams.userproducts.service.ProductDownloadService
 import org.xbery.artbeams.userproducts.service.UserProductService
 import org.xbery.artbeams.users.service.UserService
 import org.xbery.artbeams.web.FreeProductController
 import java.io.ByteArrayOutputStream
-import java.time.Instant
 import jakarta.servlet.http.HttpServletRequest
 
 /**
@@ -46,6 +46,7 @@ class UserProductController(
     private val userService: UserService,
     private val consentService: ConsentService,
     private val orderService: OrderService,
+    private val productDownloadService: ProductDownloadService,
     private val mediaRepository: MediaRepository,
     private val pdfSigner: PdfSigner,
     private val activityLogService: UserActivityLogService,
@@ -126,10 +127,8 @@ class UserProductController(
                 os
             }
 
-            // Update order item as downloaded
-            orderService.updateOrderItemDownloaded(orderItem.id, Instant.now())
+            productDownloadService.recordDownload(user.id, product, orderItem, markShipped = false)
             freeProductController.sendProductDownloadedNotification(product, user)
-            freeProductController.startEmailSeriesAfterDownload(product, user)
 
             // Log product download activity
             try {

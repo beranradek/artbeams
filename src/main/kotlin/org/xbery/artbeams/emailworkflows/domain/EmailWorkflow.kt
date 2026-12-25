@@ -87,7 +87,7 @@ data class EmailWorkflowRunInfo(
     val cancelled: Boolean
 )
 
-/** A leased outbox entry. A lease prevents concurrent schedulers from sending it twice. */
+/** Planned e-mail that was not sent or cancelled yet, with current data of the recipient. */
 data class PendingEmailWorkflowDelivery(
     val id: String,
     val recipientEmail: String?,
@@ -96,7 +96,6 @@ data class PendingEmailWorkflowDelivery(
     val firstName: String,
     val lastName: String,
     val productTitle: String,
-    val attempts: Int = 1,
     val unsubscribeToken: String = "",
     val sendTime: LocalTime? = null,
     val timeZone: ZoneId? = null,

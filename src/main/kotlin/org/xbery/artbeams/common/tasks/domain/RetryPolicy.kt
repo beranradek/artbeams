@@ -15,5 +15,8 @@ data class RetryPolicy(
     companion object {
         /** Growing delays: 10 attempts in about 24 hours. */
         val ONE_DAY = RetryPolicy(listOf(1L, 5, 15, 30, 60, 120, 240, 360, 600).map(Duration::ofMinutes))
+
+        /** As [ONE_DAY], then once a day for 30 days. For messages that must survive a long outage of the mail service. */
+        val ONE_MONTH = RetryPolicy(ONE_DAY.delays + List(30) { Duration.ofDays(1) })
     }
 }

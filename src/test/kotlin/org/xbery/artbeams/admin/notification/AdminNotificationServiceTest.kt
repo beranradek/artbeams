@@ -1,0 +1,69 @@
+package org.xbery.artbeams.admin.notification
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
+import org.springframework.web.util.HtmlUtils
+import org.xbery.artbeams.common.mailer.service.MailgunMailSender
+import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
+import java.time.LocalDate
+
+class AdminNotificationServiceTest :
+    StringSpec({
+        val day = LocalDate.of(2026, 12, 2)
+        val failures = listOf(
+            FailedEmailSeriesDeliveries("Kniha <b>", null, null, "Database error", 1),
+            FailedEmailSeriesDeliveries("Kniha <b>", "Tipy", "first", "Mailgun returned HTTP 500", 2)
+        )
+
+        class Fixture(
+            adminEmail: String? = "owner@example.com"
+        ) {
+            val mailSender = mockk<MailgunMailSender>(relaxed = true)
+            val appConfig = mockk<AppConfig> {
+                every { findConfig("admin.notification.email") } returns adminEmail
+                every { findConfig("web.baseUrl") } returns "https://www.example.com"
+            }
+            val service = AdminNotificationService(mailSender, appConfig, mockk())
+        }
+
+        "summary of failed e-mails contains the day, total and one escaped row for each reason" {
+            val f = Fixture()
+            val body = slot<String>()
+
+            f.service.sendEmailSeriesFailureSummary(day, failures)
+
+            verify(exactly = 1) {
+                f.mailSender.sendMailWithHtml("owner@example.com", "Neodeslané e-maily ze sérií, 2. 12. 2026", capture(body), any(), any())
+            }
+            body.captured shouldContain "<strong>3</strong>"
+            body.captured shouldContain HtmlUtils.htmlEscape("série se nespustila")
+            body.captured shouldContain "Database error"
+            body.captured shouldContain "Tipy"
+            body.captured shouldContain "Mailgun returned HTTP 500"
+            body.captured shouldContain "Kniha &lt;b&gt;"
+            body.captured shouldNotContain "Kniha <b>"
+            body.captured shouldContain "https://www.example.com/admin/system-events"
+        }
+
+        "failure of the summary is passed on, so that the queue repeats it" {
+            val f = Fixture()
+            every { f.mailSender.sendMailWithHtml(any(), any(), any(), any(), any()) } throws IllegalStateException("mail down")
+
+            shouldThrow<IllegalStateException> { f.service.sendEmailSeriesFailureSummary(day, failures) }
+        }
+
+        "no summary is sent without an address of the administrator" {
+            val f = Fixture(adminEmail = null)
+
+            f.service.sendEmailSeriesFailureSummary(day, failures)
+
+            verify(exactly = 0) { f.mailSender.sendMailWithHtml(any(), any(), any(), any(), any()) }
+        }
+    })

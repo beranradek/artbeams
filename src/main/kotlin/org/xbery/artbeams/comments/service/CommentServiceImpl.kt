@@ -16,6 +16,7 @@ import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.users.repository.UserRepository
 
@@ -176,7 +177,8 @@ class CommentServiceImpl(
                 }
             }
         } catch (ex: Exception) {
-            logger.error("Sending new comment notification for comment ${comment.id} finished with error ${ex.message}", ex)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Sending new comment notification for comment ${comment.id} failed: ${BackgroundTaskErrors.describe(ex)}")
         }
     }
 

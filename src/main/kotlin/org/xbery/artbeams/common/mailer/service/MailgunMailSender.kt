@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.mailer.config.MailgunMailerConfig
 import org.xbery.artbeams.common.security.PersonalDataMasker.maskEmail
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
 
@@ -119,23 +120,12 @@ open class MailgunMailSender(
         }
     }
 
-    private fun logMailerException(subject: String, recipientEmail: String, ex: FeignException) {
-        logger.error(
-            "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}.\n" +
-                "Response status: ${ex.status()}, headers: ${
-                    ex.responseHeaders().map {
-                        it.key + ": " + it.value.joinToString(", ")
-                    }
-                }, message: ${ex.message}",
-            ex
-        )
-    }
-
+    // Reason: the message and stack trace of the exception contain the response body, where Mailgun may repeat data of the customer.
+    // The stack trace without it is in System Events.
     private fun logMailerException(subject: String, recipientEmail: String, ex: Exception) {
         logger.error(
-            "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}, " +
-                "message: ${ex.message}",
-            ex
+            "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}: " +
+                BackgroundTaskErrors.describe(ex)
         )
     }
 }

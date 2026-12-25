@@ -106,6 +106,39 @@ class UserProductRepository(
         .limit(1)
         .fetchOne(ORDER_ITEMS.ID)
 
+    /** As [findFirstEligibleOrderItemId], but the orders cannot be changed until the end of the transaction of the caller. */
+    fun lockFirstEligibleOrderItemId(userId: String, productId: String): String? = dsl
+        .select(ORDER_ITEMS.ID)
+        .from(ORDER_ITEMS)
+        .innerJoin(ORDERS)
+        .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
+        .where(
+            ORDERS.CREATED_BY
+                .eq(userId)
+                .and(ORDER_ITEMS.PRODUCT_ID.eq(productId))
+                .and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES))
+        ).orderBy(ORDER_ITEMS.CREATED.asc(), ORDER_ITEMS.ID.asc())
+        .forShare()
+        .of(ORDERS)
+        // Reason: no limit, a row that was refunded during the wait for its lock is left out and the next one is used.
+        .fetch(ORDER_ITEMS.ID)
+        .firstOrNull()
+
+    /**
+     * Returns true when the order of the item is paid and not refunded. Then the order cannot be changed until the end of the transaction
+     * of the caller.
+     */
+    fun lockPaidOrderOfItem(orderItemId: String): Boolean = dsl
+        .select(ORDERS.ID)
+        .from(ORDER_ITEMS)
+        .innerJoin(ORDERS)
+        .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
+        .where(ORDER_ITEMS.ID.eq(orderItemId).and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES)))
+        .forShare()
+        .of(ORDERS)
+        .fetch()
+        .isNotEmpty
+
     fun findUserProducts(userId: String): List<UserProductInfo> = dsl
         .select(
             USER_PRODUCT.ID,

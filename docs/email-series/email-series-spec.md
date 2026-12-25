@@ -34,6 +34,8 @@ Non-goals: A/B tests, open/click tracking, conditional branches, a WYSIWYG edito
   `/clenska-sekce/{slug}/download` (member section, `UserProductController.serveProductData`).
   Both require a valid NEWS consent before the download.
 
+Section 2 describes the state before the series. Since then the deliveries moved to the shared queue, see section 16.
+
 ## 3. Decision: extend `emailworkflows`, do not add a new module
 
 An "e-mail series" is an `EmailWorkflow` with the trigger `DOWNLOAD`. Existing workflows keep the trigger
@@ -60,11 +62,13 @@ Delivery rows copy `template_id`, `send_time` and `time_zone`, so later edits of
 
 ## 5. Trigger
 
-- `EmailWorkflowTriggerService.startForDownload(userId, productId, paidProduct)` is called by both download endpoints
-  after a successful authorization, before the response is returned (`paidProduct` = regular price is not zero).
+- `ProductDownloadService.recordDownload` is called by both download endpoints after a successful authorization, before the response is
+  returned. In one transaction it records the download and requests the series
+  (`EmailWorkflowTriggerService.scheduleForDownload`, `paidProduct` = regular price is not zero).
 - It loads active workflows of the product with trigger `DOWNLOAD`. No workflow: nothing happens.
-- A failure of the trigger is logged and never breaks the download (try/catch in the controller).
-- Trigger time = `clock.instant()` at the download.
+- The series itself starts in the background after the commit (task `EMAIL_SERIES_START`). Its failure never breaks the download and is
+  repeated.
+- Trigger time = time when the background task runs, normally at once after the download.
 
 ## 6. Idempotency
 
@@ -102,7 +106,8 @@ DST (via `java.time.ZonedDateTime.of`):
 
 Send window (no e-mails at night): a fixed time delivery is sent only within
 `[send_time, send_time + 3 h]` local time. When the job claims it outside of this window (application was down,
-retry backoff moved it), the delivery is moved to the next `send_time` occurrence; this does not count as an attempt.
+delay of a retry moved it), the delivery is moved to the next `send_time` occurrence; this does not count as an attempt. So 10 attempts of
+such a delivery take several days instead of one.
 Relative mode deliveries keep the current behaviour (immediately when due).
 
 Recipient: the user e-mail column, or the login when the column is empty and the login is an e-mail address.
@@ -190,8 +195,10 @@ the bank account, amount and variable symbol. If not, add a system template `ord
 - `EmailWorkflowTriggerServiceTest`: start once, repeated download no-op, no workflow no-op, only `DOWNLOAD`
   workflows, deliveries queued with copied time.
 - `EmailWorkflowServiceTest`: validation of time zone, days, send time with minutes.
-- `EmailWorkflowDeliveryServiceTest`: unsubscribe URL and headers, footer added, outside window rescheduled,
-  consent missing, retry.
+- `EmailSeriesDeliveryHandlerTest`: unsubscribe URL and headers, footer added, outside window postponed,
+  consent missing, failure.
+- `EmailSeriesProcessingTest` (PostgreSQL in Docker): two workers, late result, retries, daily summary, refund, move of old deliveries,
+  rollback script.
 - `EmailWorkflowUnsubscribeServiceTest` and controller test: GET does not change state, POST cancels, unknown token.
 - `RefundRequestServiceTest`: series cancelled, refund e-mail sent, e-mail failure does not fail refund.
 - `OrderServiceImplPaymentTest`: member branch e-mail (member section access), mailing group subscription,
@@ -211,3 +218,19 @@ the bank account, amount and variable symbol. If not, add a system template `ord
 
 Open actions for Radek: add the notice to the SimpleShop order forms (section 9); check the SimpleShop order e-mail
 (section 11).
+
+## 16. Deliveries in the shared queue
+
+Queue, retries and cleanup: [BACKGROUND_TASKS.md](../BACKGROUND_TASKS.md).
+
+| Task | Key | What it does |
+|------|-----|--------------|
+| `EMAIL_SERIES_START` | trigger, basis, product, trigger key | creates the runs, their deliveries and delivery tasks in one transaction |
+| `EMAIL_SERIES_DELIVERY` | delivery ID | checks the run, consent and send window, sends the e-mail |
+| `EMAIL_SERIES_FAILURE_SUMMARY` | day | sends the summary of finally failed deliveries at 7:00 of the next day |
+
+- `email_workflow_deliveries` says what to send and whether it was sent or cancelled. When and how many times to try is in the task.
+- `next_attempt_at` and `attempts` in `email_workflow_deliveries` are not used any more, a later migration drops them.
+- Unsubscribe and refund cancel also the tasks, including the failed ones.
+- The summary contains the product, series, template, reason and count, no customer data. It is not sent when somebody solved all failures
+  of the day before 7:00.

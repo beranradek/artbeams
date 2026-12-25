@@ -7,11 +7,15 @@ import org.springframework.stereotype.Service
 import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.comments.domain.Comment
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.refunds.domain.RefundRequest
 import org.xbery.artbeams.users.repository.UserRepository
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -140,7 +144,8 @@ class AdminNotificationService(
 
             logger.info("Admin notification sent for new order ${order.id} (${order.orderNumber})")
         } catch (e: Exception) {
-            logger.error("Failed to send admin notification for new order ${order.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send admin notification for new order ${order.id}: ${BackgroundTaskErrors.describe(e)}")
             // Don't throw - notification failure should not break order creation
         }
     }
@@ -176,7 +181,8 @@ class AdminNotificationService(
                 htmlBody = htmlBody
             )
         } catch (e: Exception) {
-            logger.error("Failed to send refund request notification for order ${order.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send refund request notification for order ${order.id}: ${BackgroundTaskErrors.describe(e)}")
         }
     }
 
@@ -209,6 +215,44 @@ class AdminNotificationService(
             subject = "Zaplacená objednávka č. ${order.orderNumber} vyžaduje kontrolu",
             htmlBody = htmlBody
         )
+    }
+
+    /**
+     * Sends the administrator one summary of e-mails of series that finally failed on the given day. It throws an exception when it cannot
+     * be sent, so that the caller can repeat it.
+     */
+    fun sendEmailSeriesFailureSummary(day: LocalDate, failures: List<FailedEmailSeriesDeliveries>) {
+        val adminEmail = appConfig.findConfig("admin.notification.email")
+        if (adminEmail.isNullOrBlank()) {
+            logger.warn("Admin notification email not configured, failures of e-mail series are visible only in system events")
+            return
+        }
+        val dayText = day.format(DateTimeFormatter.ofPattern("d. M. yyyy"))
+        val systemEventsUrl = "${appConfig.findConfig("web.baseUrl") ?: "http://localhost:8080"}/admin/system-events"
+        val rows = failures.joinToString("") { failure ->
+            val cells = listOf(
+                failure.productTitle,
+                failure.workflowName ?: "série se nespustila",
+                failure.templateKey ?: "-",
+                failure.count.toString(),
+                failure.reason
+            )
+            "<tr>" + cells.joinToString("") { "<td style=\"padding: 4px 12px 4px 0;\">${HtmlUtils.htmlEscape(it)}</td>" } + "</tr>"
+        }
+        val htmlBody = """
+            <!DOCTYPE html>
+            <html><body style="font-family: sans-serif; line-height: 1.6; color: #333;">
+            <h2>Neodeslané e-maily ze sérií, $dayText</h2>
+            <p>Počet e-mailů a spuštění sérií, které se ani opakovaně nepodařily: <strong>${failures.sumOf { it.count }}</strong>.
+            Automatické pokusy skončily.</p>
+            <table style="border-collapse: collapse; text-align: left;">
+            <tr><th>Produkt</th><th>Série</th><th>Šablona</th><th>Počet</th><th>Důvod</th></tr>
+            $rows
+            </table>
+            <p><a href="${HtmlUtils.htmlEscape(systemEventsUrl)}">Otevřít systémové události v administraci</a></p>
+            </body></html>
+        """.trimIndent()
+        mailSender.sendMailWithHtml(recipientEmail = adminEmail, subject = "Neodeslané e-maily ze sérií, $dayText", htmlBody = htmlBody)
     }
 
     /**
@@ -286,7 +330,8 @@ class AdminNotificationService(
 
             logger.info("Admin notification sent for spam comment ${comment.id} to $adminEmail")
         } catch (e: Exception) {
-            logger.error("Failed to send admin notification for spam comment ${comment.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send admin notification for spam comment ${comment.id}: ${BackgroundTaskErrors.describe(e)}")
             // Don't throw - notification failure should not break comment processing
         }
     }

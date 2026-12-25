@@ -93,7 +93,19 @@ class BackgroundTaskProcessor(
         val retryAt = if (permanent) null else handler.retryPolicy.nextAttemptAt(now, task.attempts)
         val saved = if (retryAt == null) {
             transactionTemplate.execute {
-                repository.finish(task, BackgroundTaskStatus.FAILED, now, reason).also { if (it) handler.onGivenUp(task, reason) }
+                repository.finish(task, BackgroundTaskStatus.FAILED, now, reason).also { finished ->
+                    if (finished) {
+                        handler.onGivenUp(
+                            task.copy(
+                                status = BackgroundTaskStatus.FAILED,
+                                nextAttemptAt = null,
+                                claimedUntil = null,
+                                finishedAt = now,
+                                lastError = reason
+                            )
+                        )
+                    }
+                }
             }
         } else {
             repository.retryAt(task, retryAt, reason)

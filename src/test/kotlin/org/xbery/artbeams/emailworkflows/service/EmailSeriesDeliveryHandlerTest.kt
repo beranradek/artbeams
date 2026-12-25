@@ -1,5 +1,6 @@
 package org.xbery.artbeams.emailworkflows.service
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -8,12 +9,16 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.tasks.domain.BackgroundTask
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.web.WebLinkBuilder
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.domain.EmailTemplate
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.emailtemplates.service.RenderedEmail
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.PendingEmailWorkflowDelivery
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
@@ -23,11 +28,24 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-class EmailWorkflowDeliveryServiceTest :
+class EmailSeriesDeliveryHandlerTest :
     StringSpec({
         val token = "TOKEN0123456789abcdefghijABCDEFGHIJ0123456"
         val unsubscribeUrl = "https://www.example.test/email-serie/odhlaseni/$token"
         val prague = ZoneId.of("Europe/Prague")
+
+        val task = BackgroundTask(
+            id = "task-1",
+            kind = EmailSeriesTasks.DELIVERY.name,
+            key = "delivery-1",
+            owner = EmailSeriesTasks.ownerOfRun("run-1"),
+            status = BackgroundTaskStatus.PENDING,
+            attempts = 1,
+            nextAttemptAt = Instant.EPOCH,
+            claimedUntil = null,
+            finishedAt = null,
+            lastError = null
+        )
 
         class Fixture(
             val now: Instant = Instant.EPOCH,
@@ -38,7 +56,15 @@ class EmailWorkflowDeliveryServiceTest :
             val linkBuilder = mockk<WebLinkBuilder>()
             val template = EmailTemplate(AssetAttributes.EMPTY, "welcome", "Vítejte {{firstName}}", bodyHtml, false)
             val mailer = mockk<EmailTemplateMailer>(relaxed = true)
-            val service = EmailWorkflowDeliveryService(repository, mailer, consents, linkBuilder, Clock.fixed(now, ZoneOffset.UTC))
+            val service = EmailSeriesDeliveryHandler(
+                repository,
+                mailer,
+                consents,
+                linkBuilder,
+                mockk(),
+                mockk(),
+                Clock.fixed(now, ZoneOffset.UTC)
+            )
 
             init {
                 every { consents.hasValidConsent("radek@example.test", ConsentType.NEWS) } returns true
@@ -50,7 +76,6 @@ class EmailWorkflowDeliveryServiceTest :
             fun delivery(
                 email: String? = "radek@example.test",
                 login: String = "radek@example.test",
-                attempts: Int = 1,
                 sendTime: LocalTime? = null,
                 zone: ZoneId? = null,
                 basis: EmailWorkflowConsentBasis = EmailWorkflowConsentBasis.NEWS
@@ -62,15 +87,16 @@ class EmailWorkflowDeliveryServiceTest :
                 "Radek",
                 "Beran",
                 "Spánek",
-                attempts,
                 token,
                 sendTime,
                 zone,
                 basis
-            ).also { every { repository.claimDue(now, any(), 20) } returns listOf(it) }
+            ).also { every { repository.findPending("delivery-1") } returns it }
+
+            fun execute(): BackgroundTaskResult = service.execute(task)
         }
 
-        "sends a claimed delivery with variables, unsubscribe link and one-click headers" {
+        "sends a delivery with variables, unsubscribe link and one-click headers" {
             val f = Fixture()
             f.delivery()
             val variables = slot<Map<String, String>>()
@@ -79,7 +105,7 @@ class EmailWorkflowDeliveryServiceTest :
                 callOriginalRender(f.template, secondArg(), thirdArg())
             }
 
-            f.service.deliverDue()
+            f.execute()
 
             variables.captured shouldBe mapOf(
                 "firstName" to "Radek",
@@ -107,7 +133,7 @@ class EmailWorkflowDeliveryServiceTest :
             f.delivery()
             val email = slot<RenderedEmail>()
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.mailer.send(any(), capture(email), any()) }
             email.captured.bodyHtml shouldBe "<p>Ahoj</p><a href=\"$unsubscribeUrl\">Odhlásit</a>"
@@ -118,17 +144,17 @@ class EmailWorkflowDeliveryServiceTest :
             val f = Fixture(now)
             f.delivery(sendTime = LocalTime.of(9, 0), zone = prague)
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.repository.markSent("delivery-1", now) }
         }
 
-        "fixed time delivery without a stored zone uses the default zone and does not fail the batch" {
+        "fixed time delivery without a stored zone uses the default zone" {
             val now = Instant.parse("2026-12-21T09:30:00Z") // 10:30 CET
             val f = Fixture(now)
             f.delivery(sendTime = LocalTime.of(9, 0), zone = null)
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.repository.markSent("delivery-1", now) }
         }
@@ -138,39 +164,39 @@ class EmailWorkflowDeliveryServiceTest :
             val f = Fixture(now)
             f.delivery(sendTime = LocalTime.of(9, 0), zone = prague)
 
-            f.service.deliverDue()
+            val result = f.execute()
 
-            verify { f.repository.reschedule("delivery-1", Instant.parse("2026-12-22T08:00:00Z")) }
+            result shouldBe BackgroundTaskResult.NotNow(Instant.parse("2026-12-22T08:00:00Z"))
             verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
             verify(exactly = 0) { f.repository.markSent(any(), any()) }
         }
 
-        "reschedules a failed send with a bounded retry delay" {
+        "failed send is an exception, so the shared queue repeats it" {
             val f = Fixture()
-            f.delivery(attempts = 3)
+            f.delivery()
             every { f.mailer.send(any(), any<RenderedEmail>(), any()) } throws IllegalStateException("Mailgun unavailable")
 
-            f.service.deliverDue()
+            shouldThrow<IllegalStateException> { f.execute() }
 
-            verify { f.repository.markFailed("delivery-1", Instant.parse("1970-01-01T00:04:00Z"), "Mailgun unavailable") }
             verify(exactly = 0) { f.repository.markSent(any(), any()) }
         }
 
-        "cancels a delivery after the last failed attempt" {
+        "delivery that was already sent or cancelled is not sent" {
             val f = Fixture()
-            f.delivery(attempts = 10)
-            every { f.mailer.send(any(), any<RenderedEmail>(), any()) } throws IllegalStateException("Mailgun unavailable")
+            every { f.repository.findPending("delivery-1") } returns null
+            every { f.repository.isSent("delivery-1") } returnsMany listOf(true, false)
 
-            f.service.deliverDue()
+            f.execute() shouldBe BackgroundTaskResult.Done
+            f.execute() shouldBe BackgroundTaskResult.Cancelled("Delivery was cancelled")
 
-            verify { f.repository.cancel("delivery-1", Instant.EPOCH, "Delivery failed after 10 attempts: Mailgun unavailable") }
+            verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
         }
 
         "sends to the login when the e-mail column of the user is empty" {
             val f = Fixture()
             f.delivery(email = "")
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.mailer.send("radek@example.test", any<RenderedEmail>(), any()) }
         }
@@ -180,7 +206,7 @@ class EmailWorkflowDeliveryServiceTest :
             every { f.consents.hasValidConsent("admin", ConsentType.NEWS) } returns true
             f.delivery(email = null, login = "admin")
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.repository.cancel("delivery-1", Instant.EPOCH, "Recipient has no e-mail address") }
             verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
@@ -191,7 +217,7 @@ class EmailWorkflowDeliveryServiceTest :
             f.delivery(basis = EmailWorkflowConsentBasis.PURCHASE)
             every { f.consents.hasValidConsent(any(), any()) } returns false
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.repository.markSent("delivery-1", Instant.EPOCH) }
             verify(exactly = 0) { f.consents.hasValidConsent(any(), any()) }
@@ -202,7 +228,7 @@ class EmailWorkflowDeliveryServiceTest :
             f.delivery()
             every { f.consents.hasValidConsent("radek@example.test", ConsentType.NEWS) } returns false
 
-            f.service.deliverDue()
+            f.execute()
 
             verify { f.repository.cancel("delivery-1", Instant.EPOCH, "Recipient has no valid NEWS consent") }
             verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
