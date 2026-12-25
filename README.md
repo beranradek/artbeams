@@ -127,7 +127,7 @@ FreeMarker configuration (all `${...}` outputs are HTML-escaped, use `?no_esc` o
 `MarkdownConverter` for conversion of markup to HTML; 
 data overview pagination utilities; JOOQ converters;
 `AbstractRecordFetcher`, `AbstractRecordStorage` and `AbstractMappingRepository` as abstract repository classes
-and interfaces; 
+and interfaces; shared queue of background tasks with retries ([docs](docs/BACKGROUND_TASKS.md)); 
 encryption, encoding and hashing security utilities; date and text utilities.
 
 ### GIT branches

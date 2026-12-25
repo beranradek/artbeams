@@ -17,11 +17,11 @@ import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.orders.domain.OrderInfo
 import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.domain.UserInfo
 import org.xbery.artbeams.postpayment.domain.PostPaymentTask
-import org.xbery.artbeams.postpayment.domain.PostPaymentTaskStatus
 import org.xbery.artbeams.postpayment.domain.PostPaymentTaskType
 import org.xbery.artbeams.postpayment.service.PostPaymentTaskService
 import org.xbery.artbeams.prices.domain.Price
@@ -55,8 +55,8 @@ class OrderAdminPagesTest :
         fun order(state: OrderState) =
             OrderInfo("o1", "2612010001", UserInfo("u1", "Jana Nova", "jana@example.com"), Instant.EPOCH, emptyList(), state, Price.ZERO)
 
-        fun task(type: PostPaymentTaskType, status: PostPaymentTaskStatus) =
-            PostPaymentTask("t", "o1", type, "o1", status, 3, Instant.EPOCH, null, Instant.EPOCH, "Mailgun returned HTTP 401")
+        fun task(type: PostPaymentTaskType, status: BackgroundTaskStatus) =
+            PostPaymentTask("o1", type, "o1", status, 3, Instant.EPOCH, Instant.EPOCH, "Mailgun returned HTTP 401")
 
         fun detail(state: OrderState, vararg tasks: PostPaymentTask) = render(
             "admin/orders/orderDetail.ftl",
@@ -66,8 +66,8 @@ class OrderAdminPagesTest :
         "detail of a paid order shows the failed steps and forms to repeat them" {
             val html = detail(
                 OrderState.PAID,
-                task(PostPaymentTaskType.ACCESS_EMAIL, PostPaymentTaskStatus.PENDING),
-                task(PostPaymentTaskType.MAILING_GROUP, PostPaymentTaskStatus.FAILED)
+                task(PostPaymentTaskType.ACCESS_EMAIL, BackgroundTaskStatus.PENDING),
+                task(PostPaymentTaskType.MAILING_GROUP, BackgroundTaskStatus.FAILED)
             )
 
             html shouldContain "Failed 3/10, will be repeated"
@@ -79,11 +79,11 @@ class OrderAdminPagesTest :
         "detail of an older paid order without records offers sending, an unpaid order does not" {
             detail(OrderState.SHIPPED) shouldContain "/admin/orders/o1/access-email"
             detail(OrderState.CONFIRMED) shouldNotContain "/admin/orders/o1/access-email"
-            detail(OrderState.REFUNDED, task(PostPaymentTaskType.ACCESS_EMAIL, PostPaymentTaskStatus.DONE)) shouldNotContain "access-email"
+            detail(OrderState.REFUNDED, task(PostPaymentTaskType.ACCESS_EMAIL, BackgroundTaskStatus.DONE)) shouldNotContain "access-email"
         }
 
         "list of orders warns about failed steps" {
-            fun list(failed: Map<String, String>, status: PostPaymentTaskStatus) = render(
+            fun list(failed: Map<String, String>, status: BackgroundTaskStatus) = render(
                 "admin/orders/orderList.ftl",
                 mapOf(
                     "resultPage" to ResultPage(listOf(order(OrderState.PAID)), Pagination(0, 20).withTotalCount(1)),
@@ -94,10 +94,10 @@ class OrderAdminPagesTest :
                 )
             )
 
-            val failed = list(mapOf("o1" to "2612010001"), PostPaymentTaskStatus.FAILED)
+            val failed = list(mapOf("o1" to "2612010001"), BackgroundTaskStatus.FAILED)
             failed shouldContain "Paid orders that need your attention"
             failed shouldContain "text-bg-danger\">Failed"
-            val done = list(emptyMap(), PostPaymentTaskStatus.DONE)
+            val done = list(emptyMap(), BackgroundTaskStatus.DONE)
             done shouldNotContain "need your attention"
             done shouldNotContain "Access e-mail"
         }

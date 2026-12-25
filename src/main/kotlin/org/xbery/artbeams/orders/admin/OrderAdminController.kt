@@ -16,7 +16,7 @@ import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.postpayment.domain.PostPaymentTask
 import org.xbery.artbeams.postpayment.domain.PostPaymentTaskType
-import org.xbery.artbeams.postpayment.service.PostPaymentRetryPolicy
+import org.xbery.artbeams.postpayment.service.PostPaymentTaskHandler
 import org.xbery.artbeams.postpayment.service.PostPaymentTaskService
 import org.xbery.artbeams.refunds.service.RefundRequestService
 import jakarta.servlet.http.HttpServletRequest
@@ -60,7 +60,7 @@ class OrderAdminController(
             "openRefundRequestCount" to refundRequestService.countOpenRequests(),
             "failedOrders" to postPaymentTaskService.findOrdersWithFailedStep(),
             "accessEmails" to findAccessEmails(resultPage.records.map { it.id }),
-            "maxAttempts" to PostPaymentRetryPolicy.MAX_ATTEMPTS
+            "maxAttempts" to PostPaymentTaskHandler.RETRY_POLICY.maxAttempts
         )
         return ModelAndView("$tplBasePath/orderList", model)
     }
@@ -129,7 +129,7 @@ class OrderAdminController(
             "order" to order,
             "orderStates" to OrderState.entries.filter { it != OrderState.REFUNDED }.map { it.name },
             "postPaymentTasks" to postPaymentTaskService.findByOrderId(id),
-            "maxAttempts" to PostPaymentRetryPolicy.MAX_ATTEMPTS
+            "maxAttempts" to PostPaymentTaskHandler.RETRY_POLICY.maxAttempts
         )
         return ModelAndView("$tplBasePath/orderDetail", model)
     }

@@ -1,0 +1,40 @@
+# Background tasks
+
+One shared queue for actions that must not be lost and are repeated after a failure (e-mails, calls of external services).
+Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not create another queue for a new feature.
+
+| Used by | Kinds | Priority |
+| --- | --- | --- |
+| [Steps after payment](payments/POST_PAYMENT_STEPS.md) | `POST_PAYMENT_*` | 100 |
+
+## How it works
+
+- A task says only **what kind** it is, **which entity** it is for (`task_key`) and **when to try**. Business data stay in tables of the
+  feature. A task contains no personal data.
+- `kind` and `task_key` are unique together, so the same action is never planned twice.
+- A task is added in the transaction of the business change. Either both are saved or none.
+- Tasks run one by one in each application instance: right after they are added and then each minute. A higher priority goes first.
+- An instance claims a task for 10 minutes (`claimed_until`). Another instance takes it over only after this time, and then the late
+  result of the first one is ignored.
+- Default attempts: after 1, 5, 15 and 30 minutes, then 1, 2, 4, 6 and 10 hours. It is 10 attempts in about 24 hours.
+- Error texts are masked: no e-mail addresses, tokens or response bodies.
+- An action can run twice in rare cases: the external service did it but did not answer in time, or the application was killed before
+  the result was saved. The handler has to accept it.
+
+| Status | Meaning | Deleted |
+| --- | --- | --- |
+| `PENDING` | waits for an attempt, or is in progress | never |
+| `DONE` | finished | after 90 days |
+| `CANCELLED` | not needed any more, reason in `last_error` | after 90 days |
+| `FAILED` | all attempts failed, or the failure is permanent | never, it stays until somebody starts it again |
+
+## Add a new kind of task
+
+1. Define its `BackgroundTaskKind` (name, priority). Do not rename it later, tasks with the old name would never run.
+2. Implement `BackgroundTaskHandler` as a Spring bean. `execute` does one attempt:
+   - returns `Done`, `Cancelled(reason)`, or `NotNow(time)`, which does not count as an attempt,
+   - throws an exception to repeat the task, or `PermanentTaskFailureException` to give up at once,
+   - loads current data by the key and checks that the action is still needed.
+3. Optionally override `retryPolicy`, `onGivenUp` (e.g. an alert, same transaction) and `onFailedAttempt` (logging).
+4. Add tasks by `BackgroundTaskService.addOrReopen` in the transaction of the business change. Fill in the owner when the tasks have to be
+   listed or deleted together with an entity.

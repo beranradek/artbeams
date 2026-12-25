@@ -100,6 +100,8 @@ org.xbery.artbeams/
 - **Error Handling**: `OperationException` hierarchy with status codes and 
   `kotlin/org/xbery/artbeams/common/error/Preconditions.kt` for precondition checks throwing `OperationException` subclasses.
   `org.xbery.artbeams.common.controller.BaseController.statusCodeToHttpStatus` maps `OperationException`s `StatusCode` to springframework HttpStatus.
+- **Background Tasks**: Actions that must be retried after a failure (e-mails, external services) go to the shared queue in `common.tasks`,
+  see `docs/BACKGROUND_TASKS.md`. Do not create another queue or retry mechanism.
 - **Security**: PBKDF2 password hashing, role-based access control. Spring Security configured in `org.xbery.artbeams.config.SecurityConfig`.
 
 ## Database Access

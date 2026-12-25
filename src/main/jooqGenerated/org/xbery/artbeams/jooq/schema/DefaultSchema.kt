@@ -14,6 +14,7 @@ import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
+import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
 import org.xbery.artbeams.jooq.schema.tables.Comments
 import org.xbery.artbeams.jooq.schema.tables.Config
@@ -79,6 +80,11 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
      * The table <code>auth_code</code>.
      */
     val AUTH_CODE: AuthCode get() = AuthCode.AUTH_CODE
+
+    /**
+     * The table <code>background_tasks</code>.
+     */
+    val BACKGROUND_TASKS: BackgroundTasks get() = BackgroundTasks.BACKGROUND_TASKS
 
     /**
      * The table <code>categories</code>.
@@ -242,6 +248,7 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
         ArticleCategory.ARTICLE_CATEGORY,
         Articles.ARTICLES,
         AuthCode.AUTH_CODE,
+        BackgroundTasks.BACKGROUND_TASKS,
         Categories.CATEGORIES,
         Comments.COMMENTS,
         Config.CONFIG,
