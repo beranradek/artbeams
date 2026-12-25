@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.client.RestTemplate
 import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.common.security.PersonalDataMasker
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import tools.jackson.databind.ObjectMapper
 
 /**
@@ -88,20 +89,16 @@ abstract class AbstractJsonApi(
         requestEntity: HttpEntity<*>
     ): ResponseEntity<String> = try {
         val response = restTemplate.exchange(uri, method, requestEntity, String::class.java, uriVariables)
-        logger.info(
-            "Successful call to " + uri +
-                " with status code " + response.statusCode
-        )
+        logger.info("Successful call to ${loggedUri(uri)} with status code ${response.statusCode}")
         response
     } catch (e: HttpStatusCodeException) {
         logger.error(
-            "Unsuccessful call to " + uri +
-                " with status code " + e.statusCode +
-                ", response: " + PersonalDataMasker.maskEmails(e.responseBodyAsString).take(ERROR_RESPONSE_MAX_LENGTH)
+            "Unsuccessful call to ${loggedUri(uri)} with status code ${e.statusCode}, response: " +
+                PersonalDataMasker.mask(e.responseBodyAsString.take(2 * ERROR_RESPONSE_MAX_LENGTH)).take(ERROR_RESPONSE_MAX_LENGTH)
         )
         throw e
     } catch (e: RestClientException) {
-        logger.error("Error while calling " + uri + ": " + e.mostSpecificCause.message, e.mostSpecificCause)
+        logger.error("Error while calling ${loggedUri(uri)}: ${BackgroundTaskErrors.describe(e.mostSpecificCause)}")
         throw e
     }
 
@@ -114,6 +111,9 @@ abstract class AbstractJsonApi(
      * @return response converted from JSON
      </T> */
     protected open fun <T> fromJson(entity: HttpEntity<String>, cls: Class<T>): T = objectMapper.readValue(entity.body, cls)
+
+    // Reason: the path can contain an e-mail address, the query can contain keys, tokens and an IP address.
+    private fun loggedUri(uri: String): String = PersonalDataMasker.mask(uri.substringBefore('?'))
 
     private companion object {
         const val ERROR_RESPONSE_MAX_LENGTH = 1000

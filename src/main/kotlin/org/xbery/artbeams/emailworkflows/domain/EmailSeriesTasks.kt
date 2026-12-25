@@ -60,3 +60,11 @@ data class FailedEmailSeriesDeliveries(
     val reason: String,
     val count: Int
 )
+
+/** Where a delivery comes from, for administration. */
+data class EmailSeriesDeliveryOrigin(
+    val workflowId: String,
+    val workflowName: String,
+    val templateKey: String,
+    val userId: String
+)

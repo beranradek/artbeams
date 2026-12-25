@@ -36,7 +36,7 @@ class MyProfileController(
     @GetMapping
     fun editForm(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
         val login = userService.findCurrentUserLogin() ?: throw NotFoundException("Currently logged user was not found")
-        val user = userRepository.findByLogin(login) ?: throw NotFoundException("User $login was not found")
+        val user = userRepository.findByLogin(login) ?: throw NotFoundException("Currently logged user was not found")
         renderEditForm(request, toEditedProfile(user), ValidationResult.empty)
     }
 
@@ -49,7 +49,7 @@ class MyProfileController(
         } else {
             val myProfile = formData.data
             userService.saveMyProfile(myProfile, requestToOperationCtx(request)) ?: throw NotFoundException(
-                "User ${myProfile.login} was not found as currently logged user"
+                "Currently logged user was not found"
             )
             redirect(MemberSectionController.MEMBER_SECTION_PATH)
         }
@@ -58,7 +58,7 @@ class MyProfileController(
     @GetMapping("/smazat-ucet")
     fun deleteAccountConfirm(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
         val login = userService.findCurrentUserLogin() ?: throw NotFoundException("Currently logged user was not found")
-        val user = userRepository.findByLogin(login) ?: throw NotFoundException("User $login was not found")
+        val user = userRepository.findByLogin(login) ?: throw NotFoundException("Currently logged user was not found")
         val model = createModel(
             request,
             "user" to user
@@ -69,7 +69,7 @@ class MyProfileController(
     @PostMapping("/smazat-ucet")
     fun deleteAccount(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
         val login = userService.findCurrentUserLogin() ?: throw NotFoundException("Currently logged user was not found")
-        val user = userRepository.findByLogin(login) ?: throw NotFoundException("User $login was not found")
+        val user = userRepository.findByLogin(login) ?: throw NotFoundException("Currently logged user was not found")
 
         val deleted = userService.deleteAccount(user.id, requestToOperationCtx(request))
 

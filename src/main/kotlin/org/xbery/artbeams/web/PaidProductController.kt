@@ -334,7 +334,7 @@ class PaidProductController(
         user: User
     ) {
         requireFound(order.items.find { it.productId == product.id && it.quantity > 0 && it.createdBy == user.id }) {
-            "Order item of user ${user.login} was not found for product ${product.slug} and orderNumber ${order.orderNumber}"
+            "Order item of user ${user.id} was not found for product ${product.slug} and orderNumber ${order.orderNumber}"
         }
     }
 

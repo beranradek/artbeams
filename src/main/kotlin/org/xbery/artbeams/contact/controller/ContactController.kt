@@ -15,6 +15,7 @@ import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.form.FormErrors
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.contact.domain.ContactRequest
 import org.xbery.artbeams.contact.service.ContactService
 import jakarta.servlet.http.HttpServletRequest
@@ -59,11 +60,7 @@ class ContactController(
             val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
             val recaptchaResult = recaptchaService.verifyRecaptcha(request)
             if (!recaptchaResult.success) {
-                logger.warn(
-                    "Captcha token was incorrect, score=${recaptchaResult.score}, " +
-                        "for contact form email=${contactRequest.email}, name=${contactRequest.name}, phone=${contactRequest.phone}, " +
-                        "IP=$ipAddress, User-Agent=$userAgent"
-                )
+                logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for contact form")
                 contactFormResponse(FormErrors.formDataWithCaptchaInvalidError(formData), request)
             } else {
                 try {
@@ -71,11 +68,8 @@ class ContactController(
                     val referrer = getReferrerUrl(request)
                     ajaxRedirect(referrer)
                 } catch (ex: Exception) {
-                    logger.error(
-                        "Error while sending contact request " +
-                            "email=${contactRequest.email}, name=${contactRequest.name}, phone=${contactRequest.phone}: ${ex.message}",
-                        ex
-                    )
+                    // Reason: the data of the sender and the raw error (it can repeat them) must not get to the log.
+                    logger.error("Error while sending contact request: ${BackgroundTaskErrors.describe(ex)}")
                     contactFormResponse(FormErrors.formDataWithInternalError(formData), request)
                 }
             }

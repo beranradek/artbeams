@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatusCode
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestTemplate
 import org.xbery.artbeams.common.api.AbstractJsonApi
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.mailing.api.dto.MailerLiteSubscriberFields
 import org.xbery.artbeams.mailing.api.dto.MailerLiteSubscriptionRequest
 import org.xbery.artbeams.mailing.api.dto.MailerLiteSubscriptionResponse
@@ -60,7 +61,7 @@ class MailerLiteMailingApi(
             val response = exchangeEntity(HttpMethod.DELETE, url, params, createRequestEntity(null))
             response.statusCode == HttpStatusCode.valueOf(200) || response.statusCode == HttpStatusCode.valueOf(204)
         } catch (e: Exception) {
-            logger.warn("Failed to remove subscriber $email from group $subscriberGroupId: ${e.message}")
+            logger.warn("Failed to remove subscriber from group $subscriberGroupId: ${BackgroundTaskErrors.describe(e)}")
             false
         }
     }
@@ -80,7 +81,7 @@ class MailerLiteMailingApi(
         val response = exchangeEntity(HttpMethod.DELETE, deleteUrl, mapOf(), createRequestEntity(null))
         response.statusCode == HttpStatusCode.valueOf(200) || response.statusCode == HttpStatusCode.valueOf(204)
     } catch (e: Exception) {
-        logger.warn("Failed to delete subscriber from MailerLite: ${e.message}")
+        logger.warn("Failed to delete subscriber from MailerLite: ${BackgroundTaskErrors.describe(e)}")
         false
     }
 
@@ -92,7 +93,7 @@ class MailerLiteMailingApi(
             // Small delay to ensure MailerLite processes the removal
             Thread.sleep(500)
         } catch (e: Exception) {
-            logger.debug("Subscriber $email was not in group $subscriberGroupId or removal failed, proceeding with subscription: ${e.message}")
+            logger.debug("Subscriber was not in group $subscriberGroupId or removal failed, proceeding: ${BackgroundTaskErrors.describe(e)}")
         }
 
         // Now subscribe (or re-subscribe) to the group, which triggers automation workflow

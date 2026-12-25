@@ -4,7 +4,6 @@ import net.formio.FormData
 import net.formio.FormMapping
 import net.formio.servlet.ServletRequestParams
 import net.formio.validation.ValidationResult
-import org.springframework.http.HttpHeaders
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
@@ -49,18 +48,12 @@ open class PasswordRecoveryController(
         } else {
             val recaptchaResult = recaptchaService.verifyRecaptcha(request)
             if (!recaptchaResult.success) {
-                val ipAddress: String = request.remoteAddr
-                val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
-                logger.warn(
-                    "Captcha token was incorrect, score=${recaptchaResult.score}, " +
-                        "for password recovery, email=${formData.data.email}, " +
-                        "IP=$ipAddress, User-Agent=$userAgent"
-                )
+                logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for password recovery")
                 renderForm(request, FormErrors.formDataWithCaptchaInvalidError(formData))
             } else {
-                logger.info("Valid password recovery form data, email=${formData.data.email}")
+                logger.info("Valid password recovery form data")
                 val passwordRecoveryData = formData.data
-                passwordRecoveryService.requestPasswordRecovery(passwordRecoveryData.email, request.remoteAddr)
+                passwordRecoveryService.requestPasswordRecovery(passwordRecoveryData.email)
                 redirect("$PASSWORD_RECOVERY_PATH/sent")
             }
         }

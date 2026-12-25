@@ -3,6 +3,7 @@ package org.xbery.artbeams.emailworkflows.service
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskFailure
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskHandler
@@ -67,6 +68,26 @@ class EmailSeriesDeliveryHandler(
             entityId = failure.task.key,
             details = failure.reason
         )
+    }
+
+    override fun onCancelledByAdmin(task: BackgroundTask) {
+        deliveries.cancel(task.key, requireNotNull(task.finishedAt), task.lastError.orEmpty())
+    }
+
+    override fun adminLinks(tasks: List<BackgroundTask>): Map<String, List<BackgroundTaskLink>> {
+        val origins = deliveries.findOrigins(tasks.map { it.key })
+        return tasks.associate { task ->
+            task.id to origins[task.key]
+                ?.let { origin ->
+                    listOf(
+                        BackgroundTaskLink(
+                            "${origin.workflowName}: ${origin.templateKey}",
+                            "/admin/email-workflows#workflow-${origin.workflowId}"
+                        ),
+                        BackgroundTaskLink("Customer", "/admin/users/${origin.userId}/edit")
+                    )
+                }.orEmpty()
+        }
     }
 
     private fun send(delivery: PendingEmailWorkflowDelivery, recipient: String) {

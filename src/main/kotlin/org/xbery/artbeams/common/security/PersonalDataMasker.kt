@@ -11,8 +11,13 @@ object PersonalDataMasker {
      */
     private val TOKEN_REGEX = Regex("(?<![A-Za-z0-9+_])(?=[A-Za-z0-9+_]*\\d)[A-Za-z0-9+_]{24,}")
 
-    /** Masks all e-mail addresses and tokens in the text. */
-    fun mask(text: String): String = TOKEN_REGEX.replace(maskEmails(text), "***")
+    /** Values of a row in an error of PostgreSQL, e.g. "Failing row contains (1, Jane, +420...)" or "Key (login)=(jane) already exists". */
+    private val DATABASE_VALUES_REGEX =
+        Regex("(Failing row contains \\(|Key \\([^)]*\\)=).*?(?=\\n\\s+(?:at|Where:|Hint:|\\.\\.\\.)|\\nCaused by:|\\z)", RegexOption.DOT_MATCHES_ALL)
+
+    /** Masks all e-mail addresses, tokens and values in errors of the database. */
+    fun mask(text: String): String =
+        TOKEN_REGEX.replace(maskEmails(DATABASE_VALUES_REGEX.replace(text) { "${it.groupValues[1]}***" }), "***")
 
     /** Masks all e-mail addresses in the text. */
     fun maskEmails(text: String): String = EMAIL_REGEX.replace(text) { maskEmail(it.value) }

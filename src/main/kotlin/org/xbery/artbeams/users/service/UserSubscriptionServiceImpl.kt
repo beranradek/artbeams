@@ -38,7 +38,7 @@ class UserSubscriptionServiceImpl(
         paymentMethod: PaymentMethod
     ): User {
         if (login.isEmpty()) {
-            throw IllegalArgumentException("Cannot confirm consent for user with empty login (e-mail), fullName $fullName, productId ${product.id}")
+            throw IllegalArgumentException("Cannot confirm consent for user with empty login (e-mail), productId ${product.id}")
         }
         val loginNormalized = login.trim().lowercase()
         val user = findOrRegisterUser(fullName, loginNormalized)
@@ -77,7 +77,7 @@ class UserSubscriptionServiceImpl(
         // We have users with unique logins (that are also e-mails)
         val user = userService.findByLogin(login)
         return if (user != null) {
-            logger.debug("User ${user.id}/${user.login} is already registered")
+            logger.debug("User ${user.id} is already registered")
             user
         } else {
             registerUser(fullName, login)
@@ -86,11 +86,11 @@ class UserSubscriptionServiceImpl(
 
     private fun registerUser(fullName: String?, login: String): User {
         if (login.isEmpty()) {
-            throw IllegalArgumentException("Cannot register user with empty login (e-mail), fullName $fullName")
+            throw IllegalArgumentException("Cannot register user with empty login (e-mail)")
         }
         // Validate user email
         if (!ChainedEmailValidator.isValidEmail(login)) {
-            throw IllegalArgumentException("Cannot register user with invalid e-mail (login), fullName $fullName, login $login")
+            throw IllegalArgumentException("Cannot register user with invalid e-mail (login)")
         }
         val names = User.namesFromFullName(fullName ?: "")
         // Generate/store random password that can be re-set later by the user
@@ -120,7 +120,7 @@ class UserSubscriptionServiceImpl(
                 )
                 throw e
             }
-        logger.info("User ${registeredUser.id}/${registeredUser.login} was registered")
+        logger.info("User ${registeredUser.id} was registered")
         return registeredUser
     }
 }

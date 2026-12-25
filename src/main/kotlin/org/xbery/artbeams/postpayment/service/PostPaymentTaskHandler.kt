@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.admin.notification.AdminNotificationService
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.tasks.domain.PermanentTaskFailureException
@@ -101,6 +102,14 @@ class PostPaymentTaskHandler(
             entityId = order.id,
             details = failure.reason
         )
+    }
+
+    override fun adminLinks(tasks: List<BackgroundTask>): Map<String, List<BackgroundTaskLink>> {
+        val orderNumbers = orderRepository.findOrderNumbers(tasks.mapNotNull { it.owner?.id }.distinct())
+        return tasks.associate { task ->
+            val orderId = task.owner?.id
+            task.id to listOfNotNull(orderNumbers[orderId]?.let { BackgroundTaskLink("Order $it", "/admin/orders/$orderId") })
+        }
     }
 
     private fun requireType(task: BackgroundTask): PostPaymentTaskType = requireNotNull(PostPaymentTaskType.ofKind(task.kind))

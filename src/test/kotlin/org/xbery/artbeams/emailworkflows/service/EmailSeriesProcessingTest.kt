@@ -13,13 +13,16 @@ import org.jooq.impl.DSL
 import org.springframework.context.ApplicationEventPublisher
 import org.xbery.artbeams.admin.notification.AdminNotificationService
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
+import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.persistence.MutableClock
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.jooq.instantField
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskOwner
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.tasks.repository.BackgroundTaskRepository
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskAdminService
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskProcessor
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
 import org.xbery.artbeams.consents.service.ConsentService
@@ -102,6 +105,19 @@ class EmailSeriesProcessingTest :
                     summaries.add(firstArg<LocalDate>() to secondArg())
                 }
             }
+            val handlers = listOf(
+                EmailSeriesStartHandler(trigger, EmailSeriesFailureSummaryScheduler(tasks), events),
+                EmailSeriesDeliveryHandler(
+                    deliveries,
+                    EmailTemplateMailer(EmailTemplateRepository(db.dsl), mailSender),
+                    mockk<ConsentService> { every { hasValidConsent(any(), any()) } returns true },
+                    mockk { every { buildWebLink(any(), any()) } returns "https://example.com/u" },
+                    EmailSeriesFailureSummaryScheduler(tasks),
+                    events,
+                    clock
+                ),
+                EmailSeriesFailureSummaryHandler(deliveries, notifications)
+            )
             val processor = processor()
 
             init {
@@ -112,24 +128,7 @@ class EmailSeriesProcessingTest :
                 )
             }
 
-            fun processor() = BackgroundTaskProcessor(
-                queue,
-                listOf(
-                    EmailSeriesStartHandler(trigger, EmailSeriesFailureSummaryScheduler(tasks), events),
-                    EmailSeriesDeliveryHandler(
-                        deliveries,
-                        EmailTemplateMailer(EmailTemplateRepository(db.dsl), mailSender),
-                        mockk<ConsentService> { every { hasValidConsent(any(), any()) } returns true },
-                        mockk { every { buildWebLink(any(), any()) } returns "https://example.com/u" },
-                        EmailSeriesFailureSummaryScheduler(tasks),
-                        events,
-                        clock
-                    ),
-                    EmailSeriesFailureSummaryHandler(deliveries, notifications)
-                ),
-                db.transactions,
-                clock
-            )
+            fun processor() = BackgroundTaskProcessor(queue, handlers, db.transactions, clock)
 
             fun download(user: String = "u1") = trigger.scheduleForDownload(user, "p1", paidProduct = false)
 
@@ -367,6 +366,34 @@ class EmailSeriesProcessingTest :
             f.task("s2").attempts shouldBe 10
             hours.size shouldBe 10
             hours.all { it in 9..11 } shouldBe true
+        }
+
+        "administrator cancels one e-mail of a series, the others are sent" {
+            val f = Fixture()
+            val admin = db.transactional(BackgroundTaskAdminService(f.queue, f.handlers, mockk(relaxed = true), f.clock))
+
+            fun items() = admin.findTasks(Pagination(0, 50), null, null).resultPage.records
+            f.failing = mailDown
+            f.download()
+            f.processor.processDue()
+
+            items().single { it.task.kind == "EMAIL_SERIES_START" }.links shouldBe
+                listOf(BackgroundTaskLink("Product", "/admin/products/p1/edit"), BackgroundTaskLink("Customer", "/admin/users/u1/edit"))
+            val first = items().single { it.task.key == f.deliveryId("s1") }
+            first.links shouldBe
+                listOf(
+                    BackgroundTaskLink("Tipy: first", "/admin/email-workflows#workflow-w1"),
+                    BackgroundTaskLink("Customer", "/admin/users/u1/edit")
+                )
+            admin.cancel(first.task.id, "admin-1") shouldBe true
+
+            f.failing = null
+            f.runUntil(Instant.parse("2026-12-04T08:00:00Z"))
+            f.sent.toList() shouldBe listOf("Second jana@example.com")
+            f.count(
+                "email_workflow_deliveries WHERE step_id = 's1' AND cancelled_at IS NOT NULL AND last_error LIKE 'Cancelled by administrator%'"
+            ) shouldBe
+                1
         }
 
         "unsubscribe cancels waiting e-mails" {

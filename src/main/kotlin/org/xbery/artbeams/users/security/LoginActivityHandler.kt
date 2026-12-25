@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component
 import org.xbery.artbeams.activitylog.domain.ActionType
 import org.xbery.artbeams.activitylog.domain.EntityType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.users.repository.UserRepository
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -35,7 +36,6 @@ class LoginActivityHandler(
             val principal = authentication.name
             // Principal format is "userId:login" from LoginVerificationServiceImpl
             val userId = principal.substringBefore(":")
-            val username = principal.substringAfter(":")
 
             val user = userRepository.findById(userId)
 
@@ -48,12 +48,12 @@ class LoginActivityHandler(
                     ipAddress = request.remoteAddr,
                     userAgent = request.getHeader("User-Agent")
                 )
-                log.debug("Logged login activity for user: $username")
+                log.debug("Logged login activity for user $userId")
             } else {
-                log.warn("User not found for login: $username (userId: $userId)")
+                log.warn("User $userId was not found after login")
             }
         } catch (e: Exception) {
-            log.error("Failed to log login activity", e)
+            log.error("Failed to log login activity: ${BackgroundTaskErrors.describe(e)}")
             // Don't fail the login if activity logging fails
         }
 

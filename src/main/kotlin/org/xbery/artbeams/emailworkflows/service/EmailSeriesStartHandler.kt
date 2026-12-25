@@ -3,6 +3,7 @@ package org.xbery.artbeams.emailworkflows.service
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskFailure
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskHandler
@@ -42,6 +43,14 @@ class EmailSeriesStartHandler(
             entityId = EmailSeriesStart.productIdOf(failure.task.key),
             userId = failure.task.owner?.id,
             details = failure.reason
+        )
+    }
+
+    override fun adminLinks(tasks: List<BackgroundTask>): Map<String, List<BackgroundTaskLink>> = tasks.associate { task ->
+        val start = EmailSeriesStart.of(task)
+        task.id to listOf(
+            BackgroundTaskLink("Product", "/admin/products/${start.productId}/edit"),
+            BackgroundTaskLink("Customer", "/admin/users/${start.userId}/edit")
         )
     }
 }

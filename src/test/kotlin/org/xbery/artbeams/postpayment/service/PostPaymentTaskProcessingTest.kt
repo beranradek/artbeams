@@ -18,6 +18,7 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.persistence.MutableClock
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.tasks.domain.PermanentTaskFailureException
 import org.xbery.artbeams.common.tasks.repository.BackgroundTaskRepository
@@ -372,6 +373,16 @@ class PostPaymentTaskProcessingTest :
             f.count(PostPaymentTaskType.MAILING_GROUP) shouldBe 2
             f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 1
             f.service.repeatFailedSteps("o1", "admin-1") shouldBe 0
+        }
+
+        "administration of tasks links to the orders, a deleted order has no link" {
+            val f = Fixture()
+            f.pay()
+            val tasks = f.queue.findByOwners("ORDER", listOf("o1"))
+
+            f.handler.adminLinks(tasks) shouldBe tasks.associate { it.id to listOf(BackgroundTaskLink("Order 2612010001", "/admin/orders/o1")) }
+            db.dsl.execute("DELETE FROM order_items; DELETE FROM orders")
+            f.handler.adminLinks(tasks) shouldBe tasks.associate { it.id to emptyList() }
         }
 
         "tasks are deleted together with the order" {

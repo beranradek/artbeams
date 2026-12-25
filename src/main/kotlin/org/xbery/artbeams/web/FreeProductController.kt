@@ -97,14 +97,10 @@ class FreeProductController(
                 val data = formData.data
                 val recaptchaResult = recaptchaService.verifyRecaptcha(request)
                 if (!recaptchaResult.success) {
-                    logger.warn(
-                        "Captcha token was incorrect, score=${recaptchaResult.score}, for subscription for email=${data.email}, name=${data.name}"
-                    )
+                    logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for subscription to product $slug")
                     subscriptionFormResponse(FormErrors.formDataWithCaptchaInvalidError(formData), request)
                 } else {
-                    logger.info(
-                        "Captcha token was correct, score=${recaptchaResult.score}, for subscription for email=${data.email}, name=${data.name}"
-                    )
+                    logger.info("Captcha token was correct, score=${recaptchaResult.score}, for subscription to product $slug")
                     try {
                         // We should not register the user until he confirms the subscription from email,
                         // so he does not occupy registration to real owner of the email address.
@@ -117,7 +113,7 @@ class FreeProductController(
                         )
                         ajaxRedirect("/produkt/$slug/potvrzeni")
                     } catch (ex: Exception) {
-                        logger.error("Error while subscribing user ${data.email}/${data.name} to product $slug: ${ex.message}", ex)
+                        logger.error("Error while subscribing user to product $slug: ${BackgroundTaskErrors.describe(ex)}")
                         subscriptionFormResponse(FormErrors.formDataWithInternalError(formData), request)
                     }
                 }
@@ -205,7 +201,7 @@ class FreeProductController(
             val user = userService.requireByLogin(email)
             userIdForLog = user.id
             if (!consentService.hasValidConsent(email, ConsentType.NEWS)) {
-                throw UnauthorizedException("User with email $email has not confirmed the consent")
+                throw UnauthorizedException("User ${user.id} has not confirmed the consent")
             }
 
             // Update user with full name from request if it is present (and not set in user entity yet)
@@ -213,7 +209,7 @@ class FreeProductController(
 
             // Check an order of the product for given user exists
             val orderItems = orderService.findOrderItemsOfUserAndProduct(user.id, product.id)
-            if (orderItems.isEmpty()) throw UnauthorizedException("User ${user.login} has not ordered product ${product.slug}")
+            if (orderItems.isEmpty()) throw UnauthorizedException("User ${user.id} has not ordered product ${product.slug}")
             val orderItem = orderItems.first()
 
             val fileData = requireFound(mediaRepository.findFile(productFileName, null)) {

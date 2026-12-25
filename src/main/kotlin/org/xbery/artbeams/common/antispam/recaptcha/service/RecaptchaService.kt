@@ -9,6 +9,7 @@ import org.xbery.artbeams.common.antispam.recaptcha.config.RecaptchaConfig
 import org.xbery.artbeams.common.antispam.recaptcha.domain.RecaptchaResult
 import org.xbery.artbeams.common.antispam.recaptcha.domain.RecaptchaVerifyResponse
 import org.xbery.artbeams.common.api.AbstractJsonApi
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import jakarta.servlet.http.HttpServletRequest
 
 /**
@@ -31,7 +32,7 @@ class RecaptchaService(
         val recaptchaResult = try {
             verify(recaptchaToken, request.remoteAddr)
         } catch (e: Exception) {
-            logger.error("Error while verifying reCAPTCHA token: ${e.message}", e)
+            logger.error("Error while verifying reCAPTCHA token: ${BackgroundTaskErrors.describe(e)}")
             RecaptchaResult(false, 0.0)
         }
         return recaptchaResult

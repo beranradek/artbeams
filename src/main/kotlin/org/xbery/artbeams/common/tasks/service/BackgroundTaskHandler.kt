@@ -2,6 +2,7 @@ package org.xbery.artbeams.common.tasks.service
 
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
 import org.xbery.artbeams.common.tasks.domain.RetryPolicy
 import java.time.Instant
@@ -32,6 +33,15 @@ interface BackgroundTaskHandler {
 
     /** Called after each failed attempt was saved, for logging. */
     fun onFailedAttempt(failure: BackgroundTaskFailure) {}
+
+    /** Called in the transaction in which an administrator cancelled the task, e.g. to cancel also the data of the feature. */
+    fun onCancelledByAdmin(task: BackgroundTask) {}
+
+    /**
+     * Links to the entities that the tasks are for (by the task ID), shown in the administration of background tasks.
+     * Gets all tasks of the page at once, so load the data by one query. Labels must not contain personal data.
+     */
+    fun adminLinks(tasks: List<BackgroundTask>): Map<String, List<BackgroundTaskLink>> = emptyMap()
 }
 
 data class BackgroundTaskFailure(

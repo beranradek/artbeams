@@ -2,8 +2,11 @@ package org.xbery.artbeams.common.tasks.repository
 
 import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
+import org.xbery.artbeams.common.overview.Pagination
+import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskOwner
@@ -20,6 +23,9 @@ class BackgroundTaskRepository(
     private val dsl: DSLContext
 ) {
     private val tasks = BACKGROUND_TASKS
+
+    /** Appended to the reason of a cancellation, so the cause of a failure is not lost. */
+    private val previousError = DSL.coalesce(DSL.concat(DSL.value(". Last error: "), tasks.LAST_ERROR), "")
 
     /**
      * Adds a new task. An existing one is started again only when it ended without success, so a finished task is never repeated.
@@ -178,6 +184,49 @@ class BackgroundTaskRepository(
         .where(tasks.STATUS.`in`(BackgroundTaskStatus.DONE.name, BackgroundTaskStatus.CANCELLED.name).and(tasks.FINISHED_AT.lt(time)))
         .execute()
 
+    /** Newest tasks first. Null filters mean any value. */
+    fun findPage(pagination: Pagination, kind: String?, status: BackgroundTaskStatus?): ResultPage<BackgroundTask> {
+        val filter = listOfNotNull(kind?.let(tasks.KIND::eq), status?.let { tasks.STATUS.eq(it.name) })
+        val records = dsl
+            .selectFrom(tasks)
+            .where(filter)
+            .orderBy(tasks.CREATED.desc(), tasks.ID.asc())
+            .limit(pagination.limit)
+            .offset(pagination.offset)
+            .fetch(::toTask)
+        return ResultPage(records, pagination.withTotalCount(dsl.fetchCount(tasks, filter).toLong()))
+    }
+
+    /** Kinds of all stored tasks, also of other application versions. */
+    fun findKinds(): List<String> = dsl.selectDistinct(tasks.KIND).from(tasks).fetch { requireNotNull(it.value1()) }
+
+    /** Starts a failed task again with all attempts. Returns null when the task is not failed. */
+    fun restartFailed(id: String, now: Instant): BackgroundTask? = dsl
+        .update(tasks)
+        .set(tasks.STATUS, BackgroundTaskStatus.PENDING.name)
+        .set(tasks.ATTEMPTS, 0)
+        .set(tasks.NEXT_ATTEMPT_AT, now)
+        .set(tasks.CLAIMED_UNTIL, null as Instant?)
+        .set(tasks.FINISHED_AT, null as Instant?)
+        .set(tasks.LAST_ERROR, null as String?)
+        .where(tasks.ID.eq(id).and(tasks.STATUS.eq(BackgroundTaskStatus.FAILED.name)))
+        .returning()
+        .fetchOne(::toTask)
+
+    /** Cancels a waiting or failed task. Returns null when the task has ended in another way or is being processed right now. */
+    fun cancelNotInProgress(id: String, at: Instant, reason: String): BackgroundTask? = dsl
+        .update(tasks)
+        .set(tasks.STATUS, BackgroundTaskStatus.CANCELLED.name)
+        .set(tasks.FINISHED_AT, at)
+        .set(tasks.NEXT_ATTEMPT_AT, null as Instant?)
+        .set(tasks.CLAIMED_UNTIL, null as Instant?)
+        .set(tasks.LAST_ERROR, DSL.left(DSL.concat(DSL.value(reason), previousError), LAST_ERROR_MAX_LENGTH))
+        .where(tasks.ID.eq(id))
+        .and(tasks.STATUS.`in`(BackgroundTaskStatus.PENDING.name, BackgroundTaskStatus.FAILED.name))
+        .and(tasks.CLAIMED_UNTIL.isNull.or(tasks.CLAIMED_UNTIL.le(at)))
+        .returning()
+        .fetchOne(::toTask)
+
     private fun isClaimedBy(task: BackgroundTask): Condition = tasks.ID
         .eq(task.id)
         .and(tasks.STATUS.eq(BackgroundTaskStatus.PENDING.name))
@@ -190,6 +239,7 @@ class BackgroundTaskRepository(
         owner = record.ownerType?.let { BackgroundTaskOwner(it, requireNotNull(record.ownerId)) },
         status = BackgroundTaskStatus.valueOf(requireNotNull(record.status)),
         attempts = requireNotNull(record.attempts),
+        created = record.created,
         nextAttemptAt = record.nextAttemptAt,
         claimedUntil = record.claimedUntil,
         finishedAt = record.finishedAt,

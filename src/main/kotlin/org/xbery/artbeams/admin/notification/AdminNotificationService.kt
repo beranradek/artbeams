@@ -328,7 +328,7 @@ class AdminNotificationService(
                 htmlBody = htmlBody
             )
 
-            logger.info("Admin notification sent for spam comment ${comment.id} to $adminEmail")
+            logger.info("Admin notification sent for spam comment ${comment.id}")
         } catch (e: Exception) {
             // Reason: the message and stack trace can contain a response of the mail service with personal data.
             logger.error("Failed to send admin notification for spam comment ${comment.id}: ${BackgroundTaskErrors.describe(e)}")

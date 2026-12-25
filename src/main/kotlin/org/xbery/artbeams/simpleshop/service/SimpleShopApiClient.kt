@@ -2,6 +2,7 @@ package org.xbery.artbeams.simpleshop.service
 
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.simpleshop.config.SimpleShopConfig
 import org.xbery.artbeams.simpleshop.domain.SimpleShopInvoice
 import org.xbery.artbeams.simpleshop.domain.SimpleShopProduct
@@ -130,7 +131,7 @@ class SimpleShopApiClient(
                 flags = flags
             )
         } catch (e: Exception) {
-            logger.error("Error parsing SimpleShop document $documentId response: ${e.message}", e)
+            logger.error("Error parsing SimpleShop document $documentId response: ${BackgroundTaskErrors.describe(e)}")
             return null
         }
     }

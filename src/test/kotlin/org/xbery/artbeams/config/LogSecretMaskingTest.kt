@@ -57,6 +57,19 @@ class LogSecretMaskingTest :
             line.split("IllegalStateException").size shouldBe 2
         }
 
+        "masks values of a row in database errors" {
+            val line = format(
+                "Failed",
+                IllegalStateException(
+                    "null value\n  Detail: Failing row contains (1, Jana Nova, +420777).",
+                    RuntimeException("Key (login)=(jana) already exists")
+                )
+            )
+
+            listOf("Jana", "777", "jana").forEach { line shouldNotContain it }
+            listOf("null value", "Failing row contains (***", "Key (login)=***", "LogSecretMaskingTest").forEach { line shouldContain it }
+        }
+
         "keeps other messages unchanged" {
             format("Order 2512010001 was marked as paid (state PAID)") shouldContain
                 "Order 2512010001 was marked as paid (state PAID)"

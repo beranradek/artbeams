@@ -49,6 +49,14 @@ class OrderRepository(
         .where(ORDERS.ORDER_NUMBER.eq(orderNumber))
         .fetchOne(mapper)
 
+    /** Order numbers by order IDs. */
+    fun findOrderNumbers(orderIds: Collection<String>): Map<String, String> = dsl
+        .select(ORDERS.ID, ORDERS.ORDER_NUMBER)
+        .from(ORDERS)
+        .where(ORDERS.ID.`in`(orderIds))
+        .fetch { requireNotNull(it.value1()) to requireNotNull(it.value2()) }
+        .toMap()
+
     fun findOrders(): List<OrderInfo> = findOrdersWithFilter(null)
 
     fun findOrders(pagination: Pagination): ResultPage<OrderInfo> {

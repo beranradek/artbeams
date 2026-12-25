@@ -24,7 +24,7 @@ class PasswordRecoveryMailerImpl(
     private val logger = LoggerFactory.getLogger(this::class.java)
 
     override fun sendPasswordRecoveryMail(data: PasswordRecoveryMailData) {
-        logger.info("Sending password recovery email to ${data.email}, preparing template parameters.")
+        logger.info("Sending password recovery email, preparing template parameters.")
         val authToken = data.authToken
         val tokenUrl = templateMailer.buildWebLink(PasswordSetupController.PASSWORD_SETUP_PATH, mapOf(SecureTokens.TOKEN_PARAM_NAME to authToken))
         val tplVars = mapOf(
@@ -32,7 +32,7 @@ class PasswordRecoveryMailerImpl(
             "webName" to (appConfig.findConfig("web.name") ?: ""),
             "senderName" to (appConfig.findConfig("mailer.sender.name") ?: "")
         )
-        logger.info("Sending password recovery email to ${data.email}, template parameters prepared.")
+        logger.info("Sending password recovery email, template parameters prepared.")
         emailTemplateMailer.send("password-recovery", data.email, tplVars)
     }
 }

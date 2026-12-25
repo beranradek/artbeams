@@ -4,6 +4,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import org.xbery.artbeams.common.security.PersonalDataMasker
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
@@ -63,11 +65,11 @@ class MailerLiteWebhookController(
             val webhookPayload = try {
                 objectMapper.readValue(payload, MailerLiteWebhookPayload::class.java)
             } catch (e: Exception) {
-                logger.error("Failed to parse webhook payload", e)
+                logger.error("Failed to parse webhook payload: ${BackgroundTaskErrors.describe(e)}")
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid payload format")
             }
 
-            logger.info("Processing webhook event type: ${webhookPayload.type} for email: ${webhookPayload.data.subscriber.email}")
+            logger.info("Processing webhook event type: ${webhookPayload.type}")
 
             // Handle different event types
             when (webhookPayload.type) {
@@ -91,7 +93,7 @@ class MailerLiteWebhookController(
             return ResponseEntity.ok("Event processed successfully")
 
         } catch (e: Exception) {
-            logger.error("Error processing MailerLite webhook", e)
+            logger.error("Error processing MailerLite webhook: ${BackgroundTaskErrors.describe(e)}")
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error processing webhook")
         }
     }
@@ -120,7 +122,7 @@ class MailerLiteWebhookController(
             val isValid = computedSignature.equals(cleanSignature, ignoreCase = true)
 
             if (!isValid) {
-                logger.warn("Signature verification failed. Expected: $computedSignature, Received: $cleanSignature")
+                logger.warn("Signature verification failed")
             }
 
             return isValid
@@ -142,18 +144,18 @@ class MailerLiteWebhookController(
      */
     private fun handleUnsubscribedEvent(payload: MailerLiteWebhookPayload) {
         val email = payload.data.subscriber.email
-        logger.info("Processing unsubscribe event for email: $email")
+        logger.info("Processing unsubscribe event for ${PersonalDataMasker.maskEmail(email)}")
 
         try {
             // Revoke NEWS consent for the email (user may or may not exist in the system)
             val revokedCount = consentService.revokeConsent(email, ConsentType.NEWS)
             if (revokedCount > 0) {
-                logger.info("Revoked $revokedCount consent(s) for unsubscribed email: $email")
+                logger.info("Revoked $revokedCount consent(s) of the unsubscribed subscriber")
             } else {
-                logger.info("No active consents found for email: $email - no action needed")
+                logger.info("No active consents of the unsubscribed subscriber found - no action needed")
             }
         } catch (e: Exception) {
-            logger.error("Error revoking consent for unsubscribed email: $email", e)
+            logger.error("Error revoking consent of the unsubscribed subscriber: ${BackgroundTaskErrors.describe(e)}")
             throw e
         }
     }
@@ -162,9 +164,8 @@ class MailerLiteWebhookController(
      * Handles subscriber removed from group events.
      */
     private fun handleRemovedFromGroupEvent(payload: MailerLiteWebhookPayload) {
-        val email = payload.data.subscriber.email
         val groupId = payload.data.group?.id
-        logger.info("Processing removed from group event for email: $email, group: $groupId")
+        logger.info("Processing removed from group event, group: $groupId")
         logger.debug("Removed from group events are currently not processed")
     }
 
@@ -172,9 +173,8 @@ class MailerLiteWebhookController(
      * Handles subscriber added to group events.
      */
     private fun handleAddedToGroupEvent(payload: MailerLiteWebhookPayload) {
-        val email = payload.data.subscriber.email
         val groupId = payload.data.group?.id
-        logger.info("Processing added to group event for email: $email, group: $groupId")
+        logger.info("Processing added to group event, group: $groupId")
         logger.debug("Added to group events are currently not processed")
     }
 }

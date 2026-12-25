@@ -4,6 +4,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.authcode.service.AuthorizationCodeGenerator
+import org.xbery.artbeams.common.security.PersonalDataMasker
 import org.xbery.artbeams.users.password.domain.PasswordSetupData
 import org.xbery.artbeams.users.password.recovery.model.PasswordRecoveryMailData
 import org.xbery.artbeams.users.repository.UserRepository
@@ -20,18 +21,12 @@ class PasswordRecoveryService(
 
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
-    fun requestPasswordRecovery(email: String, ipAddress: String) {
+    fun requestPasswordRecovery(email: String) {
         val user = userRepository.findByLogin(email)
         if (user == null) {
-            val msg = "User with login does not exist. [login=$email, ipAddress=$ipAddress]"
-            logger
-                .atInfo()
-                .setMessage(msg)
-                .addKeyValue("login", email)
-                .addKeyValue("ipAddress", ipAddress)
-                .log()
+            logger.info("Password recovery was requested for a login that does not exist: ${PersonalDataMasker.maskEmail(email)}")
         } else {
-            logger.info("Sending password recovery email to user. [login=${user.login}, ipAddress=$ipAddress]")
+            logger.info("Sending password recovery email to user ${user.id}")
             passwordRecoveryMailer.sendPasswordRecoveryMail(createPasswordRecoveryData(user.login))
         }
     }

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.context.OperationCtx
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.users.domain.CommonRoles
@@ -79,7 +80,7 @@ class UserServiceImpl(
         }
 
         val updatedUser = userRepository.update(userToUpdate.copy(roles = userRoles))
-        logger.info("Password for user ${userToUpdate.login} was set")
+        logger.info("Password for user ${userToUpdate.id} was set")
         return updatedUser
     }
 
@@ -108,17 +109,17 @@ class UserServiceImpl(
         // Use renewConsent to ensure existing consents are revoked and a fresh consent with current valid_from is created
         // This is important for resubscription scenarios where we want to update the valid_from timestamp
         consentService.renewConsent(user.login, ConsentType.NEWS, originProductId)
-        logger.info("Consent confirmed (renewed) for user ${user.login}")
+        logger.info("Consent confirmed (renewed) for user ${user.id}")
     }
 
     override fun updateUserConsent(userId: String, hasConsent: Boolean, originProductId: String?) {
         val user = userRepository.requireById(userId)
         if (hasConsent) {
             consentService.renewConsent(user.login, ConsentType.NEWS, originProductId)
-            logger.info("Consent renewed for user ${user.login}")
+            logger.info("Consent renewed for user ${user.id}")
         } else {
             consentService.revokeConsent(user.login, ConsentType.NEWS)
-            logger.info("Consent revoked for user ${user.login}")
+            logger.info("Consent revoked for user ${user.id}")
         }
     }
 
@@ -165,7 +166,7 @@ class UserServiceImpl(
         logger.info("Account deleted and anonymized for user ID: $userId")
         true
     } catch (e: Exception) {
-        logger.error("Failed to delete account for user ID: $userId", e)
+        logger.error("Failed to delete account for user ID: $userId: ${BackgroundTaskErrors.describe(e)}")
         false
     }
 

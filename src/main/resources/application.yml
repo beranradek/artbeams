@@ -84,6 +84,7 @@ indexnow.endpoints: https://search.seznam.cz/indexnow,https://www.bing.com/index
 # -------
 # Same as Spring Boot default console pattern, but these parts of all logged messages and stack traces are masked:
 # - secrets of invoicing system callbacks (query parameters "state" and "secret") and tokens of links in e-mails ("token"),
-# - e-mail addresses (only the first character and the domain are kept).
+# - e-mail addresses (only the first character and the domain are kept),
+# - values of a database row in errors of PostgreSQL ("Failing row contains (...)", "Key (login)=(...)").
 logging.pattern.console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40logger{39} : \
-  %replace(%replace(%m%n%wEx){'([?&](state|secret|token)=)[^&\\s]+', '$1***'}){'([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+[.])', '$1***@$2'}%nopex"
+  %replace(%replace(%replace(%m%n%wEx){'([?&](state|secret|token)=)[^&\\s]+', '$1***'}){'([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+[.])', '$1***@$2'}){'(Failing row contains [(]|Key [(][^)]*[)]=).*', '$1***'}%nopex"

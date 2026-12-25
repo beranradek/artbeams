@@ -72,7 +72,7 @@
   <#if error?has_content><div class="alert alert-danger" role="alert">${error}</div></#if>
   <#if templates?size == 0><div class="alert alert-warning">Create a non-system e-mail template before creating a workflow.</div></#if>
   <#list workflows as workflow>
-    <h2 class="h4">${workflow.name}</h2>
+    <h2 class="h4" id="workflow-${workflow.id}">${workflow.name}</h2>
     <@workflowForm workflow=workflow action="/admin/email-workflows/${workflow.id}/update" submitLabel="Save workflow"/>
     <form class="mb-4" action="/admin/email-workflows/${workflow.id}/delete" method="post" data-confirm="Delete this workflow? Workflows that have already started can only be deactivated."><input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/><button class="btn btn-outline-danger btn-sm">Delete workflow</button></form>
   <#else><p>No e-mail workflows yet.</p></#list>

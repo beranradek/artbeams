@@ -47,6 +47,7 @@ data class BackgroundTask(
     val status: BackgroundTaskStatus,
     /** Number of started attempts, including the current one. */
     val attempts: Int,
+    val created: Instant? = null,
     val nextAttemptAt: Instant? = null,
     /** End of the lease of the application instance that works on the task now. */
     val claimedUntil: Instant? = null,
