@@ -11,6 +11,7 @@ import org.jooq.impl.Internal
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
+import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
 import org.xbery.artbeams.jooq.schema.tables.Comments
 import org.xbery.artbeams.jooq.schema.tables.Consents
@@ -50,6 +51,9 @@ val IDX_ARTICLES_DRAFT: Index = Internal.createIndex(DSL.name("idx_articles_draf
 val IDX_ARTICLES_SHOW_ON_BLOG: Index = Internal.createIndex(DSL.name("idx_articles_show_on_blog"), Articles.ARTICLES, arrayOf(Articles.ARTICLES.SHOW_ON_BLOG), false)
 val IDX_ARTICLES_SLUG: Index = Internal.createIndex(DSL.name("idx_articles_slug"), Articles.ARTICLES, arrayOf(Articles.ARTICLES.SLUG), false)
 val IDX_AUTH_CODE_USER_ID: Index = Internal.createIndex(DSL.name("idx_auth_code_user_id"), AuthCode.AUTH_CODE, arrayOf(AuthCode.AUTH_CODE.USER_ID), false)
+val IDX_BACKGROUND_TASKS_DUE: Index = Internal.createIndex(DSL.name("idx_background_tasks_due"), BackgroundTasks.BACKGROUND_TASKS, arrayOf(BackgroundTasks.BACKGROUND_TASKS.PRIORITY.desc(), BackgroundTasks.BACKGROUND_TASKS.NEXT_ATTEMPT_AT), false)
+val IDX_BACKGROUND_TASKS_FAILED: Index = Internal.createIndex(DSL.name("idx_background_tasks_failed"), BackgroundTasks.BACKGROUND_TASKS, arrayOf(BackgroundTasks.BACKGROUND_TASKS.FINISHED_AT), false)
+val IDX_BACKGROUND_TASKS_OWNER: Index = Internal.createIndex(DSL.name("idx_background_tasks_owner"), BackgroundTasks.BACKGROUND_TASKS, arrayOf(BackgroundTasks.BACKGROUND_TASKS.OWNER_TYPE, BackgroundTasks.BACKGROUND_TASKS.OWNER_ID), false)
 val IDX_CATEGORIES_SLUG: Index = Internal.createIndex(DSL.name("idx_categories_slug"), Categories.CATEGORIES, arrayOf(Categories.CATEGORIES.SLUG), false)
 val IDX_COMMENTS_CREATED: Index = Internal.createIndex(DSL.name("idx_comments_created"), Comments.COMMENTS, arrayOf(Comments.COMMENTS.CREATED.desc()), false)
 val IDX_COMMENTS_CREATED_BY: Index = Internal.createIndex(DSL.name("idx_comments_created_by"), Comments.COMMENTS, arrayOf(Comments.COMMENTS.CREATED_BY), false)

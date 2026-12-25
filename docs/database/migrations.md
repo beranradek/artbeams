@@ -120,6 +120,26 @@ No application version has ever used the table, so it is dropped in one deploy.
 When it is not 0, do not deploy and find out who wrote the rows. The migration checks it too: it fails on a table with rows, and the
 old version keeps running.
 
+### V7 - table `background_tasks`
+
+V7 only creates the table. The new application version then moves the rows of `post_payment_tasks` by itself, right after its start and
+each minute. Reason: the old version still writes to the old table until it is stopped. A step that the old version is working on is
+moved after its lease ends (10 minutes).
+
+**After the deploy** check that the old table is empty. The result must be 0 after about 15 minutes:
+
+`heroku pg:psql -a <app-name> -c 'SELECT count(*) FROM post_payment_tasks'`
+
+**Rollback of the application** to a version before V7. The old version does not know the new table, so waiting steps after payment
+(e.g. access e-mails) would stay there. Do both steps, in this order:
+
+1. `heroku rollback -a <app-name>` and wait until the old version runs (`heroku releases -a <app-name>`, `heroku ps -a <app-name>`).
+   Do not run the script sooner, the new version would move the steps to the new table again.
+2. `heroku pg:psql -a <app-name> -f docs/database/rollback/V7_post_payment_tasks_back.sql`
+
+The database stays at V7, the old version ignores the new table. The script can be run repeatedly. The next deploy of the new version
+moves the steps again. A step that was in progress during the rollback is repeated after its lease ends.
+
 ## Local development
 
 Create an empty database, then:

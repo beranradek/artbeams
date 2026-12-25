@@ -224,7 +224,7 @@ jooq {
                                 // for which converter is applied in generated code.
                                 // Use the pipe to separate several expressions.
                                 // Must match some used columns!
-                                includeExpression = ".*._time.*|created|modified|completed|finished|confirmed|valid_from|valid_to|used|consent|downloaded|.*post_payment_tasks\\..*"
+                                includeExpression = ".*._time.*|created|modified|completed|finished|confirmed|valid_from|valid_to|used|consent|downloaded|.*(post_payment|background)_tasks\\..*"
                                 // Reason: columns of type time (send_time) also match the expression above, but cannot be an Instant.
                                 includeTypes = "timestamp.*"
                             }

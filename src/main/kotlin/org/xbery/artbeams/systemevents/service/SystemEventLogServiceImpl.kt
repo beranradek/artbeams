@@ -124,7 +124,7 @@ class SystemEventLogServiceImpl(
         }
     }
 
-    private fun sanitizeText(text: String): String = PersonalDataMasker.maskEmails(text)
+    private fun sanitizeText(text: String): String = PersonalDataMasker.mask(text)
 
     private fun maskIp(ip: String): String {
         // Best-effort: keep coarse network info for debugging without storing full IP.

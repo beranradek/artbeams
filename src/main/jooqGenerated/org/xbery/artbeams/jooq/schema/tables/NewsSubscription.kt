@@ -33,7 +33,7 @@ import org.jooq.impl.TableImpl
 import org.xbery.artbeams.common.persistence.jooq.converter.InstantConverter
 import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_NEWS_SUBSCRIPTION_EMAIL
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_7A
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_7A1
 import org.xbery.artbeams.jooq.schema.tables.records.NewsSubscriptionRecord
 
 
@@ -114,7 +114,7 @@ open class NewsSubscription(
     constructor(): this(DSL.name("news_subscription"), null)
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_NEWS_SUBSCRIPTION_EMAIL)
-    override fun getPrimaryKey(): UniqueKey<NewsSubscriptionRecord> = CONSTRAINT_7A
+    override fun getPrimaryKey(): UniqueKey<NewsSubscriptionRecord> = CONSTRAINT_7A1
     override fun `as`(alias: String): NewsSubscription = NewsSubscription(DSL.name(alias), this)
     override fun `as`(alias: Name): NewsSubscription = NewsSubscription(alias, this)
     override fun `as`(alias: Table<*>): NewsSubscription = NewsSubscription(alias.qualifiedName, this)

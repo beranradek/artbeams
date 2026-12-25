@@ -9,6 +9,7 @@ import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
+import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
 import org.xbery.artbeams.jooq.schema.tables.Comments
 import org.xbery.artbeams.jooq.schema.tables.Config
@@ -62,6 +63,11 @@ val ARTICLES: Articles = Articles.ARTICLES
  * The table <code>auth_code</code>.
  */
 val AUTH_CODE: AuthCode = AuthCode.AUTH_CODE
+
+/**
+ * The table <code>background_tasks</code>.
+ */
+val BACKGROUND_TASKS: BackgroundTasks = BackgroundTasks.BACKGROUND_TASKS
 
 /**
  * The table <code>categories</code>.

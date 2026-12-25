@@ -337,6 +337,34 @@ ALTER TABLE order_items ADD CONSTRAINT order_fk FOREIGN KEY (order_id) REFERENCE
 CREATE INDEX idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX idx_order_items_product_id ON order_items (product_id);
 
+-- Shared queue of background tasks with retries. It says only when and how many times to try, business data stay in tables of features.
+CREATE TABLE background_tasks (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    -- Name of BackgroundTaskKind, it selects the handler.
+    kind VARCHAR(60) NOT NULL,
+    -- Unique within the kind, typically ID of the processed entity.
+    task_key VARCHAR(120) NOT NULL,
+    -- Entity that the task belongs to, e.g. ORDER. Without a foreign key: the feature deletes tasks together with the entity.
+    owner_type VARCHAR(20) DEFAULT NULL,
+    owner_id VARCHAR(40) DEFAULT NULL,
+    -- Due tasks with a higher number go first.
+    priority integer NOT NULL DEFAULT 0,
+    status VARCHAR(16) NOT NULL,
+    attempts integer NOT NULL DEFAULT 0,
+    created timestamp NOT NULL,
+    next_attempt_at timestamp DEFAULT NULL,
+    -- Set only while an application instance works on the task. Another one may take it over after this time.
+    claimed_until timestamp DEFAULT NULL,
+    finished_at timestamp DEFAULT NULL,
+    -- Without personal data.
+    last_error VARCHAR(500) DEFAULT NULL,
+    UNIQUE (kind, task_key)
+);
+CREATE INDEX idx_background_tasks_owner ON background_tasks (owner_type, owner_id);
+CREATE INDEX idx_background_tasks_due ON background_tasks (priority DESC, next_attempt_at) WHERE status = 'PENDING';
+CREATE INDEX idx_background_tasks_failed ON background_tasks (finished_at) WHERE status = 'FAILED';
+
+-- Not used any more: the application moves its rows to background_tasks. It will be dropped by a later migration.
 -- Outbox of steps that follow a confirmed payment, retried in the background until they are done or the attempts run out.
 CREATE TABLE post_payment_tasks (
     id VARCHAR(40) NOT NULL PRIMARY KEY,

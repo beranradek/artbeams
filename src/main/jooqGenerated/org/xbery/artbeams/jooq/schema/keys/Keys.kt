@@ -13,6 +13,7 @@ import org.jooq.impl.QOM.ForeignKeyRule
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
+import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
 import org.xbery.artbeams.jooq.schema.tables.Comments
 import org.xbery.artbeams.jooq.schema.tables.Config
@@ -47,6 +48,7 @@ import org.xbery.artbeams.jooq.schema.tables.Users
 import org.xbery.artbeams.jooq.schema.tables.records.AntispamQuizRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ArticlesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.AuthCodeRecord
+import org.xbery.artbeams.jooq.schema.tables.records.BackgroundTasksRecord
 import org.xbery.artbeams.jooq.schema.tables.records.CategoriesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.CommentsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ConfigRecord
@@ -88,6 +90,8 @@ import org.xbery.artbeams.jooq.schema.tables.records.UsersRecord
 val CONSTRAINT_2: UniqueKey<AntispamQuizRecord> = Internal.createUniqueKey(AntispamQuiz.ANTISPAM_QUIZ, DSL.name("CONSTRAINT_2"), arrayOf(AntispamQuiz.ANTISPAM_QUIZ.QUESTION), true)
 val CONSTRAINT_B: UniqueKey<ArticlesRecord> = Internal.createUniqueKey(Articles.ARTICLES, DSL.name("CONSTRAINT_B"), arrayOf(Articles.ARTICLES.ID), true)
 val AUTH_CODE_PKEY: UniqueKey<AuthCodeRecord> = Internal.createUniqueKey(AuthCode.AUTH_CODE, DSL.name("auth_code_pkey"), arrayOf(AuthCode.AUTH_CODE.CODE, AuthCode.AUTH_CODE.PURPOSE, AuthCode.AUTH_CODE.USER_ID), true)
+val CONSTRAINT_7A: UniqueKey<BackgroundTasksRecord> = Internal.createUniqueKey(BackgroundTasks.BACKGROUND_TASKS, DSL.name("CONSTRAINT_7A"), arrayOf(BackgroundTasks.BACKGROUND_TASKS.ID), true)
+val CONSTRAINT_7A5: UniqueKey<BackgroundTasksRecord> = Internal.createUniqueKey(BackgroundTasks.BACKGROUND_TASKS, DSL.name("CONSTRAINT_7A5"), arrayOf(BackgroundTasks.BACKGROUND_TASKS.KIND, BackgroundTasks.BACKGROUND_TASKS.TASK_KEY), true)
 val CONSTRAINT_4: UniqueKey<CategoriesRecord> = Internal.createUniqueKey(Categories.CATEGORIES, DSL.name("CONSTRAINT_4"), arrayOf(Categories.CATEGORIES.ID), true)
 val CONSTRAINT_DC: UniqueKey<CommentsRecord> = Internal.createUniqueKey(Comments.COMMENTS, DSL.name("CONSTRAINT_DC"), arrayOf(Comments.COMMENTS.ID), true)
 val CONSTRAINT_AF: UniqueKey<ConfigRecord> = Internal.createUniqueKey(Config.CONFIG, DSL.name("CONSTRAINT_AF"), arrayOf(Config.CONFIG.ENTRY_KEY), true)
@@ -106,7 +110,7 @@ val CONSTRAINT_34: UniqueKey<EntityAccessCountRecord> = Internal.createUniqueKey
 val CONSTRAINT_8: UniqueKey<FaqEntriesRecord> = Internal.createUniqueKey(FaqEntries.FAQ_ENTRIES, DSL.name("CONSTRAINT_8"), arrayOf(FaqEntries.FAQ_ENTRIES.ID), true)
 val CONSTRAINT_C3A: UniqueKey<LocalisationRecord> = Internal.createUniqueKey(Localisation.LOCALISATION, DSL.name("CONSTRAINT_C3A"), arrayOf(Localisation.LOCALISATION.ENTRY_KEY), true)
 val CONSTRAINT_62: UniqueKey<MediaRecord> = Internal.createUniqueKey(Media.MEDIA, DSL.name("CONSTRAINT_62"), arrayOf(Media.MEDIA.ID), true)
-val CONSTRAINT_7A: UniqueKey<NewsSubscriptionRecord> = Internal.createUniqueKey(NewsSubscription.NEWS_SUBSCRIPTION, DSL.name("CONSTRAINT_7A"), arrayOf(NewsSubscription.NEWS_SUBSCRIPTION.ID), true)
+val CONSTRAINT_7A1: UniqueKey<NewsSubscriptionRecord> = Internal.createUniqueKey(NewsSubscription.NEWS_SUBSCRIPTION, DSL.name("CONSTRAINT_7A1"), arrayOf(NewsSubscription.NEWS_SUBSCRIPTION.ID), true)
 val CONSTRAINT_7: UniqueKey<OrderItemsRecord> = Internal.createUniqueKey(OrderItems.ORDER_ITEMS, DSL.name("CONSTRAINT_7"), arrayOf(OrderItems.ORDER_ITEMS.ID), true)
 val CONSTRAINT_C3: UniqueKey<OrdersRecord> = Internal.createUniqueKey(Orders.ORDERS, DSL.name("CONSTRAINT_C3"), arrayOf(Orders.ORDERS.ID), true)
 val CONSTRAINT_40: UniqueKey<PostPaymentTasksRecord> = Internal.createUniqueKey(PostPaymentTasks.POST_PAYMENT_TASKS, DSL.name("CONSTRAINT_40"), arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.ID), true)
