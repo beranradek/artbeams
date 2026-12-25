@@ -11,3 +11,6 @@ BEGIN
 END $$;
 -- The index idx_email_workflow_deliveries_due is dropped together with its column.
 ALTER TABLE email_workflow_deliveries DROP COLUMN next_attempt_at, DROP COLUMN attempts;
+-- Older versions stored raw errors, which can contain the address of the customer. The removed job cleaned them too.
+UPDATE email_workflow_deliveries SET last_error = split_part(last_error, ':', 1)
+WHERE last_error LIKE 'Delivery failed after % attempts: %';

@@ -256,7 +256,8 @@ WITH expected_columns AS (
     WHERE CASE WHEN to_regclass('public.post_payment_tasks') IS NULL THEN FALSE
         ELSE query_to_xml('SELECT 1 FROM public.post_payment_tasks LIMIT 1', FALSE, TRUE, '')::text LIKE '%<row%' END
     UNION ALL
-    SELECT 18, 'data in tables and columns to be dropped', 'PROBLEM', 'email_workflow_deliveries has e-mails planned the old way, V9 would fail'
+    SELECT 18, 'data in tables and columns to be dropped', 'PROBLEM',
+        'email_workflow_deliveries has e-mails planned the old way, V9 would fail'
     WHERE CASE WHEN NOT EXISTS (SELECT 1 FROM actual_columns WHERE tab = 'email_workflow_deliveries' AND col = 'next_attempt_at')
         THEN FALSE
         ELSE query_to_xml('SELECT 1 FROM public.email_workflow_deliveries WHERE next_attempt_at IS NOT NULL AND sent_at IS NULL

@@ -64,7 +64,7 @@ The database has no changes from the failed migration (migrations before it stay
 3. Temporary problem (lock timeout, database not available): run the workflow again for the same commit. It repeats only the release
    phase, also when a config variable was changed in the meantime.
 
-A migrated database without the table `flyway_schema_history` (e.g. a restore without it) fails in V2 with
+A database with the schema of V9 or newer, but without the table `flyway_schema_history` (e.g. a restore without it), fails in V2 with
 `column "next_attempt_at" does not exist`. Drop the new `flyway_schema_history` and run `--migrate-db` once with
 `--spring.flyway.baseline-version=<version of its schema>`.
 
@@ -157,10 +157,7 @@ again. The migration fails on such a row, and the old version keeps running. V8 
 
 A database of a version before v385 (e.g. a local one) with planned e-mails needs v385 to run first.
 
-The job in v385 also removed raw errors, which can contain an address of the customer, from deliveries that an older version gave up.
-This result must be 0 too, otherwise wait for v385:
-
-`heroku pg:psql -a <app-name> -c "SELECT count(*) FROM email_workflow_deliveries WHERE last_error LIKE 'Delivery failed after % attempts: %'"`
+V9 also removes raw errors, which can contain an address of the customer, from deliveries that an older version gave up.
 
 **During the deploy** v385 runs for a short time after the migration. Its job that moves e-mails logs an error
 `column "next_attempt_at" does not exist` each minute until it is stopped. Sending of series, unsubscribe, refunds and payments work.

@@ -323,7 +323,12 @@ class DatabaseMigrationTest :
             createDatabase("planned_deliveries")
             migrate("planned_deliveries", "--spring.flyway.target=8")
             insertDelivery("planned_deliveries", "sent", "attempts, next_attempt_at, sent_at", "1, now(), now()")
-            insertDelivery("planned_deliveries", "cancelled", "attempts, next_attempt_at, cancelled_at", "10, now(), now()")
+            insertDelivery(
+                "planned_deliveries",
+                "cancelled",
+                "next_attempt_at, cancelled_at, last_error",
+                "now(), now(), 'Delivery failed after 10 attempts: [400] rejected: jana@example.com'"
+            )
             insertDelivery("planned_deliveries", "in-queue", "attempts", "0")
             insertDelivery("planned_deliveries", "planned", "next_attempt_at", "now()")
 
@@ -339,6 +344,8 @@ class DatabaseMigrationTest :
             migrate("planned_deliveries")
             query("planned_deliveries", "SELECT id FROM email_workflow_deliveries ORDER BY id")
                 .shouldContainExactly("cancelled", "in-queue", "planned", "sent")
+            query("planned_deliveries", "SELECT last_error FROM email_workflow_deliveries WHERE last_error IS NOT NULL")
+                .shouldContainExactly("Delivery failed after 10 attempts")
             dumpSchema("planned_deliveries") shouldBe dumpSchema("empty_db")
         }
 
