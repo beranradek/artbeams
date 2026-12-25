@@ -92,6 +92,24 @@ class DatabaseMigrationTest :
             }
         }
 
+        /** Adds a delivery with its workflow and run, all with the same ID. */
+        fun insertDelivery(database: String, id: String, columns: String, values: String) {
+            connect(database) {
+                it.createStatement().execute(
+                    "INSERT INTO products (id, slug, title, price_regular) VALUES ('p1', 'p', 'P', 1) ON CONFLICT DO NOTHING;" +
+                        "INSERT INTO email_workflows (id, created, created_by, modified, modified_by, product_id, name) " +
+                        "VALUES ('w1', now(), 'test', now(), 'test', 'p1', 'Workflow') ON CONFLICT DO NOTHING"
+                )
+            }
+            insertRun(database, id)
+            connect(database) {
+                it.createStatement().execute(
+                    "INSERT INTO email_workflow_deliveries (id, run_id, template_id, scheduled_at, $columns) " +
+                        "SELECT '$id', '$id', id, now(), $values FROM email_templates WHERE template_key = 'password-setup'"
+                )
+            }
+        }
+
         /**
          * Schema of the last version deployed before Flyway, with a few rows.
          * Production does not have two of its tables and has nullable audit columns in roles.
@@ -240,15 +258,29 @@ class DatabaseMigrationTest :
             query("check_ok", check).toSet() shouldBe setOf("OK", "info")
             connect("check_ok") { it.createStatement().execute("INSERT INTO post_payment_tasks VALUES (1)") }
             query("check_ok", check).count { it == "PROBLEM" } shouldBe 1
+
+            createDatabase("check_deliveries")
+            migrate("check_deliveries", "--spring.flyway.target=8")
+            insertDelivery("check_deliveries", "sent", "next_attempt_at, sent_at", "now(), now()")
+            query("check_deliveries", check).count { it == "PROBLEM" } shouldBe 0
+            insertDelivery("check_deliveries", "planned", "next_attempt_at", "now()")
+            query("check_deliveries", check).count { it == "PROBLEM" } shouldBe 1
         }
 
-        test("migrated database without Flyway history can be migrated again") {
+        test("migrated database without Flyway history can be migrated again with the baseline of its version") {
             createDatabase("without_history")
             migrate("without_history")
+            val lastVersion = history("without_history").last().substringBefore(' ')
             connect("without_history") { it.createStatement().execute("DROP TABLE flyway_schema_history") }
 
-            migrate("without_history")
+            // Reason: V2 creates an index on a column that V9 dropped.
+            shouldThrowAny { migrate("without_history") }
+            dumpSchema("without_history") shouldBe dumpSchema("empty_db")
+            connect("without_history") { it.createStatement().execute("DROP TABLE flyway_schema_history") }
 
+            migrate("without_history", "--spring.flyway.baseline-version=$lastVersion")
+
+            history("without_history").shouldContainExactly("$lastVersion BASELINE")
             dumpSchema("without_history") shouldBe dumpSchema("empty_db")
         }
 
@@ -285,6 +317,29 @@ class DatabaseMigrationTest :
             connect("used_tasks") { it.createStatement().execute("DELETE FROM post_payment_tasks") }
             migrate("used_tasks")
             dumpSchema("used_tasks") shouldBe dumpSchema("empty_db")
+        }
+
+        test("delivery planned by next_attempt_at stops the migration, other deliveries stay without the dropped columns") {
+            createDatabase("planned_deliveries")
+            migrate("planned_deliveries", "--spring.flyway.target=8")
+            insertDelivery("planned_deliveries", "sent", "attempts, next_attempt_at, sent_at", "1, now(), now()")
+            insertDelivery("planned_deliveries", "cancelled", "attempts, next_attempt_at, cancelled_at", "10, now(), now()")
+            insertDelivery("planned_deliveries", "in-queue", "attempts", "0")
+            insertDelivery("planned_deliveries", "planned", "next_attempt_at", "now()")
+
+            shouldThrowAny { migrate("planned_deliveries") }
+
+            history("planned_deliveries").last() shouldBe "8 SQL"
+            query("planned_deliveries", "SELECT id FROM email_workflow_deliveries WHERE next_attempt_at IS NOT NULL ORDER BY id")
+                .shouldContainExactly("cancelled", "planned", "sent")
+
+            connect("planned_deliveries") {
+                it.createStatement().execute("UPDATE email_workflow_deliveries SET next_attempt_at = NULL WHERE id = 'planned'")
+            }
+            migrate("planned_deliveries")
+            query("planned_deliveries", "SELECT id FROM email_workflow_deliveries ORDER BY id")
+                .shouldContainExactly("cancelled", "in-queue", "planned", "sent")
+            dumpSchema("planned_deliveries") shouldBe dumpSchema("empty_db")
         }
 
         test("failed migration ends with an exception and leaves no changes") {

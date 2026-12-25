@@ -15,7 +15,6 @@ import org.xbery.artbeams.admin.notification.AdminNotificationService
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
 import org.xbery.artbeams.common.persistence.MutableClock
 import org.xbery.artbeams.common.persistence.TestDatabase
-import org.xbery.artbeams.common.persistence.jooq.instantField
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskOwner
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
@@ -33,7 +32,6 @@ import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowDeliveryRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRepository
 import org.xbery.artbeams.emailworkflows.repository.EmailWorkflowRunRepository
-import org.xbery.artbeams.emailworkflows.repository.OldEmailWorkflowDeliveryRepository
 import org.xbery.artbeams.jooq.schema.tables.references.BACKGROUND_TASKS
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
 import org.xbery.artbeams.userproducts.repository.UserProductRepository
@@ -82,7 +80,6 @@ class EmailSeriesProcessingTest :
             val tasks = BackgroundTaskService(queue, mockk<ApplicationEventPublisher>(relaxed = true), clock)
             val deliveries = EmailWorkflowDeliveryRepository(db.dsl)
             val runs = EmailWorkflowRunRepository(db.dsl)
-            val old = db.transactional(OldEmailWorkflowDeliveryRepository(db.dsl, BackgroundTaskRepository(db.dsl)))
             val trigger = db.transactional(
                 EmailWorkflowTriggerService(EmailWorkflowRepository(db.dsl), runs, deliveries, UserProductRepository(db.dsl), tasks, clock)
             )
@@ -186,19 +183,6 @@ class EmailSeriesProcessingTest :
             fun runIds(): List<String> = db.dsl.fetch("SELECT id FROM email_workflow_runs").map { it[0] as String }
 
             fun count(sql: String) = (db.dsl.fetchValue("SELECT count(*) FROM $sql") as Number).toInt()
-
-            /** Changes the delivery to the state in which the previous version stored planned deliveries. */
-            fun makeOld(step: String, nextAttemptAt: Instant) {
-                db.dsl
-                    .deleteFrom(BACKGROUND_TASKS)
-                    .where(BACKGROUND_TASKS.TASK_KEY.eq(deliveryId(step)))
-                    .execute()
-                db.dsl
-                    .update(DSL.table("email_workflow_deliveries"))
-                    .set(instantField(DSL.name("next_attempt_at")), nextAttemptAt)
-                    .where(DSL.field("step_id").eq(step))
-                    .execute()
-            }
         }
 
         val mailDown = IllegalStateException("mail down for jana@example.com")
@@ -425,23 +409,6 @@ class EmailSeriesProcessingTest :
             f.trigger.startForAcquisition("u1", "p1", "i1") shouldBe false
         }
 
-        "raw errors of deliveries given up by the previous version are removed" {
-            val f = Fixture()
-            f.download()
-            f.processor.processDue()
-            db.dsl.execute(
-                "UPDATE email_workflow_deliveries SET cancelled_at = now(), " +
-                    "last_error = 'Delivery failed after 10 attempts: [400] rejected: jana@example.com' WHERE step_id = 's1'"
-            )
-            db.dsl.execute("UPDATE email_workflow_deliveries SET cancelled_at = now(), last_error = 'Order refunded' WHERE step_id = 's2'")
-
-            f.old.removeRawErrors() shouldBe 1
-            f.old.removeRawErrors() shouldBe 0
-
-            db.dsl.fetch("SELECT last_error FROM email_workflow_deliveries ORDER BY step_id").map { it[0] } shouldBe
-                listOf("Delivery failed after 10 attempts", "Order refunded")
-        }
-
         "failure just after midnight in Prague belongs to the new day" {
             val f = Fixture()
             val scheduler = EmailSeriesFailureSummaryScheduler(f.tasks)
@@ -481,47 +448,5 @@ class EmailSeriesProcessingTest :
             f.runUntil(Instant.parse("2026-12-10T12:00:00Z"))
             f.sent.shouldBeEmpty()
             f.summaries.shouldBeEmpty()
-        }
-
-        "deliveries planned by the previous version are moved once and sent once" {
-            val f = Fixture()
-            f.failing = mailDown
-            f.download()
-            f.processor.processDue()
-            f.failing = null
-            // The previous version was sending the first e-mail (lease of 10 minutes), the second one waits.
-            f.makeOld("s1", start.plus(Duration.ofMinutes(10)))
-            f.makeOld("s2", Instant.parse("2026-12-03T08:00:00Z"))
-
-            f.old.moveToBackgroundTasks(f.clock.now, 1) shouldBe 1
-            f.old.moveToBackgroundTasks(f.clock.now, 500) shouldBe 1
-            f.old.moveToBackgroundTasks(f.clock.now, 500) shouldBe 0
-            // The previous version failed after the move and planned the next attempt, the waiting task stays.
-            db.dsl.execute("UPDATE email_workflow_deliveries SET next_attempt_at = now(), last_error = 'jana@example.com' WHERE step_id = 's1'")
-            f.old.moveToBackgroundTasks(f.clock.now, 500) shouldBe 1
-            f.count("email_workflow_deliveries WHERE last_error IS NOT NULL OR next_attempt_at IS NOT NULL") shouldBe 0
-            f.task("s1").nextAttemptAt shouldBe start.plus(Duration.ofMinutes(10))
-
-            f.processor.processDue()
-            f.sent.shouldBeEmpty()
-            f.task("s2").nextAttemptAt shouldBe Instant.parse("2026-12-03T08:00:00Z")
-            // The previous version finished the first e-mail.
-            f.deliveries.markSent(f.deliveryId("s1"), f.clock.now)
-            f.runUntil(Instant.parse("2026-12-04T08:00:00Z"))
-            f.sent.toList() shouldBe listOf("Second jana@example.com")
-            f.task("s1").status shouldBe BackgroundTaskStatus.DONE
-        }
-
-        "rollback script gives waiting e-mails back to the previous version and the next deploy moves them again" {
-            val f = Fixture()
-            f.download()
-            f.processor.processDue()
-
-            repeat(2) { db.runScript("docs/database/rollback/email_series_deliveries_back.sql") }
-
-            f.count("email_workflow_deliveries WHERE next_attempt_at IS NOT NULL AND sent_at IS NULL") shouldBe 1
-            f.count("background_tasks WHERE kind = 'EMAIL_SERIES_DELIVERY' AND status = 'PENDING'") shouldBe 0
-            f.old.moveToBackgroundTasks(f.clock.now, 500) shouldBe 1
-            f.task("s2").nextAttemptAt shouldBe Instant.parse("2026-12-03T08:00:00Z")
         }
     })

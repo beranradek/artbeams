@@ -46,25 +46,17 @@ open class EmailWorkflowDeliveriesRecord() : UpdatableRecordImpl<EmailWorkflowDe
         set(value): Unit = set(6, value)
         get(): LocalDateTime? = get(6) as LocalDateTime?
 
-    open var attempts: Int?
-        set(value): Unit = set(7, value)
-        get(): Int? = get(7) as Int?
-
-    open var nextAttemptAt: LocalDateTime?
-        set(value): Unit = set(8, value)
-        get(): LocalDateTime? = get(8) as LocalDateTime?
-
     open var lastError: String?
-        set(value): Unit = set(9, value)
-        get(): String? = get(9) as String?
+        set(value): Unit = set(7, value)
+        get(): String? = get(7) as String?
 
     open var sendTime: LocalTime?
-        set(value): Unit = set(10, value)
-        get(): LocalTime? = get(10) as LocalTime?
+        set(value): Unit = set(8, value)
+        get(): LocalTime? = get(8) as LocalTime?
 
     open var timeZone: String?
-        set(value): Unit = set(11, value)
-        get(): String? = get(11) as String?
+        set(value): Unit = set(9, value)
+        get(): String? = get(9) as String?
 
     // -------------------------------------------------------------------------
     // Primary key information
@@ -75,7 +67,7 @@ open class EmailWorkflowDeliveriesRecord() : UpdatableRecordImpl<EmailWorkflowDe
     /**
      * Create a detached, initialised EmailWorkflowDeliveriesRecord
      */
-    constructor(id: String? = null, runId: String? = null, stepId: String? = null, templateId: String? = null, scheduledAt: LocalDateTime? = null, sentAt: LocalDateTime? = null, cancelledAt: LocalDateTime? = null, attempts: Int? = null, nextAttemptAt: LocalDateTime? = null, lastError: String? = null, sendTime: LocalTime? = null, timeZone: String? = null): this() {
+    constructor(id: String? = null, runId: String? = null, stepId: String? = null, templateId: String? = null, scheduledAt: LocalDateTime? = null, sentAt: LocalDateTime? = null, cancelledAt: LocalDateTime? = null, lastError: String? = null, sendTime: LocalTime? = null, timeZone: String? = null): this() {
         this.id = id
         this.runId = runId
         this.stepId = stepId
@@ -83,8 +75,6 @@ open class EmailWorkflowDeliveriesRecord() : UpdatableRecordImpl<EmailWorkflowDe
         this.scheduledAt = scheduledAt
         this.sentAt = sentAt
         this.cancelledAt = cancelledAt
-        this.attempts = attempts
-        this.nextAttemptAt = nextAttemptAt
         this.lastError = lastError
         this.sendTime = sendTime
         this.timeZone = timeZone

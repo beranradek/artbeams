@@ -12,6 +12,7 @@ Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not crea
 
 - A task says only **what kind** it is, **which entity** it is for (`task_key`) and **when to try**. Business data stay in tables of the
   feature. A task contains no personal data.
+- The number of attempts and the time of the next one are only in the task, tables of features do not have them.
 - `kind` and `task_key` are unique together, so the same action is never planned twice.
 - A task is added in the transaction of the business change. Either both are saved or none.
 - Tasks run one by one in each application instance: right after they are added and then each minute. A higher priority goes first.
