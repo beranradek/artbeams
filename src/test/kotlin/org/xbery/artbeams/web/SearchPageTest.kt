@@ -29,6 +29,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
 import org.springframework.web.servlet.view.freemarker.FreeMarkerViewResolver
+import org.xbery.artbeams.categories.domain.Category
+import org.xbery.artbeams.categories.service.CategoryService
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.BufferedFreeMarkerView
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
@@ -42,6 +44,8 @@ import org.xbery.artbeams.users.service.LoginService
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyHeaderWriter
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyServletFilter
 import org.xbery.artbeams.web.filter.RobotsTagServletFilter
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import jakarta.servlet.http.HttpServletResponse
 
@@ -67,13 +71,31 @@ class SearchPageTest :
 
         "escapes the query and found entities in results" {
             every { searchService.search(any(), any()) } returns listOf(
-                SearchResult(EntityType.CATEGORY, "c1", "Tea & $PROBE", "About $PROBE", null, "tea", emptyMap(), 1.0)
+                SearchResult(EntityType.CATEGORY, "c1", "Tea & $PROBE", "About $PROBE", null, "tea", emptyMap(), null, 1)
             )
 
             val html = search(PROBE).contentAsString
 
             html shouldNotContain PROBE
             html shouldContain "<a href=\"/kategorie/tea\">Tea &amp; $ESCAPED_PROBE</a>"
+        }
+
+        "shows the publish date of articles" {
+            val published = LocalDate
+                .of(2022, 1, 2)
+                .atTime(17, 33)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+            every { searchService.search(any(), any()) } returns listOf(
+                SearchResult(EntityType.ARTICLE, "a1", "Tea", "About tea", null, "tea", emptyMap(), published, 1)
+            )
+
+            search("tea").contentAsString shouldContain "<small class=\"text-muted ms-2\">2. ledna 2022</small>"
+        }
+
+        "footer contains categories" {
+            search("tea").contentAsString.substringAfter("<footer class=\"page-footer") shouldContain
+                "<a href=\"/kategorie/healthy-tea\" class=\"footer-link\">Healthy tea</a>"
         }
 
         "asks for more characters when the query is missing, empty or blank" {
@@ -166,10 +188,10 @@ class SearchPageTest :
         open fun webController(): WebController {
             val loginService = mockk<LoginService> { every { getLoggedUser(any()) } returns null }
             val configService = mockk<ConfigService> { every { findByKey(any()) } returns null }
-            val components = ControllerComponents(loginService, mockk(), localisationRepository, configService, mockk())
+            val components = ControllerComponents(loginService, mockk(), localisationRepository, configService, mockk(), categoryService)
             return WebController(
                 mockk { every { findLatest(any()) } returns emptyList() },
-                mockk { every { findCategories() } returns emptyList() },
+                categoryService,
                 mockk(),
                 mockk(),
                 components,
@@ -190,6 +212,10 @@ class SearchPageTest :
             mapOf("website.name" to "Example", "website.title" to "Example - articles about tea")
         private val localisationRepository = mockk<LocalisationRepository> { every { getEntries() } returns localisations }
         private val searchService = mockk<SearchService>()
+        private val categoryService = mockk<CategoryService> {
+            every { findCategories() } returns listOf(Category.Empty.copy(slug = "healthy-tea", title = "Healthy tea"))
+        }
+        private val CSRF = DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token")
 
         private val context by lazy {
             AnnotationConfigWebApplicationContext().apply {
@@ -210,7 +236,7 @@ class SearchPageTest :
         }
 
         private fun search(query: String?, language: String? = null): MockHttpServletResponse {
-            val request = get("/search").requestAttr("_csrf", DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token"))
+            val request = get("/search").requestAttr("_csrf", CSRF)
             query?.let { request.param("query", it) }
             language?.let { request.header("Accept-Language", it) }
             return mockMvc

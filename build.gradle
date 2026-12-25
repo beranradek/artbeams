@@ -255,6 +255,20 @@ sourceSets {
     }
 }
 
+springBoot {
+    buildInfo {
+        // Reason: the time would change the file in each build, so nothing after it would be up to date
+        excludes = ['time']
+        properties {
+            // Heroku sets SOURCE_VERSION to the deployed commit during the build. The health check shows it (HealthController).
+            def commit = System.getenv('SOURCE_VERSION')
+            if (commit) {
+                additional = [commit: commit]
+            }
+        }
+    }
+}
+
 // Ktlint configuration for Kotlin code style checking
 ktlint {
     version = "1.8.0"
@@ -295,6 +309,7 @@ task minifyCss {
         "$cssDir/new-design-styles.css",
         "$cssDir/new-hero-styles.css",
         "$cssDir/new-components.css",
+        "$cssDir/footer.css",
         "$cssDir/responsive-images.css"
     )
     outputs.file(outputCss)
@@ -315,7 +330,7 @@ task minifyCss {
             writer << file("$cssDir/bootstrap.min.css").getText("UTF-8") << "\n"
 
             // 2) Minify and add common styles
-            ["new-design-styles.css", "new-hero-styles.css", "new-components.css", "responsive-images.css"].each { cssFile ->
+            ["new-design-styles.css", "new-hero-styles.css", "new-components.css", "footer.css", "responsive-images.css"].each { cssFile ->
                 file("$cssDir/$cssFile").withReader("UTF-8") { reader ->
                     def compressor = new CssCompressor(reader)
                     compressor.compress(writer, -1) // -1 = bez omezení délky řádku

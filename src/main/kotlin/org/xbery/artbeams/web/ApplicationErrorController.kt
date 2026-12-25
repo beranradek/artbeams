@@ -23,14 +23,14 @@ open class ApplicationErrorController(
     @RequestMapping("/error")
     open fun handleError(request: HttpServletRequest): Any {
         val status = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE) ?: 500
-        val model = createModel(request, "status" to status)
+        val model = createErrorModel(request, status)
         val tplName = if (status.toString().toInt() == HttpStatus.NOT_FOUND.value()) "error404" else "error"
         return ModelAndView(tplName, model)
     }
 
     @RequestMapping("/accessDenied")
     open fun accessDenied(request: HttpServletRequest): Any {
-        val model = createModel(request, "status" to 403)
+        val model = createErrorModel(request, 403)
         return ModelAndView("error", model)
     }
 }

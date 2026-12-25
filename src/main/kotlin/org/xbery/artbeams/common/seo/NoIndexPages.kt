@@ -1,6 +1,7 @@
 package org.xbery.artbeams.common.seo
 
 import org.xbery.artbeams.admin.controller.AdminHomeController.Companion.ADMIN_SECTION_PATH
+import org.xbery.artbeams.common.health.controller.HealthController
 import org.xbery.artbeams.emailworkflows.service.EmailSeriesMessage
 import org.xbery.artbeams.members.controller.MemberSectionController.Companion.MEMBER_SECTION_PATH
 import org.xbery.artbeams.users.password.controller.PasswordRecoveryController.Companion.PASSWORD_RECOVERY_PATH
@@ -8,7 +9,7 @@ import org.xbery.artbeams.users.password.controller.PasswordSetupController.Comp
 
 /**
  * Utility pages that search engines must not show in results: search, login, password pages, order and
- * subscription steps, administration and member section.
+ * subscription steps, administration, member section and health check.
  * @author Radek Beran
  */
 object NoIndexPages {
@@ -22,6 +23,7 @@ object NoIndexPages {
         "/news",
         "/comments",
         "/api",
+        HealthController.PATH,
         ADMIN_SECTION_PATH,
         MEMBER_SECTION_PATH,
         PASSWORD_RECOVERY_PATH,

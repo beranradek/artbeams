@@ -2,6 +2,8 @@ package org.xbery.artbeams.common.controller
 
 import freemarker.template.Configuration
 import org.springframework.stereotype.Service
+import org.xbery.artbeams.categories.domain.Category
+import org.xbery.artbeams.categories.service.CategoryService
 import org.xbery.artbeams.common.access.service.UserAccessService
 import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.context.OriginStamp
@@ -22,12 +24,20 @@ open class ControllerComponents(
     val userAccessService: UserAccessService,
     val localisationRepository: LocalisationRepository,
     val configService: ConfigService,
-    val freemarkerConfig: Configuration
+    val freemarkerConfig: Configuration,
+    private val categoryService: CategoryService
 ) {
+    /** Categories for the footer of public pages and the member section. */
+    open fun findFooterCategories(): List<Category> = categoryService.findCategories().take(FOOTER_CATEGORIES_LIMIT)
+
     open fun getLoggedUser(request: HttpServletRequest): User? = loginService.getLoggedUser(request)
 
     open fun getOperationCtx(request: HttpServletRequest): OperationCtx {
         val user = loginService.getLoggedUser(request)
         return OperationCtx(user, OriginStamp(Instant.now(), request.requestURI, user?.login))
+    }
+
+    companion object {
+        private const val FOOTER_CATEGORIES_LIMIT = 5
     }
 }

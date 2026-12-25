@@ -2,6 +2,7 @@ package org.xbery.artbeams.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
@@ -14,6 +15,7 @@ import org.springframework.security.web.util.matcher.AndRequestMatcher
 import org.springframework.security.web.util.matcher.NegatedRequestMatcher
 import org.springframework.security.web.util.matcher.RequestMatcher
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
+import org.xbery.artbeams.common.health.controller.HealthController
 import org.xbery.artbeams.emailworkflows.service.EmailSeriesMessage
 import org.xbery.artbeams.members.controller.MemberSectionController
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyHeaderWriter
@@ -31,6 +33,19 @@ import org.xbery.artbeams.web.filter.ContentSecurityPolicyHeaderWriter
 class SecurityConfig(
     private val loginActivityHandler: org.xbery.artbeams.users.security.LoginActivityHandler
 ) {
+
+    /**
+     * Reason: The common chain below creates an HTTP session for each request. Monitoring sends no cookies, so it would leave
+     * a new session in memory for two hours after each check.
+     */
+    @Bean
+    @Order(1)
+    fun healthSecurityFilterChain(http: HttpSecurity): SecurityFilterChain = http
+        .securityMatcher(pathPattern(HealthController.PATH))
+        .authorizeHttpRequests { it.anyRequest().permitAll() }
+        .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+        .csrf { it.disable() }
+        .build()
 
     @Bean
     @Throws(Exception::class)

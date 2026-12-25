@@ -1,3 +1,4 @@
+<#import "/components/standaloneFooter.ftl" as footer>
 <#macro page>
 <!DOCTYPE html>
 <html lang="en">
@@ -205,9 +206,11 @@
     <link rel="stylesheet" type="text/css" href="/static/css/admin-styles.css" />
     <link rel="stylesheet" type="text/css" href="/static/css/sales-styles.css" />
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
-    
+    <@footer.styles />
+
+    <#include "/commonScripts.ftl">
   </head>
-  <body class="d-flex flex-column h-100">
+  <body class="d-flex flex-column min-vh-100" id="body-element">
      <!-- Skip to main content link for keyboard navigation -->
      <a href="#main-content" class="skip-to-main">Skip to main content</a>
      
@@ -275,9 +278,11 @@
         </#if>
     </div>
 
-    <main role="main" class="container page-content" id="main-content" aria-label="Main content">
+    <main role="main" class="container page-content pb-5" id="main-content" aria-label="Main content">
         <#nested/>
     </main><!-- /.container -->
+
+    <@footer.standaloneFooter />
     
     <!-- Bootstrap core JavaScript -->
     <script nonce="${_cspNonce}" src="/static/js/bootstrap.min.js"></script>

@@ -247,5 +247,5 @@ private fun createTestComponents(): ControllerComponents {
     val configService = mockk<ConfigService>(relaxed = true)
     every { configService.findByKey(any()) } returns null
     val fmConfig = FmConfiguration(FmConfiguration.VERSION_2_3_32)
-    return ControllerComponents(loginService, userAccessService, localisationRepository, configService, fmConfig)
+    return ControllerComponents(loginService, userAccessService, localisationRepository, configService, fmConfig, mockk(relaxed = true))
 }

@@ -1,8 +1,10 @@
 package org.xbery.artbeams.search.domain
 
+import java.time.Instant
+
 /**
  * Search result DTO for full-text search results.
- * Contains complete information about a search match with ranking.
+ * Contains complete information about a search match with ranking (a higher rank is better). Publish date is in [validFrom].
  * @author Radek Beran
  */
 data class SearchResult(
@@ -13,7 +15,8 @@ data class SearchResult(
     val keywords: String?,
     val slug: String,
     val metadata: Map<String, Any?>,
-    val rank: Double? // Search relevance rank from ts_rank_cd
+    val validFrom: Instant?,
+    val rank: Int
 ) {
     /**
      * Get URL path for this result based on entity type.

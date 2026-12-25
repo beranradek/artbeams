@@ -17,7 +17,7 @@ import java.time.Instant
 
 /**
  * Repository for search index operations.
- * Provides both trigram-based autocomplete and full-text search functionality.
+ * Autocomplete and search match forms of Czech words ([CzechWordForms]) regardless of case and diacritics.
  * @author Radek Beran
  */
 @Repository
@@ -55,7 +55,7 @@ class SearchIndexRepository(
             .execute()
 
     /**
-     * Get autocomplete suggestions: substring matching of titles, regardless of case and diacritics.
+     * Get autocomplete suggestions: titles that contain the query or other forms of its words, regardless of case and diacritics.
      */
     fun getSuggestions(query: String, limit: Int = 15): List<SearchSuggestion> {
         if (query.trim().length < 3) {
@@ -75,12 +75,11 @@ class SearchIndexRepository(
                 SEARCH_INDEX.SLUG,
                 SEARCH_INDEX.METADATA
             ).from(table)
-            .where(normalizedTitle.contains(normalizedQuery))
+            .where(normalizedTitle.contains(normalizedQuery).or(allWordsMatch(normalizedQuery) { normalizedTitle.likeRegex(it) }))
             .and(validityCondition)
             .orderBy(
                 // Prefer prefix matches
-                DSL.`when`(normalizedTitle.startsWith(normalizedQuery), 0).otherwise(1),
-                // Then order by similarity (if pg_trgm installed)
+                DSL.`when`(normalizedTitle.startsWith(normalizedQuery), 0).`when`(normalizedTitle.contains(normalizedQuery), 1).otherwise(2),
                 SEARCH_INDEX.ENTITY_TYPE.asc(),
                 SEARCH_INDEX.TITLE.asc()
             ).limit(limit)
@@ -98,33 +97,29 @@ class SearchIndexRepository(
     }
 
     /**
-     * Perform full-text search using PostgreSQL tsvector.
-     * Uses ts_rank_cd for relevance ranking.
+     * Finds entries that contain all words of the query, also in other forms ([CzechWordForms]), regardless of case and diacritics.
+     * Exact matches and matches in the title are first.
      */
-    fun search(query: String, limit: Int = 50, ftsConfig: String = "simple"): List<SearchResult> {
-        if (query.trim().isEmpty()) {
+    fun search(query: String, limit: Int = 50): List<SearchResult> {
+        val normalizedQuery = SearchNormalization.normalize(query)
+        val words = CzechWordForms.words(normalizedQuery)
+        if (words.isEmpty()) {
             return emptyList()
         }
 
-        val validityCondition = validityCondition(Instant.now())
-
-        // Create tsquery from user input using plainto_tsquery for safety
-        // Cast ftsConfig to regconfig type for PostgreSQL
-        val tsQuery = DSL.function(
-            "plainto_tsquery",
-            Object::class.java,
-            DSL.field("{0}::regconfig", ftsConfig),
-            DSL.`val`(query.trim())
+        val title = SearchNormalization.normalize(SEARCH_INDEX.TITLE)
+        val text = SearchNormalization.normalize(
+            DSL.concat(DSL.coalesce(SEARCH_INDEX.DESCRIPTION, ""), DSL.inline(" "), DSL.coalesce(SEARCH_INDEX.KEYWORDS, ""))
         )
-
-        // Calculate rank using ts_rank_cd (cover density ranking)
-        val rankField = DSL
-            .function(
-                "ts_rank_cd",
-                Double::class.java,
-                SEARCH_INDEX.SEARCH_VECTOR,
-                tsQuery
-            ).`as`("rank")
+        val wordsCondition = allWordsMatch(normalizedQuery) { title.likeRegex(it).or(text.likeRegex(it)) }
+        // Reason: Parts of words are found too, but only for a longer query. A short one ("sen") is a part of many unrelated words.
+        val condition = if (normalizedQuery.length >= MIN_SUBSTRING_LENGTH) {
+            wordsCondition.or(title.contains(normalizedQuery)).or(text.contains(normalizedQuery))
+        } else {
+            wordsCondition
+        }
+        val phraseScore = if (words.size > 1) score(title.contains(normalizedQuery) to PHRASE_SCORE) else DSL.inline(0)
+        val rank = words.fold(phraseScore) { sum, word -> sum.plus(wordScore(word, title, text)) }.`as`("rank")
 
         return dsl
             .select(
@@ -135,70 +130,18 @@ class SearchIndexRepository(
                 SEARCH_INDEX.KEYWORDS,
                 SEARCH_INDEX.SLUG,
                 SEARCH_INDEX.METADATA,
-                rankField
+                SEARCH_INDEX.VALID_FROM,
+                rank
             ).from(table)
-            .where(
-                DSL.condition(
-                    "{0} @@ {1}",
-                    SEARCH_INDEX.SEARCH_VECTOR,
-                    tsQuery
-                )
-            ).and(validityCondition)
-            .orderBy(rankField.desc(), SEARCH_INDEX.MODIFIED.desc())
-            .limit(limit)
-            .fetch { record ->
-                val metadata = parseMetadata(record[SEARCH_INDEX.METADATA])
-                SearchResult(
-                    entityType = EntityType.fromString(requireNotNull(record[SEARCH_INDEX.ENTITY_TYPE])),
-                    entityId = requireNotNull(record[SEARCH_INDEX.ENTITY_ID]),
-                    title = requireNotNull(record[SEARCH_INDEX.TITLE]),
-                    description = record[SEARCH_INDEX.DESCRIPTION],
-                    keywords = record[SEARCH_INDEX.KEYWORDS],
-                    slug = requireNotNull(record[SEARCH_INDEX.SLUG]),
-                    metadata = metadata,
-                    rank = record["rank"] as? Double
-                )
-            }
-    }
-
-    /**
-     * Perform substring search regardless of case and diacritics.
-     * Useful fallback when text search configuration doesn't support stemming.
-     * Works well for inflected languages (like Czech) without stemming dictionaries.
-     */
-    fun searchWithPrefix(query: String, limit: Int = 50): List<SearchResult> {
-        if (query.trim().isEmpty()) {
-            return emptyList()
-        }
-
-        val validityCondition = validityCondition(Instant.now())
-        val normalizedQuery = SearchNormalization.normalize(query)
-        val normalizedTitle = SearchNormalization.normalize(SEARCH_INDEX.TITLE)
-
-        return dsl
-            .select(
-                SEARCH_INDEX.ENTITY_TYPE,
-                SEARCH_INDEX.ENTITY_ID,
-                SEARCH_INDEX.TITLE,
-                SEARCH_INDEX.DESCRIPTION,
-                SEARCH_INDEX.KEYWORDS,
-                SEARCH_INDEX.SLUG,
-                SEARCH_INDEX.METADATA
-            ).from(table)
-            .where(
-                normalizedTitle
-                    .contains(normalizedQuery)
-                    .or(SearchNormalization.normalize(SEARCH_INDEX.DESCRIPTION).contains(normalizedQuery))
-                    .or(SearchNormalization.normalize(SEARCH_INDEX.KEYWORDS).contains(normalizedQuery))
-            ).and(validityCondition)
+            .where(condition)
+            .and(validityCondition(Instant.now()))
             .orderBy(
-                // Prefer title matches over description/keywords
-                DSL.`when`(normalizedTitle.contains(normalizedQuery), 0).otherwise(1),
+                rank.desc(),
+                DSL.`when`(title.contains(normalizedQuery), 0).otherwise(1),
                 SEARCH_INDEX.ENTITY_TYPE.asc(),
                 SEARCH_INDEX.MODIFIED.desc()
             ).limit(limit)
             .fetch { record ->
-                val metadata = parseMetadata(record[SEARCH_INDEX.METADATA])
                 SearchResult(
                     entityType = EntityType.fromString(requireNotNull(record[SEARCH_INDEX.ENTITY_TYPE])),
                     entityId = requireNotNull(record[SEARCH_INDEX.ENTITY_ID]),
@@ -206,11 +149,34 @@ class SearchIndexRepository(
                     description = record[SEARCH_INDEX.DESCRIPTION],
                     keywords = record[SEARCH_INDEX.KEYWORDS],
                     slug = requireNotNull(record[SEARCH_INDEX.SLUG]),
-                    metadata = metadata,
-                    rank = null // No ranking for ILIKE-based search
+                    metadata = parseMetadata(record[SEARCH_INDEX.METADATA]),
+                    validFrom = record[SEARCH_INDEX.VALID_FROM],
+                    rank = record[rank]
                 )
             }
     }
+
+    private fun allWordsMatch(normalizedQuery: String, matches: (String) -> Condition): Condition {
+        val words = CzechWordForms.words(normalizedQuery)
+        return if (words.isEmpty()) DSL.falseCondition() else DSL.and(words.map { matches(CzechWordForms.formsPattern(it)) })
+    }
+
+    private fun wordScore(word: String, title: Field<String?>, text: Field<String?>): Field<Int> {
+        val exactPattern = CzechWordForms.exactPattern(word)
+        val formsPattern = CzechWordForms.formsPattern(word)
+        return score(
+            title.likeRegex(exactPattern) to 8,
+            title.likeRegex(formsPattern) to 4,
+            text.likeRegex(exactPattern) to 2,
+            text.likeRegex(formsPattern) to 1
+        )
+    }
+
+    /** Score of the first condition that is met, otherwise 0. */
+    private fun score(vararg scores: Pair<Condition, Int>): Field<Int> =
+        DSL.case_().`when`(scores.first().first, DSL.inline(scores.first().second)).let { firstCase ->
+            scores.drop(1).fold(firstCase) { case, (condition, score) -> case.`when`(condition, DSL.inline(score)) }.otherwise(DSL.inline(0))
+        }
 
     /**
      * Delete all search index entries.
@@ -244,4 +210,9 @@ class SearchIndexRepository(
             emptyMap()
         }
     } ?: emptyMap()
+
+    companion object {
+        private const val MIN_SUBSTRING_LENGTH = 4
+        private const val PHRASE_SCORE = 8
+    }
 }

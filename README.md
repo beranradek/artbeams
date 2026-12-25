@@ -84,6 +84,22 @@ E-mails use `web.name` from `/admin/config`.
   variable `INDEXNOW_KEY` (8 to 128 characters a-z, A-Z, 0-9, dash) to switch it on, e.g. `openssl rand -hex 16`.
   The key file is served as `/{key}.txt`. The key is public by design, `web.baseUrl` must be the public URL.
 
+## Health check
+
+`GET /health` is public and made for monitoring, e.g. one request per minute:
+
+- 200 `{"status":"UP","commit":"<deployed commit>"}` - the application runs and the database answers,
+- 503 `{"status":"DOWN",...}` - the database does not answer in 3 seconds. The reason is only in the application log.
+
+The response is not cached, has `noindex`, creates no session and is not counted in visits. The result of the database check is reused
+for 5 seconds, so many requests do not load the database. The commit is there only when the environment variable `SOURCE_VERSION` was set
+during the build (Heroku sets it).
+
+## Search
+
+Search and autocomplete ignore diacritics and match other forms of Czech words ("migréna" finds "migréně"), see `CzechWordForms`.
+Titles, perexes and keywords are searched, not texts of articles. Details: [docs/SEARCH_IMPLEMENTATION_GUIDE.md](docs/SEARCH_IMPLEMENTATION_GUIDE.md)
+
 ## Development
 
 ### Conventions
@@ -214,3 +230,5 @@ What the workflow does:
 - runs `./gradlew build`
 - verifies access to the target Heroku app with `heroku apps:info`
 - deploys with `git push heroku HEAD:main`
+- waits until the release succeeds and the website is healthy with the deployed commit, otherwise the workflow fails.
+  The URL is in the optional repository variable `HEALTH_CHECK_URL` (default `https://www.vysnenezdravi.cz/health`)

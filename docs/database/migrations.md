@@ -43,6 +43,9 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
    `java -jar <application>.jar --migrate-db` applies new migrations and ends (`DatabaseMigrationApplication`).
 3. Success: Heroku starts the new version. Failure: the new version is not started, the old one keeps running.
 4. `scripts/heroku-deploy.sh` checks the state of the release, so a failed migration makes the workflow red.
+5. The script then polls the public health check for up to 5 minutes (see [README](../../README.md#health-check)). The workflow is red
+   when the website does not answer 200 with the deployed commit. The new version stays released in that case: read
+   `heroku logs -a <app-name>` and fix the problem, or go back with `heroku rollback -a <app-name>`.
 
 Connection: the same `JDBC_DATABASE_*` variables as the application (Heroku sets them from the Heroku Postgres add-on, including
 `sslmode=require`). Migrations use at most 2 connections, because the old version still holds its pool (10) and the plan limit is low.

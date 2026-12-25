@@ -6,8 +6,8 @@ import org.jooq.impl.DSL
 /**
  * Removes diacritics and differences in case, so "spanek" matches "Spánek".
  *
- * Reason: The same table of characters is used for the query and in SQL. The `unaccent` extension would be shorter,
- * but it needs a database migration. The search index is small, so an index for the expression is not needed.
+ * Reason: The same table of characters is used for the query and in SQL. The `unaccent` extension would be shorter, but its
+ * schema differs (Heroku uses heroku_ext). The search index is small, so an index for the expression is not needed.
  * @author Radek Beran
  */
 internal object SearchNormalization {
