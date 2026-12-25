@@ -124,3 +124,18 @@
 </nav>
 </#if>
 </#macro>
+
+<#-- State of one step that follows the payment (PostPaymentTask). -->
+<#macro postPaymentState task maxAttempts>
+<#switch task.status.name()>
+  <#case "DONE"><span class="badge text-bg-success">Done</span><#break>
+  <#case "FAILED"><span class="badge text-bg-danger">Failed</span><#break>
+  <#case "CANCELLED"><span class="badge text-bg-secondary">Cancelled</span><#break>
+  <#default>
+    <#if task.lastError??>
+      <span class="badge text-bg-warning">Failed ${task.attempts}/${maxAttempts}, will be repeated</span>
+    <#else>
+      <span class="badge text-bg-info">In progress</span>
+    </#if>
+</#switch>
+</#macro>

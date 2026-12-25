@@ -17,7 +17,7 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
 
 ## Add a migration
 
-1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V5__order_invoice_number.sql`.
+1. Create `src/main/resources/db/migration/V<next number>__<short_description>.sql`, e.g. `V6__order_invoice_number.sql`.
    Two underscores after the number. When another branch merged the same number first, take the next one.
 2. Make the same change in `create_tables.sql`. Add new columns to the end of the table, as `ALTER TABLE` does.
    Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.

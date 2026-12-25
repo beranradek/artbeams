@@ -30,6 +30,9 @@ Evernote API for Evernote integration, Google reCaptcha and more.
   day offset at a fixed local time (e.g. 09:00 Europe/Prague, DST-safe, never at night), every e-mail has an unsubscribe
   link and one-click `List-Unsubscribe` headers, and a refund stops the series and sends a refund e-mail to the customer.
   See [docs/email-series/email-series-spec.md](docs/email-series/email-series-spec.md).
+* Reliable steps after payment: the access e-mail, start of e-mail series and subscription to a mailing group are retried in the
+  background (10 attempts in 24 hours) and can be repeated in the order detail.
+  See [docs/payments/POST_PAYMENT_STEPS.md](docs/payments/POST_PAYMENT_STEPS.md).
 * MailerLite webhook integration for real-time subscriber status synchronization.
 * SimpleShop.cz order and payment callbacks (secret-protected, idempotent, optional payment verification via SimpleShop API),
   payment method recorded for every order and bank transfer QR code (QR Platba) built from real order data.

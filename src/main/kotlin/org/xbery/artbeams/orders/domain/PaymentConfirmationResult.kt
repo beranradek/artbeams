@@ -6,16 +6,10 @@ package org.xbery.artbeams.orders.domain
  * @author Radek Beran
  */
 enum class PaymentConfirmationResult {
-    /** Order was marked as paid now; post-payment processing (e-mails, mailing groups) was done. */
+    /** Order was marked as paid now; the steps that follow (e-mails, mailing groups) are done in the background. */
     CONFIRMED,
 
-    /**
-     * Order was marked as paid now, but post-payment processing (e.g. access e-mail) failed. The failure is recorded
-     * as a system event; the administrator must finish it manually (repeated confirmations do not retry it).
-     */
-    CONFIRMED_WITH_PROCESSING_ERROR,
-
-    /** Order was already paid before (repeated confirmation); nothing was changed and no e-mails were sent. */
+    /** Order was already paid before (repeated confirmation); nothing was changed and no e-mails were scheduled. */
     ALREADY_PAID,
 
     /** Order is in a state that cannot be paid (e.g. refunded or returned); nothing was changed. */

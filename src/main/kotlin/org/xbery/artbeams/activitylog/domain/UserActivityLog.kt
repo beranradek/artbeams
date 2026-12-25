@@ -51,7 +51,10 @@ enum class ActionType(
     PASSWORD_CHANGED("PASSWORD_CHANGED"),
 
     /** Account was deleted (GDPR) */
-    ACCOUNT_DELETED("ACCOUNT_DELETED");
+    ACCOUNT_DELETED("ACCOUNT_DELETED"),
+
+    /** Administrator repeated a step that follows a payment, e.g. sent the access e-mail again */
+    POST_PAYMENT_STEP_REPEATED("POST_PAYMENT_STEP_REPEATED");
 
     companion object {
         fun fromValue(value: String): ActionType? = entries.find { it.value == value }

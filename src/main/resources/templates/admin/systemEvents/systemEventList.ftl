@@ -29,8 +29,6 @@
   </@c.filterField>
 </@c.filterBar>
 
-<#-- resultPage.data can be null on empty results; treat as empty list -->
-<#assign entries = (resultPage.data)![]>
 <@c.table>
   <thead>
     <tr>
@@ -43,7 +41,7 @@
     </tr>
   </thead>
   <tbody>
-  <#list entries as e>
+  <#list resultPage.records as e>
     <tr>
       <td class="text-nowrap">${e.eventTime?string["yyyy-MM-dd HH:mm:ss"]}</td>
       <td>${e.severity}</td>
@@ -63,4 +61,7 @@
   </#list>
   </tbody>
 </@c.table>
+
+<#-- Preserve filters in pagination -->
+<@c.pagination resultPage.pagination "&severity=${selectedSeverity?url}&eventType=${selectedEventType?url}&startDate=${selectedStartDate?url}&endDate=${selectedEndDate?url}" />
 </@layout.page>

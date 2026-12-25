@@ -82,6 +82,8 @@ indexnow.endpoints: https://search.seznam.cz/indexnow,https://www.bing.com/index
 
 # Logging
 # -------
-# Same as Spring Boot default console pattern, but secrets of invoicing system callbacks
-# (query parameters "state" and "secret") are masked in all logged messages.
-logging.pattern.console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40logger{39} : %replace(%m){'([?&](state|secret)=)[^&\\s]+', '$1***'}%n%wEx"
+# Same as Spring Boot default console pattern, but these parts of all logged messages and stack traces are masked:
+# - secrets of invoicing system callbacks (query parameters "state" and "secret") and tokens of links in e-mails ("token"),
+# - e-mail addresses (only the first character and the domain are kept).
+logging.pattern.console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40logger{39} : \
+  %replace(%replace(%m%n%wEx){'([?&](state|secret|token)=)[^&\\s]+', '$1***'}){'([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+[.])', '$1***@$2'}%nopex"

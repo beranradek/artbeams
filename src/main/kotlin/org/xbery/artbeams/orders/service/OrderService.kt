@@ -49,7 +49,7 @@ interface OrderService {
 
     /**
      * Confirms payment of an order and records the payment method. Idempotent: only the first confirmation of a payable order
-     * marks it as paid and runs post-payment processing (e-mails, mailing groups, e-mail workflows).
+     * marks it as paid and schedules the steps that follow (e-mails, mailing groups, e-mail workflows) in the background.
      * Repeated confirmations return [PaymentConfirmationResult.ALREADY_PAID] and change nothing.
      */
     fun confirmPayment(orderId: String, paymentMethod: PaymentMethod): PaymentConfirmationResult

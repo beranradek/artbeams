@@ -27,6 +27,7 @@ import org.xbery.artbeams.jooq.schema.tables.Media
 import org.xbery.artbeams.jooq.schema.tables.NewsSubscription
 import org.xbery.artbeams.jooq.schema.tables.OrderItems
 import org.xbery.artbeams.jooq.schema.tables.Orders
+import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
 import org.xbery.artbeams.jooq.schema.tables.Queue
@@ -152,6 +153,11 @@ val ORDER_ITEMS: OrderItems = OrderItems.ORDER_ITEMS
  * The table <code>orders</code>.
  */
 val ORDERS: Orders = Orders.ORDERS
+
+/**
+ * The table <code>post_payment_tasks</code>.
+ */
+val POST_PAYMENT_TASKS: PostPaymentTasks = PostPaymentTasks.POST_PAYMENT_TASKS
 
 /**
  * The table <code>product_course</code>.

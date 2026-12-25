@@ -131,6 +131,7 @@ the ID is then recorded as `SIMPLESHOP`).
    - Application log (Heroku): `/ordered` and `/paid` returned 200, no `Rejected SimpleShop` warnings,
      no `payment method ID ... is not configured` message.
    - Admin **System Events** (`/admin/system-events`): no `POST_PAYMENT_PROCESSING_FAILED` event.
+   - Order detail, **Steps After Payment**: all steps are `Done` (see [POST_PAYMENT_STEPS.md](POST_PAYMENT_STEPS.md)).
 4. Repeat with a bank transfer payment method: the thank-you page shows the QR code. Mark the test document as paid
    in SimpleShop (use the payment entry, not the "Zaplaceno" field [S8]); the order gets `PAID` with `BANK_TRANSFER`.
 5. Optional: cancel a test payment in the Comgate test interface. The order stays `CONFIRMED`, no e-mail is sent.

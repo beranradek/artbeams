@@ -3,6 +3,7 @@ package org.xbery.artbeams.orders.service
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionTemplate
 import org.xbery.artbeams.activitylog.domain.ActionType
 import org.xbery.artbeams.activitylog.domain.EntityType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
@@ -10,8 +11,6 @@ import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
-import org.xbery.artbeams.emailworkflows.service.EmailWorkflowTriggerService
-import org.xbery.artbeams.members.service.MemberSectionMailer
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderInfo
 import org.xbery.artbeams.orders.domain.OrderItem
@@ -20,12 +19,8 @@ import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
 import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.repository.OrderItemRepository
 import org.xbery.artbeams.orders.repository.OrderRepository
+import org.xbery.artbeams.postpayment.service.PostPaymentTaskService
 import org.xbery.artbeams.products.domain.Product
-import org.xbery.artbeams.systemevents.domain.SystemEventType
-import org.xbery.artbeams.systemevents.service.SystemEventLogService
-import org.xbery.artbeams.users.domain.CommonRoles
-import org.xbery.artbeams.users.password.setup.service.PasswordSetupMailer
-import org.xbery.artbeams.users.repository.UserRepository
 import java.time.Instant
 
 /**
@@ -36,15 +31,10 @@ class OrderServiceImpl(
     private val orderRepository: OrderRepository,
     private val orderItemRepository: OrderItemRepository,
     private val orderNumberGenerator: OrderNumberGenerator,
-    private val userRepository: UserRepository,
-    private val passwordSetupMailer: PasswordSetupMailer,
-    private val memberSectionMailer: MemberSectionMailer,
-    private val productService: org.xbery.artbeams.products.service.ProductService,
-    private val mailingApi: org.xbery.artbeams.mailing.api.MailingApi,
     private val activityLogService: UserActivityLogService,
     private val adminNotificationService: org.xbery.artbeams.admin.notification.AdminNotificationService,
-    private val systemEventLogService: SystemEventLogService,
-    private val emailWorkflowTriggerService: EmailWorkflowTriggerService
+    private val postPaymentTaskService: PostPaymentTaskService,
+    private val transactionTemplate: TransactionTemplate
 ) : OrderService {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -134,7 +124,7 @@ class OrderServiceImpl(
     }
 
     override fun confirmPayment(orderId: String, paymentMethod: PaymentMethod): PaymentConfirmationResult {
-        if (!orderRepository.markPaidWhenPayable(orderId, paymentMethod)) {
+        if (!markPaid(orderId, paymentMethod)) {
             val order = orderRepository.requireById(orderId)
             return if (order.state.isAfterPayment()) {
                 logger.info("Payment of order $orderId was already confirmed (state ${order.state}), ignoring repeated confirmation")
@@ -145,83 +135,15 @@ class OrderServiceImpl(
             }
         }
         logger.info("Order $orderId was marked as paid (payment method $paymentMethod)")
-        return try {
-            processPaidOrder(orderId)
-            PaymentConfirmationResult.CONFIRMED
-        } catch (e: Exception) {
-            // Reason: Payment is already recorded; rethrowing would make the payment provider retry the callback,
-            // which is ignored as ALREADY_PAID. The failure must be visible to the administrator instead.
-            logger.error("Post-payment processing of paid order $orderId failed", e)
-            systemEventLogService.logError(
-                ctx = null,
-                eventType = SystemEventType.POST_PAYMENT_PROCESSING_FAILED,
-                message = "Post-payment processing failed (orderId=$orderId)",
-                throwable = e,
-                entityType = "ORDER",
-                entityId = orderId
-            )
-            PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR
-        }
+        logPaymentConfirmedActivity(orderId)
+        return PaymentConfirmationResult.CONFIRMED
     }
 
-    /**
-     * Post-payment processing of an order that was just marked as paid: e-mail workflows, mailing groups,
-     * access e-mail and activity log. Must run only once per order.
-     */
-    private fun processPaidOrder(orderId: String) {
-        val order = orderRepository.requireById(orderId)
-        val userId = order.common.createdBy
-
-        // Get user with roles to check member status
-        val user = requireNotNull(userRepository.findByIdWithRoles(userId)) {
-            "User with ID $userId not found for paid order $orderId"
-        }
-
-        val isMember = user.roles.any { it.name == CommonRoles.MEMBER.roleName }
-        val hasPassword = user.password.isNotEmpty()
-
-        // Subscribe user to final mailing groups for paid products
-        val orderItems = orderItemRepository.findByOrderId(orderId)
-        orderItems.forEach { item ->
-            emailWorkflowTriggerService.startForAcquisition(userId, item.productId, item.id, purchased = true)
-        }
-        val products by lazy { productService.findProducts() }
-        orderItems.forEach { orderItem ->
-            try {
-                val product = products.find { it.id == orderItem.productId }
-
-                product?.mailingGroupId?.let { mailingGroupId ->
-                    val userName = "${user.firstName ?: ""} ${user.lastName ?: ""}"
-                        .trim()
-                        .ifEmpty { user.login }
-
-                    mailingApi.subscribeToGroup(
-                        user.login,
-                        userName,
-                        mailingGroupId,
-                        null // IP address not available in this context
-                    )
-                    logger.info("Subscribed user ${user.login} to mailing group $mailingGroupId for product ${product.title}")
-                }
-            } catch (e: Exception) {
-                logger.error("Failed to subscribe user ${user.login} to mailing group for order item ${orderItem.id}: ${e.message}", e)
-            }
-        }
-
-        if (!isMember || !hasPassword) {
-            // User needs member role or password setup
-            passwordSetupMailer.sendPasswordSetupMail(user.login)
-            logger.info("Sent password setup email to user ${user.login} for order $orderId")
-        } else {
-            // User already has member role and password, send member section login info
-            memberSectionMailer.sendMemberSectionLoginMail(user.login)
-            logger.info("Sent member section login email to user ${user.login} for order $orderId")
-        }
-
-        // Log payment confirmation activity
+    private fun logPaymentConfirmedActivity(orderId: String) {
         try {
+            val order = orderRepository.requireById(orderId)
             activityLogService.logActivity(
-                userId = userId,
+                userId = order.common.createdBy,
                 actionType = ActionType.PAYMENT_CONFIRMED,
                 entityType = EntityType.ORDER,
                 entityId = orderId,
@@ -232,16 +154,25 @@ class OrderServiceImpl(
         }
     }
 
+    /**
+     * Marks the order as paid and schedules the steps that follow (access e-mail, e-mail workflows, mailing groups) in one transaction.
+     * Reason: external services are called later in the background, so their failure or slowness never affects the payment callback
+     * and a paid order never loses its e-mail.
+     */
+    private fun markPaid(orderId: String, paymentMethod: PaymentMethod): Boolean = transactionTemplate.execute {
+        val paid = orderRepository.markPaidWhenPayable(orderId, paymentMethod)
+        if (paid) {
+            postPaymentTaskService.scheduleForPaidOrder(orderId)
+        }
+        paid
+    }
+
     override fun updateOrderState(orderId: String, state: OrderState): Boolean {
         logger.info("Updating state of order $orderId to $state")
         if (state == OrderState.PAID) {
             when (confirmPayment(orderId, PaymentMethod.ADMIN_MANUAL)) {
                 PaymentConfirmationResult.CONFIRMED -> {
                     return true
-                }
-
-                PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR -> {
-                    throw IllegalStateException("Order was marked as paid, but post-payment processing failed, see system events")
                 }
 
                 PaymentConfirmationResult.ALREADY_PAID, PaymentConfirmationResult.NOT_PAYABLE -> {

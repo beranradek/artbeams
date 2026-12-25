@@ -180,10 +180,6 @@ class PaidProductController(
                 ResponseEntity.ok("Order updated as paid")
             }
 
-            PaymentConfirmationResult.CONFIRMED_WITH_PROCESSING_ERROR -> {
-                ResponseEntity.ok("Order updated as paid, post-payment processing failed")
-            }
-
             PaymentConfirmationResult.ALREADY_PAID -> {
                 ResponseEntity.ok("Order was already paid")
             }

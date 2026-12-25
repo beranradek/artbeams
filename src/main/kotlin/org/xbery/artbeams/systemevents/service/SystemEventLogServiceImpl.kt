@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
+import org.xbery.artbeams.common.security.PersonalDataMasker
 import org.xbery.artbeams.systemevents.domain.SystemEventLogEntry
 import org.xbery.artbeams.systemevents.domain.SystemEventSeverity
 import org.xbery.artbeams.systemevents.domain.SystemEventType
@@ -111,7 +112,7 @@ class SystemEventLogServiceImpl(
                     details = sanitizedDetails,
                     stackTrace = stack,
                     entityType = entityType,
-                    entityId = entityId?.let { if (it.contains("@")) maskEmail(it) else it },
+                    entityId = entityId?.let { if (it.contains("@")) PersonalDataMasker.maskEmail(it) else it },
                     userId = userId ?: ctx?.loggedUser?.id,
                     ipAddress = request?.remoteAddr?.let { maskIp(it) },
                     userAgent = request?.getHeader("User-Agent")?.take(USER_AGENT_MAX_CHARS),
@@ -123,24 +124,7 @@ class SystemEventLogServiceImpl(
         }
     }
 
-    private fun sanitizeText(text: String): String = maskEmails(text)
-
-    private fun maskEmails(text: String): String {
-        // Best-effort masking of emails to reduce PII leakage in durable logs.
-        val regex = Regex("[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", RegexOption.IGNORE_CASE)
-        return regex.replace(text) { match ->
-            maskEmail(match.value)
-        }
-    }
-
-    private fun maskEmail(email: String): String {
-        val parts = email.split("@", limit = 2)
-        if (parts.size != 2) return "***"
-        val local = parts[0]
-        val domain = parts[1]
-        val first = local.firstOrNull()?.toString() ?: "*"
-        return "$first***@$domain"
-    }
+    private fun sanitizeText(text: String): String = PersonalDataMasker.maskEmails(text)
 
     private fun maskIp(ip: String): String {
         // Best-effort: keep coarse network info for debugging without storing full IP.
