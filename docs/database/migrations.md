@@ -74,6 +74,7 @@ version 1 (`V1__baseline.sql` does not run there) and applies version 2 and newe
 Version 1 is the schema of commit `bc16e1f` (2026-10-23) without the tables `product_course` and `queue`, which production does not
 have. `V2__email_series.sql` adds everything newer or missing (these two tables, e-mail templates, workflows and series, search index
 parts, indexes, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
+`V6__drop_queue.sql` drops the unused table `queue` again.
 `V4__roles_not_null_and_media_type_length.sql` removes the last known difference of production: nullable columns in `roles`.
 
 **Before the deploy** run the read-only check. It prints the state of production:
@@ -105,6 +106,19 @@ diff /tmp/expected.txt /tmp/production.txt; docker stop schema-check
 
 Extra objects on production (`>`) are harmless. A missing table or column (`<`) must be added by a migration, except the search
 index parts, which V2 adds.
+
+## Notes for deploys of single migrations
+
+### V6 - drop of the table `queue`
+
+No application version has ever used the table, so it is dropped in one deploy.
+
+**Before the deploy** check that it is empty. The result must be 0:
+
+`heroku pg:psql -a <app-name> -c 'SELECT count(*) FROM queue'`
+
+When it is not 0, do not deploy and find out who wrote the rows. The migration checks it too: it fails on a table with rows, and the
+old version keeps running.
 
 ## Local development
 

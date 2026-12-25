@@ -160,7 +160,7 @@ WITH expected_columns AS (
         'user_role FOREIGN KEY (user_id) REFERENCES users(id)'
     ]) AS spec
 ), created_by_migration (tab) AS (
-    VALUES ('product_course'), ('queue'), ('email_templates'), ('email_workflows'), ('email_workflow_steps'),
+    VALUES ('product_course'), ('email_templates'), ('email_workflows'), ('email_workflow_steps'),
         ('email_workflow_runs'), ('email_workflow_deliveries')
 ), actual_tables AS (
     SELECT oid, relname AS tab, relowner FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')

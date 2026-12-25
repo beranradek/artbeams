@@ -398,24 +398,6 @@ CREATE TABLE antispam_quiz (
     answer VARCHAR(64) NOT NULL
 );
 
--- Template-to-copy for concrete queue
-CREATE TABLE queue (
-    id VARCHAR(60) NOT NULL PRIMARY KEY,
-    entered_time timestamp NOT NULL,
-    entered_origin VARCHAR(60) NOT NULL,
-    attempts INT NOT NULL DEFAULT 0,
-    next_action_time timestamp,
-    processed_time timestamp,
-    processed_origin VARCHAR(60),
-    last_attempt_time timestamp,
-    last_attempt_origin VARCHAR(60),
-    last_result TEXT,
-    expiration_time timestamp
-);
-
-CREATE INDEX IDX_QUEUE_NEXT_ACTION_TIME ON queue (next_action_time);
-CREATE INDEX IDX_QUEUE_EXPIRATION ON queue (expiration_time);
-
 CREATE TABLE auth_code (
     code VARCHAR(255) NOT NULL,
     purpose VARCHAR(60) NOT NULL,

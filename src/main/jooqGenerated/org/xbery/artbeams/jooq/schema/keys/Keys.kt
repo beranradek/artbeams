@@ -34,7 +34,6 @@ import org.xbery.artbeams.jooq.schema.tables.Orders
 import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
-import org.xbery.artbeams.jooq.schema.tables.Queue
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests
 import org.xbery.artbeams.jooq.schema.tables.Roles
 import org.xbery.artbeams.jooq.schema.tables.SearchIndex
@@ -69,7 +68,6 @@ import org.xbery.artbeams.jooq.schema.tables.records.OrdersRecord
 import org.xbery.artbeams.jooq.schema.tables.records.PostPaymentTasksRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductCourseRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ProductsRecord
-import org.xbery.artbeams.jooq.schema.tables.records.QueueRecord
 import org.xbery.artbeams.jooq.schema.tables.records.RefundRequestsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.RolesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.SearchIndexRecord
@@ -115,7 +113,6 @@ val CONSTRAINT_40: UniqueKey<PostPaymentTasksRecord> = Internal.createUniqueKey(
 val CONSTRAINT_407B: UniqueKey<PostPaymentTasksRecord> = Internal.createUniqueKey(PostPaymentTasks.POST_PAYMENT_TASKS, DSL.name("CONSTRAINT_407B"), arrayOf(PostPaymentTasks.POST_PAYMENT_TASKS.TASK_TYPE, PostPaymentTasks.POST_PAYMENT_TASKS.SUBJECT_ID), true)
 val CONSTRAINT_E5: UniqueKey<ProductCourseRecord> = Internal.createUniqueKey(ProductCourse.PRODUCT_COURSE, DSL.name("CONSTRAINT_E5"), arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID, ProductCourse.PRODUCT_COURSE.COURSE_ID), true)
 val CONSTRAINT_C: UniqueKey<ProductsRecord> = Internal.createUniqueKey(Products.PRODUCTS, DSL.name("CONSTRAINT_C"), arrayOf(Products.PRODUCTS.ID), true)
-val CONSTRAINT_66: UniqueKey<QueueRecord> = Internal.createUniqueKey(Queue.QUEUE, DSL.name("CONSTRAINT_66"), arrayOf(Queue.QUEUE.ID), true)
 val CONSTRAINT_18: UniqueKey<RefundRequestsRecord> = Internal.createUniqueKey(RefundRequests.REFUND_REQUESTS, DSL.name("CONSTRAINT_18"), arrayOf(RefundRequests.REFUND_REQUESTS.ID), true)
 val CONSTRAINT_6: UniqueKey<RolesRecord> = Internal.createUniqueKey(Roles.ROLES, DSL.name("CONSTRAINT_6"), arrayOf(Roles.ROLES.ID), true)
 val CONSTRAINT_1B: UniqueKey<SearchIndexRecord> = Internal.createUniqueKey(SearchIndex.SEARCH_INDEX, DSL.name("CONSTRAINT_1B"), arrayOf(SearchIndex.SEARCH_INDEX.ID), true)

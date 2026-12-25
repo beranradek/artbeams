@@ -30,7 +30,6 @@ import org.xbery.artbeams.jooq.schema.tables.Orders
 import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
-import org.xbery.artbeams.jooq.schema.tables.Queue
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests
 import org.xbery.artbeams.jooq.schema.tables.Roles
 import org.xbery.artbeams.jooq.schema.tables.SearchIndex
@@ -168,11 +167,6 @@ val PRODUCT_COURSE: ProductCourse = ProductCourse.PRODUCT_COURSE
  * The table <code>products</code>.
  */
 val PRODUCTS: Products = Products.PRODUCTS
-
-/**
- * The table <code>queue</code>.
- */
-val QUEUE: Queue = Queue.QUEUE
 
 /**
  * The table <code>refund_requests</code>.
