@@ -35,7 +35,6 @@ import org.xbery.artbeams.jooq.schema.tables.Orders
 import org.xbery.artbeams.jooq.schema.tables.PostPaymentTasks
 import org.xbery.artbeams.jooq.schema.tables.ProductCourse
 import org.xbery.artbeams.jooq.schema.tables.Products
-import org.xbery.artbeams.jooq.schema.tables.Queue
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests
 import org.xbery.artbeams.jooq.schema.tables.Roles
 import org.xbery.artbeams.jooq.schema.tables.SearchIndex
@@ -187,11 +186,6 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
     val PRODUCTS: Products get() = Products.PRODUCTS
 
     /**
-     * The table <code>queue</code>.
-     */
-    val QUEUE: Queue get() = Queue.QUEUE
-
-    /**
      * The table <code>refund_requests</code>.
      */
     val REFUND_REQUESTS: RefundRequests get() = RefundRequests.REFUND_REQUESTS
@@ -269,7 +263,6 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
         PostPaymentTasks.POST_PAYMENT_TASKS,
         ProductCourse.PRODUCT_COURSE,
         Products.PRODUCTS,
-        Queue.QUEUE,
         RefundRequests.REFUND_REQUESTS,
         Roles.ROLES,
         SearchIndex.SEARCH_INDEX,

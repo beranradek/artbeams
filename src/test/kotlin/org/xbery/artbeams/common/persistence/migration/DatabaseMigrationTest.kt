@@ -247,6 +247,18 @@ class DatabaseMigrationTest :
             dumpSchema("without_history") shouldBe dumpSchema("empty_db")
         }
 
+        test("table queue with rows stops the migration and keeps the rows") {
+            createDatabaseBeforeFlyway("used_queue", missingTables = listOf("product_course"))
+            connect("used_queue") {
+                it.createStatement().execute("INSERT INTO queue (id, entered_time, entered_origin) VALUES ('q1', now(), 'test')")
+            }
+
+            shouldThrowAny { migrate("used_queue") }
+
+            history("used_queue").last() shouldBe "5 SQL"
+            query("used_queue", "SELECT id FROM queue").shouldContainExactly("q1")
+        }
+
         test("failed migration ends with an exception and leaves no changes") {
             createDatabaseBeforeFlyway("failed")
             // V2 fails on the missing columns of this table, after it created other tables.

@@ -144,21 +144,6 @@
     <file name="src/main/kotlin/org/xbery/artbeams/common/pdf/PdfSigner.kt">
         <error line="17" column="1" source="standard:no-wildcard-imports" />
     </file>
-    <file name="src/main/kotlin/org/xbery/artbeams/common/queue/AbstractQueueAppender.kt">
-        <error line="18" column="1" source="standard:kdoc" />
-    </file>
-    <file name="src/main/kotlin/org/xbery/artbeams/common/queue/AbstractQueueProcessor.kt">
-        <error line="15" column="1" source="standard:no-wildcard-imports" />
-        <error line="44" column="1" source="standard:kdoc" />
-        <error line="417" column="13" source="standard:kdoc" />
-        <error line="439" column="151" source="standard:max-line-length" />
-    </file>
-    <file name="src/main/kotlin/org/xbery/artbeams/common/queue/model/AbstractQueueEntry.kt">
-        <error line="27" column="5" source="standard:spacing-between-declarations-with-comments" />
-    </file>
-    <file name="src/main/kotlin/org/xbery/artbeams/common/queue/persistence/AbstractSqlQueueEntryRepository.kt">
-        <error line="3" column="1" source="standard:no-wildcard-imports" />
-    </file>
     <file name="src/main/kotlin/org/xbery/artbeams/common/repository/AbstractMappingRepository.kt">
         <error line="3" column="1" source="standard:no-wildcard-imports" />
     </file>
