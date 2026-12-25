@@ -235,6 +235,11 @@ class DatabaseMigrationTest :
 
             query("check_ok", check).toSet() shouldBe setOf("OK", "info")
             query("check_problem", check).count { it == "PROBLEM" } shouldBe 2
+
+            connect("check_ok") { it.createStatement().execute("CREATE TABLE post_payment_tasks (id integer)") }
+            query("check_ok", check).toSet() shouldBe setOf("OK", "info")
+            connect("check_ok") { it.createStatement().execute("INSERT INTO post_payment_tasks VALUES (1)") }
+            query("check_ok", check).count { it == "PROBLEM" } shouldBe 1
         }
 
         test("migrated database without Flyway history can be migrated again") {
@@ -257,6 +262,29 @@ class DatabaseMigrationTest :
 
             history("used_queue").last() shouldBe "5 SQL"
             query("used_queue", "SELECT id FROM queue").shouldContainExactly("q1")
+        }
+
+        test("table post_payment_tasks with rows stops the migration and keeps the rows") {
+            createDatabase("used_tasks")
+            migrate("used_tasks", "--spring.flyway.target=7")
+            history("used_tasks").last() shouldBe "7 SQL"
+            connect("used_tasks") {
+                it.createStatement().execute(
+                    "INSERT INTO orders (id, created, created_by, modified, modified_by, order_number, state) " +
+                        "VALUES ('o1', now(), 'u1', now(), 'u1', '1', 'PAID');" +
+                        "INSERT INTO post_payment_tasks (id, order_id, task_type, subject_id, status, created) " +
+                        "VALUES ('t1', 'o1', 'ACCESS_EMAIL', 'o1', 'PENDING', now())"
+                )
+            }
+
+            shouldThrowAny { migrate("used_tasks") }
+
+            history("used_tasks").last() shouldBe "7 SQL"
+            query("used_tasks", "SELECT id FROM post_payment_tasks").shouldContainExactly("t1")
+
+            connect("used_tasks") { it.createStatement().execute("DELETE FROM post_payment_tasks") }
+            migrate("used_tasks")
+            dumpSchema("used_tasks") shouldBe dumpSchema("empty_db")
         }
 
         test("failed migration ends with an exception and leaves no changes") {
