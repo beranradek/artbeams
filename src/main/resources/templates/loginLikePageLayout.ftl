@@ -1,4 +1,3 @@
-<#import "/components/standaloneFooter.ftl" as footer>
 <#macro page>
 <!DOCTYPE html>
 <html lang="cs">
@@ -94,17 +93,13 @@
     <link rel="stylesheet" type="text/css" href="/static/css/common-styles.css" />
     <link rel="stylesheet" type="text/css" href="/static/css/login-like-page-styles.css" />
 
-    <@footer.styles />
-
     <#include "/commonScripts.ftl">
   </head>
-  <body class="d-flex flex-column min-vh-100" id="body-element">
+  <body class="d-flex flex-column h-100">
     <section class="background-image<#if userAccessReport?? && userAccessReport.mobileDevice> login-background-image-mobile<#else> login-background-image-desktop</#if>"><div class="fade-out"></div></section>
-    <main role="main" class="container page-content pb-5">
+    <main role="main" class="container page-content">
         <#nested/>
     </main><!-- /.container -->
-
-    <@footer.standaloneFooter />
 
     <!-- Bootstrap core JavaScript -->
     <script nonce="${_cspNonce}" src="/static/js/bootstrap.min.js"></script>

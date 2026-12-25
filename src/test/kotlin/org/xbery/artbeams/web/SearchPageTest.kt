@@ -93,12 +93,9 @@ class SearchPageTest :
             search("tea").contentAsString shouldContain "<small class=\"text-muted ms-2\">2. ledna 2022</small>"
         }
 
-        "footer contains categories, also on the page about a missing category" {
-            listOf(search("tea"), mockMvc.perform(get("/kategorie/missing").requestAttr("_csrf", CSRF)).andReturn().response).forEach {
-                it.characterEncoding = "UTF-8"
-                it.contentAsString.substringAfter("<footer class=\"page-footer") shouldContain
-                    "<a href=\"/kategorie/healthy-tea\" class=\"footer-link\">Healthy tea</a>"
-            }
+        "footer contains categories" {
+            search("tea").contentAsString.substringAfter("<footer class=\"page-footer") shouldContain
+                "<a href=\"/kategorie/healthy-tea\" class=\"footer-link\">Healthy tea</a>"
         }
 
         "asks for more characters when the query is missing, empty or blank" {
@@ -217,7 +214,6 @@ class SearchPageTest :
         private val searchService = mockk<SearchService>()
         private val categoryService = mockk<CategoryService> {
             every { findCategories() } returns listOf(Category.Empty.copy(slug = "healthy-tea", title = "Healthy tea"))
-            every { findBySlug(any()) } returns null
         }
         private val CSRF = DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "token")
 

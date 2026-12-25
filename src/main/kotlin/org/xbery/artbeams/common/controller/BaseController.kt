@@ -77,9 +77,22 @@ abstract class BaseController(
         return model
     }
 
+    /**
+     * Model of error pages.
+     * Reason: The page must be displayed also when the database is not available. It uses only data of the request
+     * and texts that are already in memory, nothing is loaded.
+     */
+    protected fun createErrorModel(request: HttpServletRequest, status: Any, vararg args: Pair<String, Any?>): Map<String, Any?> = mapOf(
+        "_url" to getFullUrl(request),
+        "_cspNonce" to request.getAttribute(ContentSecurityPolicyServletFilter.CSP_NONCE_ATTRIBUTE),
+        "xlat" to common.localisationRepository.getLoadedEntries(),
+        "status" to status,
+        *args
+    )
+
     fun notFound(request: HttpServletRequest): Any {
         val status = HttpStatus.NOT_FOUND
-        val model = createModel(request, "status" to HttpStatus.NOT_FOUND.value())
+        val model = createErrorModel(request, status.value())
         return ModelAndView("error404", model, status)
     }
 
@@ -117,9 +130,9 @@ abstract class BaseController(
     fun errorResponse(request: HttpServletRequest, operationEx: OperationException): Any {
         logger.error("Error during processing the request: ${operationEx.message}", operationEx)
         val status = statusCodeToHttpStatus(operationEx.statusCode)
-        val model = createModel(
+        val model = createErrorModel(
             request,
-            "status" to status.value(),
+            status.value(),
             "errorCode" to operationEx.errorCode.code,
             "errorMessage" to operationEx.message
         )

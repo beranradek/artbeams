@@ -1,8 +1,6 @@
 package org.xbery.artbeams.common.controller
 
 import freemarker.template.Configuration
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.categories.domain.Category
 import org.xbery.artbeams.categories.service.CategoryService
@@ -29,16 +27,8 @@ open class ControllerComponents(
     val freemarkerConfig: Configuration,
     private val categoryService: CategoryService
 ) {
-    private val logger: Logger = LoggerFactory.getLogger(this::class.java)
-
-    /** Categories for the footer, which is the same on all pages. */
-    open fun findFooterCategories(): List<Category> = try {
-        categoryService.findCategories().take(FOOTER_CATEGORIES_LIMIT)
-    } catch (e: Exception) {
-        // Reason: The footer is also on error pages, it must not replace them with another error.
-        logger.error("Categories for footer cannot be loaded: ${e.message}", e)
-        emptyList()
-    }
+    /** Categories for the footer of public pages and the member section. */
+    open fun findFooterCategories(): List<Category> = categoryService.findCategories().take(FOOTER_CATEGORIES_LIMIT)
 
     open fun getLoggedUser(request: HttpServletRequest): User? = loginService.getLoggedUser(request)
 

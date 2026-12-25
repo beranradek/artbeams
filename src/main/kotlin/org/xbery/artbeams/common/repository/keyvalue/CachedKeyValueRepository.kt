@@ -21,5 +21,9 @@ abstract class CachedKeyValueRepository {
 
     open fun getEntries(): Map<String, String> = mapOpt ?: reloadEntries()
 
+    /** Entries that are already in memory. Never loads them, so it also works without the database. */
+    // Reason: must be open, a final method would read the empty field of the Spring proxy.
+    open fun getLoadedEntries(): Map<String, String> = mapOpt.orEmpty()
+
     protected abstract fun findAllEntries(): Map<String, String>
 }

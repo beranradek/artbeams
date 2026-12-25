@@ -93,8 +93,7 @@
         </ul>
       </div>
 
-      <#-- An error page can be rendered without the CSRF token, the form would not work there. -->
-      <#if newsSubscriptionFormMapping?? && _csrf??>
+      <#if newsSubscriptionFormMapping??>
       <div class="col-lg-3 col-md-6 mb-4 mb-md-0">
         <h5 class="footer-heading text-uppercase mb-4"><span data-i18n-key="news.form.title">${xlat['news.form.title']?no_esc}</span></h5>
         <p class="small mb-3"><span data-i18n-key="news.form.intro">${xlat['news.form.intro']?no_esc}</span></p>

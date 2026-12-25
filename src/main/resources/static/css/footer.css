@@ -1,6 +1,6 @@
 /*
  * Footer of all public pages, see templates/components/modernFooter.ftl.
- * A part of styles.css. Login pages and member section have other base styles and link this file separately,
+ * A part of styles.css. The member section has other base styles and links this file separately,
  * so it must not depend on variables and rules of other files (except Bootstrap).
  */
 .page-footer {
