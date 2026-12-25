@@ -252,14 +252,21 @@ WITH expected_columns AS (
         THEN 'none, the first deploy marks the baseline' ELSE 'exists, Flyway has already run' END
     UNION ALL
     -- Reason: query_to_xml reads the table only when it exists, a usual subquery would fail without it.
-    SELECT 18, 'rows in tables to be dropped', 'PROBLEM', 'post_payment_tasks is not empty, V8 would fail'
+    SELECT 18, 'data in tables and columns to be dropped', 'PROBLEM', 'post_payment_tasks is not empty, V8 would fail'
     WHERE CASE WHEN to_regclass('public.post_payment_tasks') IS NULL THEN FALSE
         ELSE query_to_xml('SELECT 1 FROM public.post_payment_tasks LIMIT 1', FALSE, TRUE, '')::text LIKE '%<row%' END
+    UNION ALL
+    SELECT 18, 'data in tables and columns to be dropped', 'PROBLEM',
+        'email_workflow_deliveries has e-mails planned the old way, V9 would fail'
+    WHERE CASE WHEN NOT EXISTS (SELECT 1 FROM actual_columns WHERE tab = 'email_workflow_deliveries' AND col = 'next_attempt_at')
+        THEN FALSE
+        ELSE query_to_xml('SELECT 1 FROM public.email_workflow_deliveries WHERE next_attempt_at IS NOT NULL AND sent_at IS NULL
+            AND cancelled_at IS NULL LIMIT 1', FALSE, TRUE, '')::text LIKE '%<row%' END
 ), items (sort, item) AS (
     VALUES (1, 'PostgreSQL is 13 or newer'), (2, 'rights to change the schema'), (3, 'extensions'), (4, 'missing tables'),
         (6, 'missing columns'), (7, 'column types'), (8, 'column lengths'), (9, 'NOT NULL'), (10, 'defaults'),
         (11, 'primary keys and unique indexes'), (12, 'foreign keys'), (13, 'other indexes'), (14, 'search trigger'),
-        (16, 'number sequence of orders'), (18, 'rows in tables to be dropped')
+        (16, 'number sequence of orders'), (18, 'data in tables and columns to be dropped')
 )
 SELECT result, item, note FROM (
     SELECT sort, severity AS result, item, string_agg(finding, '; ' ORDER BY finding) AS note FROM findings GROUP BY sort, severity, item

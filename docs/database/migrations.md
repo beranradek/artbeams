@@ -64,6 +64,10 @@ The database has no changes from the failed migration (migrations before it stay
 3. Temporary problem (lock timeout, database not available): run the workflow again for the same commit. It repeats only the release
    phase, also when a config variable was changed in the meantime.
 
+A database with the schema of V9 or newer, but without the table `flyway_schema_history` (e.g. a restore without it), fails in V2 with
+`column "next_attempt_at" does not exist`. Drop the new `flyway_schema_history` and run `--migrate-db` once with
+`--spring.flyway.baseline-version=<version of its schema>`.
+
 "Checksum mismatch" means that somebody edited an applied migration. Restore the original file, do not use `flyway repair`.
 
 ## First deploy with Flyway
@@ -75,6 +79,7 @@ Version 1 is the schema of commit `bc16e1f` (2026-10-23) without the tables `pro
 have. `V2__email_series.sql` adds everything newer or missing (these two tables, e-mail templates, workflows and series, search index
 parts, indexes, contact form blacklist) and skips what is already there. You do not have to run any of the manual scripts.
 `V6__drop_queue.sql` drops the unused table `queue` again, `V8__drop_post_payment_tasks.sql` drops the table from V5.
+`V9__drop_delivery_retry_columns.sql` drops two columns of the e-mail series.
 `V4__roles_not_null_and_media_type_length.sql` removes the last known difference of production: nullable columns in `roles`.
 
 **Before the deploy** run the read-only check. It prints the state of production:
@@ -136,29 +141,29 @@ step in progress at most after 10 minutes. The migration fails on a table with r
 **During the deploy** the old version runs for a short time after the drop. Its job that moves the rows logs an error
 `relation "post_payment_tasks" does not exist` each minute until it is stopped. Nothing is lost.
 
-**Rollback of the application** to the version before V8 (release v385) needs no change of the database. The same error is in the log each
-minute, steps after payment and e-mail series work. A rollback to a version before V7 is not possible any more, because it needs the
-dropped table.
+**Rollback:** see V9.
 
-### E-mail series in `background_tasks` (no migration)
+### V9 - drop of `next_attempt_at` and `attempts` in `email_workflow_deliveries`
 
-The version that sends e-mail series by the shared queue needs V7, but has no migration of its own. It moves planned e-mails by itself:
-each minute it adds a task for every delivery with `next_attempt_at` and clears this column. The old version sends only deliveries with
-this column, so no e-mail is sent twice.
+E-mail series are sent by `background_tasks`. Release v385 moved the e-mails planned the old way there: each minute it added a task for
+every delivery with `next_attempt_at` and cleared this column. Nothing else in v385 uses the two columns.
 
-**After the deploy** check that nothing waits in the old way. The result must be 0 after about 5 minutes:
+**Before the deploy** check that nothing waits in the old way. The result must be 0:
 
 `heroku pg:psql -a <app-name> -c 'SELECT count(*) FROM email_workflow_deliveries WHERE next_attempt_at IS NOT NULL AND sent_at IS NULL AND cancelled_at IS NULL'`
 
-**Rollback of the application** to a version before it. The old version does not know the tasks, so planned e-mails would not be sent:
+`docs/database/production-check.sql` checks it too. When it is not 0, do not deploy: v385 moves the e-mails each minute, wait and check
+again. The migration fails on such a row, and the old version keeps running. V8 stays applied in that case.
 
-1. `heroku rollback -a <app-name>` and wait until the old version runs (`heroku releases -a <app-name>`, `heroku ps -a <app-name>`).
-   Do not run the script sooner, the new version would move the e-mails to the queue again.
-2. `heroku pg:psql -a <app-name> -f docs/database/rollback/email_series_deliveries_back.sql`
+A database of a version before v385 (e.g. a local one) with planned e-mails needs v385 to run first.
 
-Never go back to a version before V7, see V8.
+V9 also removes raw errors, which can contain an address of the customer, from deliveries that an older version gave up.
 
-Requests to start a series that were not processed before the rollback wait for the next deploy of the new version.
+**During the deploy** v385 runs for a short time after the migration. Its job that moves e-mails logs an error
+`column "next_attempt_at" does not exist` each minute until it is stopped. Sending of series, unsubscribe, refunds and payments work.
+
+**Rollback of the application** to release v385 needs no change of the database. The errors of V8 and V9 are in the log each minute, steps
+after payment and e-mail series work. A rollback to a version before v385 is not possible any more: it needs the dropped table and columns.
 
 ## Local development
 

@@ -197,8 +197,7 @@ the bank account, amount and variable symbol. If not, add a system template `ord
 - `EmailWorkflowServiceTest`: validation of time zone, days, send time with minutes.
 - `EmailSeriesDeliveryHandlerTest`: unsubscribe URL and headers, footer added, outside window postponed,
   consent missing, failure.
-- `EmailSeriesProcessingTest` (PostgreSQL in Docker): two workers, late result, retries, daily summary, refund, move of old deliveries,
-  rollback script.
+- `EmailSeriesProcessingTest` (PostgreSQL in Docker): two workers, late result, retries, daily summary, refund.
 - `EmailWorkflowUnsubscribeServiceTest` and controller test: GET does not change state, POST cancels, unknown token.
 - `RefundRequestServiceTest`: series cancelled, refund e-mail sent, e-mail failure does not fail refund.
 - `OrderServiceImplPaymentTest`: member branch e-mail (member section access), mailing group subscription,
@@ -230,7 +229,7 @@ Queue, retries and cleanup: [BACKGROUND_TASKS.md](../BACKGROUND_TASKS.md).
 | `EMAIL_SERIES_FAILURE_SUMMARY` | day | sends the summary of finally failed deliveries at 7:00 of the next day |
 
 - `email_workflow_deliveries` says what to send and whether it was sent or cancelled. When and how many times to try is in the task.
-- `next_attempt_at` and `attempts` in `email_workflow_deliveries` are not used any more, a later migration drops them.
+- Migration V9 dropped `next_attempt_at` and `attempts` from `email_workflow_deliveries`.
 - Unsubscribe and refund cancel also the tasks, including the failed ones.
 - The summary contains the product, series, template, reason and count, no customer data. It is not sent when somebody solved all failures
   of the day before 7:00.

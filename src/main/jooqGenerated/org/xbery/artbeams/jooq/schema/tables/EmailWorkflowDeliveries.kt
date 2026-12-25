@@ -13,7 +13,6 @@ import kotlin.collections.List
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
-import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.Path
@@ -33,7 +32,6 @@ import org.jooq.impl.Internal
 import org.jooq.impl.SQLDataType
 import org.jooq.impl.TableImpl
 import org.xbery.artbeams.jooq.schema.DefaultSchema
-import org.xbery.artbeams.jooq.schema.indexes.IDX_EMAIL_WORKFLOW_DELIVERIES_DUE
 import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_A
 import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_A2
 import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_A28
@@ -118,16 +116,6 @@ open class EmailWorkflowDeliveries(
     val CANCELLED_AT: TableField<EmailWorkflowDeliveriesRecord, LocalDateTime?> = createField(DSL.name("cancelled_at"), SQLDataType.LOCALDATETIME(6).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.LOCALDATETIME)), this, "")
 
     /**
-     * The column <code>email_workflow_deliveries.attempts</code>.
-     */
-    val ATTEMPTS: TableField<EmailWorkflowDeliveriesRecord, Int?> = createField(DSL.name("attempts"), SQLDataType.INTEGER.nullable(false).defaultValue(DSL.field(DSL.raw("0"), SQLDataType.INTEGER)), this, "")
-
-    /**
-     * The column <code>email_workflow_deliveries.next_attempt_at</code>.
-     */
-    val NEXT_ATTEMPT_AT: TableField<EmailWorkflowDeliveriesRecord, LocalDateTime?> = createField(DSL.name("next_attempt_at"), SQLDataType.LOCALDATETIME(6).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.LOCALDATETIME)), this, "")
-
-    /**
      * The column <code>email_workflow_deliveries.last_error</code>.
      */
     val LAST_ERROR: TableField<EmailWorkflowDeliveriesRecord, String?> = createField(DSL.name("last_error"), SQLDataType.VARCHAR(1000).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
@@ -174,7 +162,6 @@ open class EmailWorkflowDeliveries(
         override fun `as`(alias: Table<*>): EmailWorkflowDeliveriesPath = EmailWorkflowDeliveriesPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
-    override fun getIndexes(): List<Index> = listOf(IDX_EMAIL_WORKFLOW_DELIVERIES_DUE)
     override fun getPrimaryKey(): UniqueKey<EmailWorkflowDeliveriesRecord> = CONSTRAINT_A
     override fun getUniqueKeys(): List<UniqueKey<EmailWorkflowDeliveriesRecord>> = listOf(CONSTRAINT_A2813)
     override fun getReferences(): List<ForeignKey<EmailWorkflowDeliveriesRecord, *>> = listOf(CONSTRAINT_A2, CONSTRAINT_A28, CONSTRAINT_A281)

@@ -29,11 +29,7 @@ class TestDatabase : AutoCloseable {
     val transactions = TransactionTemplate(transactionManager as DataSourceTransactionManager)
 
     init {
-        runScript("src/main/resources/sql/create_tables.sql")
-    }
-
-    fun runScript(path: String) {
-        dataSource.connection.use { it.createStatement().execute(File(path).readText()) }
+        dataSource.connection.use { it.createStatement().execute(File("src/main/resources/sql/create_tables.sql").readText()) }
     }
 
     /** Applies @Transactional annotations as the application does. */

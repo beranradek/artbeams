@@ -211,15 +211,12 @@ CREATE TABLE email_workflow_deliveries (
     scheduled_at timestamp NOT NULL,
     sent_at timestamp DEFAULT NULL,
     cancelled_at timestamp DEFAULT NULL,
-    attempts integer NOT NULL DEFAULT 0,
-    next_attempt_at timestamp DEFAULT NULL,
     last_error VARCHAR(1000) DEFAULT NULL,
     -- Copied from the step and workflow: a fixed time delivery is sent only within its daily send window.
     send_time time DEFAULT NULL,
     time_zone VARCHAR(64) DEFAULT NULL,
     UNIQUE (run_id, step_id)
 );
-CREATE INDEX idx_email_workflow_deliveries_due ON email_workflow_deliveries (next_attempt_at) WHERE sent_at IS NULL;
 
 -- Courses and course_modules tables
 -- These tables back the Courses/Modules feature.
