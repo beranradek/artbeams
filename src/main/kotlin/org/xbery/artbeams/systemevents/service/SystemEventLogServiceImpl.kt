@@ -97,9 +97,9 @@ class SystemEventLogServiceImpl(
         details: String?
     ) {
         try {
-            val sanitizedMessage = sanitizeText(message).take(MESSAGE_MAX_CHARS)
-            val sanitizedDetails = details?.let { sanitizeText(it).take(DETAILS_MAX_CHARS) }
-            val stack = throwable?.let { sanitizeText(stackTraceToString(it)).take(STACK_TRACE_MAX_CHARS) }
+            val sanitizedMessage = sanitizeText(message, MESSAGE_MAX_CHARS)
+            val sanitizedDetails = details?.let { sanitizeText(it, DETAILS_MAX_CHARS) }
+            val stack = throwable?.let { sanitizeText(stackTraceToString(it), STACK_TRACE_MAX_CHARS) }
             val stamp = ctx?.stamp
             val entry =
                 SystemEventLogEntry(
@@ -124,7 +124,8 @@ class SystemEventLogServiceImpl(
         }
     }
 
-    private fun sanitizeText(text: String): String = PersonalDataMasker.mask(text)
+    // Reason: the first take limits the time of masking. It is longer than the result, so a cut e-mail address does not get in.
+    private fun sanitizeText(text: String, maxChars: Int): String = PersonalDataMasker.mask(text.take(2 * maxChars)).take(maxChars)
 
     private fun maskIp(ip: String): String {
         // Best-effort: keep coarse network info for debugging without storing full IP.

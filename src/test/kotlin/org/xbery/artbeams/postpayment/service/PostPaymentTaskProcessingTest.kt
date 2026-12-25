@@ -391,7 +391,9 @@ class PostPaymentTaskProcessingTest :
             subjectId: String,
             status: BackgroundTaskStatus,
             nextAttemptAt: Instant? = earlier.takeIf { status == BackgroundTaskStatus.PENDING },
-            claimedUntil: Instant? = null
+            claimedUntil: Instant? = null,
+            created: Instant = earlier,
+            finishedAt: Instant? = earlier.takeIf { status != BackgroundTaskStatus.PENDING }
         ) {
             db.dsl
                 .insertInto(old)
@@ -401,10 +403,10 @@ class PostPaymentTaskProcessingTest :
                 .set(old.SUBJECT_ID, subjectId)
                 .set(old.STATUS, status.name)
                 .set(old.ATTEMPTS, 3)
-                .set(old.CREATED, earlier)
+                .set(old.CREATED, created)
                 .set(old.NEXT_ATTEMPT_AT, nextAttemptAt)
                 .set(old.CLAIMED_UNTIL, claimedUntil)
-                .set(old.FINISHED_AT, earlier.takeIf { status != BackgroundTaskStatus.PENDING })
+                .set(old.FINISHED_AT, finishedAt)
                 .set(old.LAST_ERROR, "HTTP 500")
                 .execute()
         }
@@ -443,22 +445,45 @@ class PostPaymentTaskProcessingTest :
             f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 1
         }
 
-        "old task does not overwrite a newer one, only a waiting old task starts a finished one again" {
+        "older task of the previous version does not start a newer finished one again" {
             val f = Fixture()
             f.pay()
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.FAILED)
-            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 1
-            f.task().shouldNotBeNull().status shouldBe BackgroundTaskStatus.PENDING
-
             f.processor.processDue()
+            // Claimed by the previous version when it was stopped, the administrator sent the e-mail again by the new version.
+            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING, earlier, earlier)
+
+            f.oldTasks.moveToBackgroundTasks(f.clock.now) shouldBe 1
+            f.processor.processDue()
+
+            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 1
+        }
+
+        "task that the previous version added after the move is processed" {
+            val f = Fixture()
+            f.pay()
+            f.processor.processDue()
+            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING, created = f.clock.now.plusSeconds(1))
+
+            f.oldTasks.moveToBackgroundTasks(f.clock.now)
+            f.processor.processDue()
+
+            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 2
+        }
+
+        "task that the previous version did later is not repeated, an older result is ignored" {
+            val f = Fixture()
+            f.failing = mapOf(PostPaymentTaskType.ACCESS_EMAIL to PermanentTaskFailureException("No address"))
+            f.pay()
+            f.processor.processDue()
+
             addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.DONE)
             f.oldTasks.moveToBackgroundTasks(f.clock.now)
-            f.task().shouldNotBeNull().lastError shouldBe null
+            f.task()?.status shouldBe BackgroundTaskStatus.FAILED
 
-            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.PENDING)
+            addOldTask(PostPaymentTaskType.ACCESS_EMAIL, "o1", BackgroundTaskStatus.DONE, finishedAt = f.clock.now.plusSeconds(1))
             f.oldTasks.moveToBackgroundTasks(f.clock.now)
-            f.processor.processDue()
-            f.count(PostPaymentTaskType.ACCESS_EMAIL) shouldBe 2
+            f.task()?.status shouldBe BackgroundTaskStatus.DONE
+            f.service.findOrdersWithFailedStep() shouldBe emptyMap()
         }
 
         "rollback script returns all tasks to the previous version, the next deploy moves them again" {

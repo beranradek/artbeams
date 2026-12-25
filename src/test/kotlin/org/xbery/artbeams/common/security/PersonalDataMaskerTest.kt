@@ -1,7 +1,9 @@
 package org.xbery.artbeams.common.security
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.concurrent.shouldCompleteWithin
 import io.kotest.matchers.shouldBe
+import java.util.concurrent.TimeUnit
 
 class PersonalDataMaskerTest :
     StringSpec({
@@ -12,12 +14,20 @@ class PersonalDataMaskerTest :
 
         "masks tokens" {
             val token = "0123456789abcdef".repeat(4)
-            PersonalDataMasker.mask("https://example.com/unsubscribe?token=$token failed") shouldBe "https://example.com/unsubscribe?*** failed"
-            PersonalDataMasker.mask("code aB3+xY/9aB3+xY/9aB3+xY/9== is not valid") shouldBe "code *** is not valid"
+            PersonalDataMasker.mask("https://example.com/unsubscribe?token=$token failed") shouldBe "https://example.com/unsubscribe?token=*** failed"
+            PersonalDataMasker.mask("code aB3+xY9aB3+xY9aB3+xY9aB3== is not valid") shouldBe "code ***== is not valid"
         }
 
         "keeps entity IDs, class names and common texts" {
-            val text = "OrderItem 1b4e28ba-2fa1-11d2-883f-0016d3cca427: org.springframework.dao.EmptyResultDataAccessException at line 123"
-            PersonalDataMasker.mask(text) shouldBe text
+            val id = "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
+            listOf(
+                "OrderItem $id: org.springframework.dao.EmptyResultDataAccessException at line 123",
+                "Authentication failed for userId=$id (orderId=$id, refundRequestId=$id)",
+                "Download of product $id/kurz-malovani-pro-zacatecniky-2026 failed, GET /admin/orders/$id"
+            ).forEach { PersonalDataMasker.mask(it) shouldBe it }
+        }
+
+        "long text without spaces does not block the application" {
+            shouldCompleteWithin(5, TimeUnit.SECONDS) { PersonalDataMasker.mask("aB3".repeat(100_000)) shouldBe "***" }
         }
     })

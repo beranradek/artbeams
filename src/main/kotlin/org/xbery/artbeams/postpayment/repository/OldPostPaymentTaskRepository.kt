@@ -1,6 +1,8 @@
 package org.xbery.artbeams.postpayment.repository
 
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL.coalesce
 import org.jooq.impl.DSL.excluded
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -62,9 +64,20 @@ class OldPostPaymentTaskRepository(
             .onConflict(new.KIND, new.TASK_KEY)
             .doUpdate()
             .set(values)
-            // Reason: the previous version can add a waiting task again after the move (e.g. the administrator sends the e-mail again
-            // during the deploy). In other cases the newer task in the new table is right.
-            .where(new.STATUS.ne(BackgroundTaskStatus.PENDING.name).and(excluded(new.STATUS).eq(BackgroundTaskStatus.PENDING.name)))
+            .where(isOldTaskAddedLater().or(isOldTaskDoneLater()))
             .execute()
     }
+
+    /** The previous version added the task again after the move, e.g. the administrator sent the e-mail again during the deploy. */
+    private fun isOldTaskAddedLater(): Condition = new.STATUS
+        .ne(BackgroundTaskStatus.PENDING.name)
+        .and(excluded(new.STATUS).eq(BackgroundTaskStatus.PENDING.name))
+        .and(excluded(new.CREATED).gt(new.FINISHED_AT))
+
+    /** The previous version did the task after this version failed or planned it, so it must not be repeated. */
+    private fun isOldTaskDoneLater(): Condition = new.STATUS
+        .ne(BackgroundTaskStatus.DONE.name)
+        .and(new.CLAIMED_UNTIL.isNull)
+        .and(excluded(new.STATUS).eq(BackgroundTaskStatus.DONE.name))
+        .and(excluded(new.FINISHED_AT).gt(coalesce(new.FINISHED_AT, new.CREATED)))
 }
