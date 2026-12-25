@@ -1,10 +1,13 @@
 package org.xbery.artbeams.refunds.service
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.captureErrors
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.orders.domain.Order
@@ -60,9 +63,13 @@ class RefundMailerTest :
             val f = Fixture()
             every { f.userService.findById("user-1") } returns
                 User(AssetAttributes.EMPTY, "jana@example.com", "", "Jana", "Nova", "jana@example.com", emptyList())
-            every { f.mailer.send(any(), any<String>(), any()) } throws IllegalStateException("Mailgun down")
+            every { f.mailer.send(any(), any<String>(), any()) } throws IllegalStateException("rejected jana@example.com")
 
-            f.refundMailer.sendOrderRefundedMail(order)
+            val log = captureErrors(RefundMailer::class) { f.refundMailer.sendOrderRefundedMail(order) }
+
+            val error = log.single()
+            error.formattedMessage shouldNotContain "jana@"
+            error.throwableProxy shouldBe null
         }
 
         "a missing customer is logged and no e-mail is sent" {

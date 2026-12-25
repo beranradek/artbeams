@@ -67,10 +67,16 @@ class EmailWorkflowTriggerService(
         taskService.restart(EmailSeriesTasks.START, start.taskKey, start.taskOwner, notDoneAfter = clock.instant())
     }
 
-    /** Starts acquisition workflows of the product once per paid order item. */
+    /**
+     * Starts acquisition workflows of the product once per paid order item.
+     * @return false when the order was refunded in the meantime
+     */
     @Transactional
-    fun startForAcquisition(userId: String, productId: String, orderItemId: String) {
+    fun startForAcquisition(userId: String, productId: String, orderItemId: String): Boolean {
+        // Reason: see start().
+        if (!userProducts.lockPaidOrderOfItem(orderItemId)) return false
         createRuns(EmailSeriesStart(EmailWorkflowTrigger.ACQUISITION, EmailWorkflowConsentBasis.PURCHASE, userId, productId, orderItemId))
+        return true
     }
 
     /**

@@ -1,8 +1,5 @@
 package org.xbery.artbeams.common.mailer.service
 
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.core.read.ListAppender
 import com.mailgun.api.v3.MailgunMessagesApi
 import com.mailgun.model.message.Message
 import feign.FeignException
@@ -15,7 +12,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
-import org.slf4j.LoggerFactory
+import org.xbery.artbeams.common.captureErrors
 import org.xbery.artbeams.common.mailer.config.MailgunMailerConfig
 
 class MailgunMailSenderTest :
@@ -39,14 +36,12 @@ class MailgunMailSenderTest :
                 every { getApiBaseUrl() } returns "https://mail.example"
             }
             val sender = MailgunMailSender(config, api, mockk(relaxed = true))
-            val appender = ListAppender<ILoggingEvent>().apply { start() }
-            val logger = LoggerFactory.getLogger(MailgunMailSender::class.java) as Logger
-            logger.addAppender(appender)
 
-            shouldThrow<FeignException> { sender.sendMailWithHtml("jana@example.com", "Subject", "<p>1</p>") }
-            logger.detachAppender(appender)
+            val log = captureErrors(MailgunMailSender::class) {
+                shouldThrow<FeignException> { sender.sendMailWithHtml("jana@example.com", "Subject", "<p>1</p>") }
+            }
 
-            val error = appender.list.single { it.level.toString() == "ERROR" }
+            val error = log.single()
             error.formattedMessage shouldContain "Mailgun returned HTTP 500"
             error.formattedMessage shouldNotContain "rejected"
             error.formattedMessage shouldNotContain "jana@"

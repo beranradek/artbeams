@@ -23,6 +23,10 @@ class OldEmailWorkflowDeliveryJob(
         if (moved > 0) {
             logger.info("Moved {} planned e-mail series deliveries to background_tasks", moved)
         }
+        val cleaned = repository.removeRawErrors()
+        if (cleaned > 0) {
+            logger.info("Removed raw errors of {} e-mail series deliveries", cleaned)
+        }
     }
 
     companion object {

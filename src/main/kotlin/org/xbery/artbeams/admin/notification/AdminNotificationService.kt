@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.comments.domain.Comment
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
 import org.xbery.artbeams.orders.domain.Order
@@ -143,7 +144,8 @@ class AdminNotificationService(
 
             logger.info("Admin notification sent for new order ${order.id} (${order.orderNumber})")
         } catch (e: Exception) {
-            logger.error("Failed to send admin notification for new order ${order.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send admin notification for new order ${order.id}: ${BackgroundTaskErrors.describe(e)}")
             // Don't throw - notification failure should not break order creation
         }
     }
@@ -179,7 +181,8 @@ class AdminNotificationService(
                 htmlBody = htmlBody
             )
         } catch (e: Exception) {
-            logger.error("Failed to send refund request notification for order ${order.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send refund request notification for order ${order.id}: ${BackgroundTaskErrors.describe(e)}")
         }
     }
 
@@ -327,7 +330,8 @@ class AdminNotificationService(
 
             logger.info("Admin notification sent for spam comment ${comment.id} to $adminEmail")
         } catch (e: Exception) {
-            logger.error("Failed to send admin notification for spam comment ${comment.id}", e)
+            // Reason: the message and stack trace can contain a response of the mail service with personal data.
+            logger.error("Failed to send admin notification for spam comment ${comment.id}: ${BackgroundTaskErrors.describe(e)}")
             // Don't throw - notification failure should not break comment processing
         }
     }

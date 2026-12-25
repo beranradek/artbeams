@@ -3,6 +3,7 @@ package org.xbery.artbeams.emailworkflows.repository
 import org.jooq.DSLContext
 import org.jooq.impl.DSL.field
 import org.jooq.impl.DSL.name
+import org.jooq.impl.DSL.splitPart
 import org.jooq.impl.DSL.table
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -57,4 +58,14 @@ class OldEmailWorkflowDeliveryRepository(
         }
         return planned.size
     }
+
+    /**
+     * Removes raw errors, which can contain the address of the customer, from deliveries that the previous version gave up.
+     * The number of attempts before the first colon stays.
+     */
+    fun removeRawErrors(): Int = dsl
+        .update(deliveries)
+        .set(lastError, splitPart(lastError, ":", 1))
+        .where(lastError.like("Delivery failed after % attempts: %"))
+        .execute()
 }

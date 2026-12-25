@@ -124,6 +124,21 @@ class UserProductRepository(
         .fetch(ORDER_ITEMS.ID)
         .firstOrNull()
 
+    /**
+     * Returns true when the order of the item is paid and not refunded. Then the order cannot be changed until the end of the transaction
+     * of the caller.
+     */
+    fun lockPaidOrderOfItem(orderItemId: String): Boolean = dsl
+        .select(ORDERS.ID)
+        .from(ORDER_ITEMS)
+        .innerJoin(ORDERS)
+        .on(ORDER_ITEMS.ORDER_ID.eq(ORDERS.ID))
+        .where(ORDER_ITEMS.ID.eq(orderItemId).and(ORDERS.STATE.`in`(OrderState.AFTER_PAYMENT_STATES)))
+        .forShare()
+        .of(ORDERS)
+        .fetch()
+        .isNotEmpty
+
     fun findUserProducts(userId: String): List<UserProductInfo> = dsl
         .select(
             USER_PRODUCT.ID,

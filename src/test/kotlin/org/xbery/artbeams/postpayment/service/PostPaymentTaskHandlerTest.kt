@@ -142,9 +142,11 @@ class PostPaymentTaskHandlerTest :
         "starts e-mail workflow of the purchased item" {
             val f = Fixture()
 
-            f.handler.execute(task(PostPaymentTaskType.EMAIL_WORKFLOW, "item-1"))
+            every { f.workflows.startForAcquisition("user-1", "product-1", "item-1") } returnsMany listOf(true, false)
 
-            verify(exactly = 1) { f.workflows.startForAcquisition("user-1", "product-1", "item-1") }
+            f.handler.execute(task(PostPaymentTaskType.EMAIL_WORKFLOW, "item-1")) shouldBe BackgroundTaskResult.Done
+            // The order was refunded after it was read.
+            f.handler.execute(task(PostPaymentTaskType.EMAIL_WORKFLOW, "item-1")) shouldBe BackgroundTaskResult.Cancelled("Order was refunded")
         }
 
         "subscribes the customer to the mailing group of the product and passes a failure on" {

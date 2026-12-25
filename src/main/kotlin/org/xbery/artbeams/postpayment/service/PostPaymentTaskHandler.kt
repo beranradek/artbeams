@@ -56,10 +56,21 @@ class PostPaymentTaskHandler(
         val order = findOrder(task) ?: return BackgroundTaskResult.Cancelled("Order does not exist")
         if (!order.state.isAfterPayment()) return BackgroundTaskResult.Cancelled("Order is in state ${order.state}")
         when (requireType(task)) {
-            PostPaymentTaskType.ACCESS_EMAIL -> sendAccessEmail(order)
-            PostPaymentTaskType.EMAIL_WORKFLOW -> startEmailWorkflow(order, requireItem(order, task.key))
-            PostPaymentTaskType.MAILING_GROUP -> subscribeToMailingGroup(order, requireItem(order, task.key))
-            PostPaymentTaskType.ADMIN_ALERT -> sendAdminAlert(order)
+            PostPaymentTaskType.ACCESS_EMAIL -> {
+                sendAccessEmail(order)
+            }
+
+            PostPaymentTaskType.EMAIL_WORKFLOW -> {
+                if (!startEmailWorkflow(order, requireItem(order, task.key))) return BackgroundTaskResult.Cancelled("Order was refunded")
+            }
+
+            PostPaymentTaskType.MAILING_GROUP -> {
+                subscribeToMailingGroup(order, requireItem(order, task.key))
+            }
+
+            PostPaymentTaskType.ADMIN_ALERT -> {
+                sendAdminAlert(order)
+            }
         }
         return BackgroundTaskResult.Done
     }
@@ -112,9 +123,8 @@ class PostPaymentTaskHandler(
         }
     }
 
-    private fun startEmailWorkflow(order: Order, item: OrderItem) {
+    private fun startEmailWorkflow(order: Order, item: OrderItem): Boolean =
         emailWorkflowTriggerService.startForAcquisition(order.common.createdBy, item.productId, item.id)
-    }
 
     private fun subscribeToMailingGroup(order: Order, item: OrderItem) {
         val mailingGroupId = productService

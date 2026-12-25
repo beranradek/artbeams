@@ -40,6 +40,7 @@ import org.xbery.artbeams.userproducts.repository.UserProductRepository
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
 
@@ -75,6 +76,7 @@ class EmailSeriesProcessingTest :
             var failing: Exception? = null
             var duringSend: () -> Unit = {}
             val summaries = mutableListOf<Pair<LocalDate, List<FailedEmailSeriesDeliveries>>>()
+            var summaryAttempts = 0
             val events = mockk<SystemEventLogService>(relaxed = true)
             val queue = db.transactional(BackgroundTaskRepository(db.dsl))
             val tasks = BackgroundTaskService(queue, mockk<ApplicationEventPublisher>(relaxed = true), clock)
@@ -95,6 +97,8 @@ class EmailSeriesProcessingTest :
             }
             val notifications = mockk<AdminNotificationService> {
                 every { sendEmailSeriesFailureSummary(any(), any()) } answers {
+                    summaryAttempts++
+                    failing?.let { throw it }
                     summaries.add(firstArg<LocalDate>() to secondArg())
                 }
             }
@@ -104,7 +108,7 @@ class EmailSeriesProcessingTest :
                 db.dsl.execute(
                     "DELETE FROM background_tasks; DELETE FROM email_workflow_deliveries; DELETE FROM email_workflow_runs; " +
                         "DELETE FROM email_workflows WHERE id <> 'w1'; DELETE FROM order_items; DELETE FROM orders; " +
-                        "UPDATE email_workflows SET time_zone = 'Europe/Prague'"
+                        "UPDATE email_workflows SET time_zone = 'Europe/Prague', trigger_event = 'DOWNLOAD'"
                 )
             }
 
@@ -142,6 +146,33 @@ class EmailSeriesProcessingTest :
                     clock.now = maxOf(next, clock.now.plusSeconds(1))
                 }
                 clock.now = end
+            }
+
+            fun addPaidOrder() {
+                db.dsl.execute(
+                    """
+                    INSERT INTO orders (id, created, created_by, modified, modified_by, order_number, state)
+                    VALUES ('o1', now(), 'u1', now(), 'u1', '1', 'PAID');
+                    INSERT INTO order_items (id, created, created_by, modified, modified_by, order_id, product_id, quantity, price)
+                    VALUES ('i1', now(), 'u1', now(), 'u1', 'o1', 'p1', 1, 490);
+                    """.trimIndent()
+                )
+            }
+
+            /** Performs the action in a transaction, the order is refunded at the same time from another connection. */
+            fun refundDuring(action: () -> Unit) {
+                lateinit var refund: Thread
+                db.transactions.execute {
+                    action()
+                    refund = thread {
+                        db.transactions.execute {
+                            db.dsl.execute("UPDATE orders SET state = 'REFUNDED' WHERE id = 'o1'")
+                            runService.cancelForUserAndProduct("u1", "p1", "Order refunded")
+                        }
+                    }
+                    Thread.sleep(500)
+                }
+                refund.join()
             }
 
             fun deliveryId(step: String, user: String = "u1"): String = db.dsl.fetchValue(
@@ -298,6 +329,60 @@ class EmailSeriesProcessingTest :
             f.runIds().size shouldBe 2
         }
 
+        "summary is sent also after an outage of the mail service that lasts for two weeks" {
+            val f = Fixture()
+            f.failing = mailDown
+            f.download()
+            f.runUntil(start.plus(Duration.ofDays(14)))
+            f.summaries.shouldBeEmpty()
+            // One day as other tasks (10 attempts), then once a day.
+            (f.summaryAttempts in 15..45) shouldBe true
+
+            f.failing = null
+            f.runUntil(start.plus(Duration.ofDays(16)))
+
+            // The first e-mail failed on 2 December, the second one with a fixed time some days later.
+            f.summaries.first().first shouldBe LocalDate.of(2026, 12, 2)
+            f.summaries.flatMap { it.second }.map { it.templateKey } shouldBe listOf("first", "second")
+            f.count("background_tasks WHERE kind = 'EMAIL_SERIES_FAILURE_SUMMARY' AND status <> 'DONE'") shouldBe 0
+        }
+
+        "e-mail with a fixed time is tried only in its send window and given up after 10 attempts" {
+            val f = Fixture()
+            f.download()
+            f.processor.processDue()
+            val hours = mutableListOf<Int>()
+            f.duringSend = {
+                hours.add(
+                    f.clock.now
+                        .atZone(ZoneId.of("Europe/Prague"))
+                        .hour
+                )
+            }
+            f.failing = mailDown
+
+            f.runUntil(start.plus(Duration.ofDays(14)))
+
+            f.task("s2").status shouldBe BackgroundTaskStatus.FAILED
+            f.task("s2").attempts shouldBe 10
+            hours.size shouldBe 10
+            hours.all { it in 9..11 } shouldBe true
+        }
+
+        "unsubscribe cancels waiting e-mails" {
+            val f = Fixture()
+            f.download()
+            f.processor.processDue()
+            val token = db.dsl.fetchValue("SELECT unsubscribe_token FROM email_workflow_runs") as String
+
+            repeat(2) { f.runService.unsubscribe(token)!!.cancelled shouldBe true }
+
+            f.task("s1").status shouldBe BackgroundTaskStatus.DONE
+            f.task("s2").status shouldBe BackgroundTaskStatus.CANCELLED
+            f.runUntil(Instant.parse("2026-12-10T12:00:00Z"))
+            f.sent.size shouldBe 1
+        }
+
         "wrong data of a series do not break the download, the failed start is in the summary" {
             val f = Fixture()
             db.dsl.execute("UPDATE email_workflows SET time_zone = 'Mars/Olympus'")
@@ -317,33 +402,44 @@ class EmailSeriesProcessingTest :
 
         "refund during the start of the series waits and then cancels it" {
             val f = Fixture()
-            db.dsl.execute(
-                """
-                INSERT INTO orders (id, created, created_by, modified, modified_by, order_number, state)
-                VALUES ('o1', now(), 'u1', now(), 'u1', '1', 'PAID');
-                INSERT INTO order_items (id, created, created_by, modified, modified_by, order_id, product_id, quantity, price)
-                VALUES ('i1', now(), 'u1', now(), 'u1', 'o1', 'p1', 1, 490);
-                """.trimIndent()
-            )
+            f.addPaidOrder()
             // The request names an item that is not paid any more, the current paid one is used.
             val request = EmailSeriesStart(EmailWorkflowTrigger.DOWNLOAD, EmailWorkflowConsentBasis.PURCHASE, "u1", "p1", "refunded-item")
-            lateinit var refund: Thread
 
-            db.transactions.execute {
-                f.trigger.start(request) shouldBe true
-                refund = thread {
-                    db.transactions.execute {
-                        db.dsl.execute("UPDATE orders SET state = 'REFUNDED' WHERE id = 'o1'")
-                        f.runService.cancelForUserAndProduct("u1", "p1", "Order refunded")
-                    }
-                }
-                Thread.sleep(500)
-            }
-            refund.join()
+            f.refundDuring { f.trigger.start(request) shouldBe true }
 
             f.count("email_workflow_runs WHERE acquisition_id = 'i1' AND cancelled_at IS NOT NULL") shouldBe 1
             f.count("background_tasks WHERE status = 'PENDING'") shouldBe 0
             f.trigger.start(request) shouldBe false
+        }
+
+        "refund during the start of the series after payment waits and then cancels it" {
+            val f = Fixture()
+            db.dsl.execute("UPDATE email_workflows SET trigger_event = 'ACQUISITION'")
+            f.addPaidOrder()
+
+            f.refundDuring { f.trigger.startForAcquisition("u1", "p1", "i1") shouldBe true }
+
+            f.count("email_workflow_runs WHERE acquisition_id = 'i1' AND cancelled_at IS NOT NULL") shouldBe 1
+            f.count("background_tasks WHERE status = 'PENDING'") shouldBe 0
+            f.trigger.startForAcquisition("u1", "p1", "i1") shouldBe false
+        }
+
+        "raw errors of deliveries given up by the previous version are removed" {
+            val f = Fixture()
+            f.download()
+            f.processor.processDue()
+            db.dsl.execute(
+                "UPDATE email_workflow_deliveries SET cancelled_at = now(), " +
+                    "last_error = 'Delivery failed after 10 attempts: [400] rejected: jana@example.com' WHERE step_id = 's1'"
+            )
+            db.dsl.execute("UPDATE email_workflow_deliveries SET cancelled_at = now(), last_error = 'Order refunded' WHERE step_id = 's2'")
+
+            f.old.removeRawErrors() shouldBe 1
+            f.old.removeRawErrors() shouldBe 0
+
+            db.dsl.fetch("SELECT last_error FROM email_workflow_deliveries ORDER BY step_id").map { it[0] } shouldBe
+                listOf("Delivery failed after 10 attempts", "Order refunded")
         }
 
         "failure just after midnight in Prague belongs to the new day" {

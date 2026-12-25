@@ -6,6 +6,7 @@ import org.xbery.artbeams.common.Dates
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
+import org.xbery.artbeams.common.tasks.domain.RetryPolicy
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskHandler
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskService
 import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
@@ -46,6 +47,9 @@ class EmailSeriesFailureSummaryHandler(
     private val adminNotificationService: AdminNotificationService
 ) : BackgroundTaskHandler {
     override val kinds: Set<BackgroundTaskKind> = setOf(EmailSeriesTasks.FAILURE_SUMMARY)
+
+    // Reason: e-mails of series typically fail finally when the mail service has a long outage, and the summary needs the same service.
+    override val retryPolicy: RetryPolicy = RetryPolicy.ONE_MONTH
 
     override fun execute(task: BackgroundTask): BackgroundTaskResult {
         val day = LocalDate.parse(task.key)

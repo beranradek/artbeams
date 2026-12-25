@@ -98,7 +98,12 @@ class PostPaymentTaskProcessingTest :
                 },
                 mockk { every { sendPasswordSetupMail(any()) } answers { attempt(PostPaymentTaskType.ACCESS_EMAIL) } },
                 mockk(),
-                mockk { every { startForAcquisition(any(), any(), any()) } answers { attempt(PostPaymentTaskType.EMAIL_WORKFLOW) } },
+                mockk {
+                    every { startForAcquisition(any(), any(), any()) } answers {
+                        attempt(PostPaymentTaskType.EMAIL_WORKFLOW)
+                        true
+                    }
+                },
                 mockk {
                     every { subscribeToGroup(any(), any(), any(), any()) } answers {
                         attempt(PostPaymentTaskType.MAILING_GROUP)
