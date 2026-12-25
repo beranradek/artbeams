@@ -52,6 +52,9 @@ class EmailWorkflowRepository(
         .where(productId.eq(id).and(active.isTrue).and(triggerEvent.eq(trigger.name)))
         .fetch(::toEntity)
 
+    fun hasActiveWorkflow(id: String, trigger: EmailWorkflowTrigger): Boolean =
+        dsl.fetchExists(dsl.selectOne().from(workflows).where(productId.eq(id).and(active.isTrue).and(triggerEvent.eq(trigger.name))))
+
     fun findSteps(workflow: String): List<EmailWorkflowStep> = dsl
         // Reason: explicit typed fields so that send_time is read as LocalTime.
         .select(stepId, templateId, stepOrder, delayMinutes, delayDays, sendTime)

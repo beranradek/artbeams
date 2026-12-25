@@ -49,6 +49,12 @@ class EmailWorkflowTriggerServiceTest :
             init {
                 every { deliveries.append(any(), any(), any(), any(), any(), any()) } answers { "delivery-of-${secondArg<String>()}" }
                 every { runs.createIfAbsent(any(), any()) } returns true
+                every { workflows.hasActiveWorkflow(any(), any()) } answers {
+                    workflows.findActiveWorkflowsForProduct(firstArg(), secondArg()).isNotEmpty()
+                }
+                every { userProducts.lockFirstEligibleOrderItemId(any(), any()) } answers {
+                    userProducts.findFirstEligibleOrderItemId(firstArg(), secondArg())
+                }
             }
 
             /** Requests the start as a download does and performs the added tasks. */

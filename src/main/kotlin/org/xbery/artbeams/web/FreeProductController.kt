@@ -27,6 +27,7 @@ import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.form.FormErrors
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
 import org.xbery.artbeams.common.seo.StructuredDataGenerator
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
@@ -456,7 +457,8 @@ class FreeProductController(
                 mailSender.sendMailWithText(productAuthor.login, subject, body)
             }
         } catch (ex: Exception) {
-            logger.error("Error while sending product downloaded notification: ${ex.message}", ex)
+            // Reason: the message can contain personal data from the response of the mail service.
+            logger.error("Error while sending product downloaded notification: ${BackgroundTaskErrors.describe(ex)}")
         }
     }
 

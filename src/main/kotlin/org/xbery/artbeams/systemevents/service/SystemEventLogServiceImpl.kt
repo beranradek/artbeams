@@ -1,11 +1,14 @@
 package org.xbery.artbeams.systemevents.service
 
+import feign.FeignException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpStatusCodeException
 import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.common.security.PersonalDataMasker
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.systemevents.domain.SystemEventLogEntry
 import org.xbery.artbeams.systemevents.domain.SystemEventSeverity
 import org.xbery.artbeams.systemevents.domain.SystemEventType
@@ -143,10 +146,17 @@ class SystemEventLogServiceImpl(
     private fun stackTraceToString(t: Throwable): String {
         val sw = StringWriter()
         t.printStackTrace(PrintWriter(sw))
-        return sw.toString()
+        // Reason: messages of HTTP clients contain the response body, where the service may repeat data of the customer.
+        return generateSequence(t) { it.cause }
+            .take(CAUSES_MAX)
+            .filter { it is FeignException || it is HttpStatusCodeException }
+            .fold(sw.toString()) { text, error ->
+                error.message?.takeIf { it.isNotEmpty() }?.let { text.replace(it, BackgroundTaskErrors.describe(error)) } ?: text
+            }
     }
 
     private companion object {
+        const val CAUSES_MAX: Int = 20
         const val MESSAGE_MAX_CHARS: Int = 2000
         const val DETAILS_MAX_CHARS: Int = 10_000
         const val STACK_TRACE_MAX_CHARS: Int = 20_000

@@ -17,12 +17,12 @@ import java.time.ZoneId
 
 private val ZONE: ZoneId = ZoneId.of(Dates.APP_ZONE_ID)
 
-/** Plans one summary e-mail for each day with a finally failed delivery. A day without a failure has no summary. */
+/** Plans one summary e-mail for each day with a finally failed delivery or start of a series. A day without a failure has no summary. */
 @Service
 class EmailSeriesFailureSummaryScheduler(
     private val taskService: BackgroundTaskService
 ) {
-    /** Call it in the transaction that gives the delivery up. Only the first failure of the day adds the task. */
+    /** Call it in the transaction that gives the task up. Only the first failure of the day adds the task. */
     fun schedule(failedAt: Instant) {
         val day = failedAt.atZone(ZONE).toLocalDate()
         // Reason: the summary is sent the next morning, so it contains all failures of the day.
@@ -49,7 +49,9 @@ class EmailSeriesFailureSummaryHandler(
 
     override fun execute(task: BackgroundTask): BackgroundTaskResult {
         val day = LocalDate.parse(task.key)
-        val failures = deliveries.findFinallyFailed(day.atStartOfDay(ZONE).toInstant(), day.plusDays(1).atStartOfDay(ZONE).toInstant())
+        val from = day.atStartOfDay(ZONE).toInstant()
+        val to = day.plusDays(1).atStartOfDay(ZONE).toInstant()
+        val failures = deliveries.findFinallyFailedStarts(from, to) + deliveries.findFinallyFailed(from, to)
         if (failures.isEmpty()) return BackgroundTaskResult.Cancelled("All failures were solved")
         adminNotificationService.sendEmailSeriesFailureSummary(day, failures)
         return BackgroundTaskResult.Done

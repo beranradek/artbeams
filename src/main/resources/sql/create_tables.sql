@@ -148,8 +148,8 @@ CREATE TABLE email_templates (
 CREATE UNIQUE INDEX idx_email_templates_key ON email_templates (template_key);
 
 -- Product follow-up e-mail workflows. A workflow contains ordered steps that use only
--- administrator-created (non-system) e-mail templates. A separate delivery outbox makes
--- scheduling idempotent. Delivery itself has at-least-once semantics because Mailgun is external.
+-- administrator-created (non-system) e-mail templates. Runs and deliveries make
+-- scheduling idempotent, background_tasks say when to send. Delivery itself has at-least-once semantics because Mailgun is external.
 CREATE TABLE email_workflows (
     id VARCHAR(40) NOT NULL PRIMARY KEY,
     created timestamp NOT NULL,

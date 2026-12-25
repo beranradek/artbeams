@@ -25,6 +25,7 @@ class OldEmailWorkflowDeliveryRepository(
     private val runId = field(name("run_id"), String::class.java)
     private val sentAt = instantField(name("sent_at"))
     private val cancelledAt = instantField(name("cancelled_at"))
+    private val lastError = field(name("last_error"), String::class.java)
     private val nextAttemptAt = instantField(name("next_attempt_at"))
 
     /** @return number of moved deliveries, at most [limit] */
@@ -49,6 +50,8 @@ class OldEmailWorkflowDeliveryRepository(
             dsl
                 .update(deliveries)
                 .set(nextAttemptAt, null as Instant?)
+                // Reason: the previous version stored raw errors, which can contain the address of the customer.
+                .set(lastError, null as String?)
                 .where(id.`in`(planned.map { it[id] }))
                 .execute()
         }

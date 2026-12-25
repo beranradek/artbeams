@@ -227,14 +227,20 @@ class AdminNotificationService(
         val dayText = day.format(DateTimeFormatter.ofPattern("d. M. yyyy"))
         val systemEventsUrl = "${appConfig.findConfig("web.baseUrl") ?: "http://localhost:8080"}/admin/system-events"
         val rows = failures.joinToString("") { failure ->
-            val cells = listOf(failure.productTitle, failure.workflowName, failure.templateKey, failure.count.toString(), failure.reason)
+            val cells = listOf(
+                failure.productTitle,
+                failure.workflowName ?: "série se nespustila",
+                failure.templateKey ?: "-",
+                failure.count.toString(),
+                failure.reason
+            )
             "<tr>" + cells.joinToString("") { "<td style=\"padding: 4px 12px 4px 0;\">${HtmlUtils.htmlEscape(it)}</td>" } + "</tr>"
         }
         val htmlBody = """
             <!DOCTYPE html>
             <html><body style="font-family: sans-serif; line-height: 1.6; color: #333;">
             <h2>Neodeslané e-maily ze sérií, $dayText</h2>
-            <p>Počet e-mailů, které se ani opakovaně nepodařilo odeslat: <strong>${failures.sumOf { it.count }}</strong>.
+            <p>Počet e-mailů a spuštění sérií, které se ani opakovaně nepodařily: <strong>${failures.sumOf { it.count }}</strong>.
             Automatické pokusy skončily.</p>
             <table style="border-collapse: collapse; text-align: left;">
             <tr><th>Produkt</th><th>Série</th><th>Šablona</th><th>Počet</th><th>Důvod</th></tr>

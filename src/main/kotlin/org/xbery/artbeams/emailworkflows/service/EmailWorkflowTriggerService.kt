@@ -60,7 +60,8 @@ class EmailWorkflowTriggerService(
     }
 
     private fun schedule(start: EmailSeriesStart) {
-        if (workflows.findActiveWorkflowsForProduct(start.productId, start.trigger).isEmpty()) return
+        // Reason: workflows are loaded in the background, so an error in their data cannot break the download.
+        if (!workflows.hasActiveWorkflow(start.productId, start.trigger)) return
         // Reason: a workflow could be added after the previous download, so a finished task is repeated. The unique key of the run ensures
         // that no series starts twice.
         taskService.restart(EmailSeriesTasks.START, start.taskKey, start.taskOwner, notDoneAfter = clock.instant())
@@ -78,9 +79,13 @@ class EmailWorkflowTriggerService(
      */
     @Transactional
     fun start(start: EmailSeriesStart): Boolean {
-        val purchased = start.consentBasis == EmailWorkflowConsentBasis.PURCHASE
-        if (purchased && userProducts.findFirstEligibleOrderItemId(start.userId, start.productId) != start.triggerKey) return false
-        createRuns(start)
+        if (start.consentBasis != EmailWorkflowConsentBasis.PURCHASE) {
+            createRuns(start)
+            return true
+        }
+        // Reason: the paid orders can change after the request. The lock makes a refund wait, so that it finds the new run and cancels it.
+        val orderItemId = userProducts.lockFirstEligibleOrderItemId(start.userId, start.productId) ?: return false
+        createRuns(start.copy(triggerKey = orderItemId))
         return true
     }
 

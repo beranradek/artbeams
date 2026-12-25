@@ -31,11 +31,11 @@ Package `org.xbery.artbeams.common.tasks`, table `background_tasks`. Do not crea
 
 ## Failed e-mails of a series
 
-The administrator gets one e-mail at 7:00 with a summary of e-mails of series that finally failed the day before. A day without a failure
+The administrator gets one e-mail at 7:00 with a summary of e-mails and starts of series that finally failed the day before. A day without a failure
 has no e-mail. System Events contain each of them. There is no administration page for these tasks yet, so start them again by SQL when
 the cause is fixed (all attempts again, an e-mail with a fixed time still waits for its time of day):
 
-`heroku pg:psql -a <app-name> -c "UPDATE background_tasks SET status = 'PENDING', attempts = 0, next_attempt_at = now() AT TIME ZONE 'UTC', finished_at = NULL WHERE kind = 'EMAIL_SERIES_DELIVERY' AND status = 'FAILED'"`
+`heroku pg:psql -a <app-name> -c "UPDATE background_tasks SET status = 'PENDING', attempts = 0, next_attempt_at = now() AT TIME ZONE 'UTC', finished_at = NULL WHERE kind IN ('EMAIL_SERIES_START', 'EMAIL_SERIES_DELIVERY') AND status = 'FAILED'"`
 
 To give them up, set `status = 'CANCELLED'` instead; the cleanup then deletes them.
 

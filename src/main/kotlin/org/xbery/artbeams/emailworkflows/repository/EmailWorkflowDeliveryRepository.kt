@@ -9,7 +9,9 @@ import org.jooq.impl.DSL.table
 import org.jooq.impl.SQLDataType
 import org.springframework.stereotype.Repository
 import org.xbery.artbeams.common.persistence.jooq.instantField
+import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
+import org.xbery.artbeams.emailworkflows.domain.EmailSeriesStart
 import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
@@ -144,6 +146,30 @@ class EmailWorkflowDeliveryRepository(
 
     private fun isPending(): Condition = sentAt.isNull.and(cancelledAt.isNull)
 
+    /** Starts of series given up in the period that nobody has solved yet, grouped by the product and reason. */
+    fun findFinallyFailedStarts(from: Instant, to: Instant): List<FailedEmailSeriesDeliveries> = dsl
+        .select(tasks.TASK_KEY, tasks.LAST_ERROR)
+        .from(tasks)
+        .where(isFailedIn(EmailSeriesTasks.START, from, to))
+        .fetch { EmailSeriesStart.productIdOf(it[tasks.TASK_KEY]!!) to it[tasks.LAST_ERROR].orEmpty() }
+        .groupingBy { it }
+        .eachCount()
+        .map { (failure, count) ->
+            val (product, reason) = failure
+            val title = dsl
+                .select(productTitle)
+                .from(products)
+                .where(productId.eq(product))
+                .fetchOne(productTitle)
+            FailedEmailSeriesDeliveries(title.orEmpty(), null, null, reason, count)
+        }
+
+    private fun isFailedIn(kind: BackgroundTaskKind, from: Instant, to: Instant): Condition = tasks.KIND
+        .eq(kind.name)
+        .and(tasks.STATUS.eq(BackgroundTaskStatus.FAILED.name))
+        .and(tasks.FINISHED_AT.ge(from))
+        .and(tasks.FINISHED_AT.lt(to))
+
     /** Deliveries given up in the period that nobody has solved yet, grouped by the e-mail and reason. */
     fun findFinallyFailed(from: Instant, to: Instant): List<FailedEmailSeriesDeliveries> = dsl
         .select(productTitle, workflowName, templateKey, tasks.LAST_ERROR, count())
@@ -158,8 +184,7 @@ class EmailWorkflowDeliveryRepository(
         .on(runProductId.eq(productId))
         .join(templates)
         .on(templateId.eq(emailTemplateId))
-        .where(tasks.KIND.eq(EmailSeriesTasks.DELIVERY.name).and(tasks.STATUS.eq(BackgroundTaskStatus.FAILED.name)))
-        .and(tasks.FINISHED_AT.ge(from).and(tasks.FINISHED_AT.lt(to)))
+        .where(isFailedIn(EmailSeriesTasks.DELIVERY, from, to))
         .groupBy(productTitle, workflowName, templateKey, tasks.LAST_ERROR)
         .orderBy(count().desc(), productTitle, workflowName, templateKey)
         .fetch {

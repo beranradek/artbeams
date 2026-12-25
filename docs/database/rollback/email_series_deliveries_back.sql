@@ -8,6 +8,6 @@ WITH moved AS (
 )
 UPDATE email_workflow_deliveries d
 -- An e-mail that was being sent during the rollback waits until the lease ends.
-SET next_attempt_at = greatest(m.next_attempt_at, m.claimed_until)
+SET next_attempt_at = greatest(m.next_attempt_at, m.claimed_until), attempts = 0
 FROM moved m
 WHERE d.id = m.task_key AND d.sent_at IS NULL AND d.cancelled_at IS NULL;

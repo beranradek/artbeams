@@ -35,6 +35,8 @@ data class EmailSeriesStart(
         private const val SEPARATOR = ":"
         private const val OWNER_TYPE_USER = "USER"
 
+        fun productIdOf(taskKey: String): String = taskKey.split(SEPARATOR)[2]
+
         fun of(task: BackgroundTask): EmailSeriesStart {
             val (trigger, consentBasis, productId, triggerKey) = task.key.split(SEPARATOR)
             return EmailSeriesStart(
@@ -48,11 +50,13 @@ data class EmailSeriesStart(
     }
 }
 
-/** Finally failed deliveries of the same e-mail with the same reason, without data of recipients. */
+/** Finally failed deliveries of the same e-mail (or starts of series) with the same reason, without data of recipients. */
 data class FailedEmailSeriesDeliveries(
     val productTitle: String,
-    val workflowName: String,
-    val templateKey: String,
+    /** Null when the start of the series failed, so none of its e-mails was planned. */
+    val workflowName: String?,
+    /** Null when the start of the series failed. */
+    val templateKey: String?,
     val reason: String,
     val count: Int
 )
