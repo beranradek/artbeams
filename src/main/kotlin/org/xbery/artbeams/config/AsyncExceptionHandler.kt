@@ -14,6 +14,6 @@ open class AsyncExceptionHandler : AsyncUncaughtExceptionHandler {
 
     override fun handleUncaughtException(ex: Throwable, method: Method, vararg params: Any?) {
         // Reason: parameters can contain personal data, e.g. a comment or an order with the customer.
-        logger.error("Error in async method ${method.declaringClass.simpleName}.${method.name}: ${BackgroundTaskErrors.describe(ex)}")
+        logger.error("Error in async method ${method.declaringClass.simpleName}.${method.name}: ${BackgroundTaskErrors.stackTrace(ex)}")
     }
 }

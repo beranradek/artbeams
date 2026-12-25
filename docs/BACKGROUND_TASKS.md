@@ -37,8 +37,10 @@ to the series and customer.
 
 - **Start again** (failed tasks): the task gets all attempts again and runs at once. An e-mail of a series with a fixed time still waits for
   its time of day.
-- **Cancel** (waiting and failed tasks): the task will never be done and is deleted after 90 days. The last error stays in the reason. For an
+- **Cancel** (waiting and failed tasks): the task is not done and is deleted after 90 days. The last error stays in the reason. For an
   e-mail of a series also the delivery is cancelled, other e-mails of the series are sent. A task that is in progress cannot be cancelled.
+  The same action requested again opens the task again, e.g. a new download of the product starts its cancelled series. To stop a series
+  for all customers, deactivate its workflow.
 - The application log says which administrator (ID) did it.
 
 For steps after payment prefer the order detail: it can also send an access e-mail that is already done, and it writes to Activity Logs.

@@ -64,7 +64,7 @@
             <@c.iconForm url="/admin/background-tasks/${task.id}/restart?${filterParams}" iconName="refresh" title="Start again" confirm="Start this task again with all attempts?" />
           </#if>
           <#if item.canBeCancelled>
-            <@c.iconForm url="/admin/background-tasks/${task.id}/cancel?${filterParams}" iconName="x" title="Cancel" confirm="Cancel this task? It will never be done." danger=true />
+            <@c.iconForm url="/admin/background-tasks/${task.id}/cancel?${filterParams}" iconName="x" title="Cancel" confirm="Cancel this task? It will be done only if the same action is requested again." danger=true />
           </#if>
         </@c.rowActions>
       </td>

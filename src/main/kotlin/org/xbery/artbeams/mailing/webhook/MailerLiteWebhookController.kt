@@ -47,7 +47,7 @@ class MailerLiteWebhookController(
         request: HttpServletRequest
     ): ResponseEntity<String> {
         try {
-            logger.info("Received MailerLite webhook event from IP: ${request.remoteAddr}")
+            logger.info("Received MailerLite webhook event")
 
             // Verify webhook signature
             val signature = headers[SIGNATURE_HEADER.lowercase()]
@@ -93,7 +93,7 @@ class MailerLiteWebhookController(
             return ResponseEntity.ok("Event processed successfully")
 
         } catch (e: Exception) {
-            logger.error("Error processing MailerLite webhook: ${BackgroundTaskErrors.describe(e)}")
+            logger.error("Error processing MailerLite webhook: ${BackgroundTaskErrors.stackTrace(e)}")
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error processing webhook")
         }
     }

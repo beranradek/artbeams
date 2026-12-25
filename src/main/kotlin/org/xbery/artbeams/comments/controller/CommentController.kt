@@ -52,7 +52,7 @@ class CommentController(
                     val referrer = getReferrerUrl(request)
                     ajaxRedirect(referrer)
                 } catch (ex: Exception) {
-                    logger.error("Error while saving comment for entity ${edited.entityId}: ${BackgroundTaskErrors.describe(ex)}")
+                    logger.error("Error while saving comment for entity ${edited.entityId}: ${BackgroundTaskErrors.stackTrace(ex)}")
                     commentFormResponse(FormErrors.formDataWithInternalError(formData), request)
                 }
             }

@@ -67,7 +67,7 @@ open class PasswordSetupController(
             val authCode = authorizationCodeValidator.validateEncryptedAuthorizationCode(passwordSetupData.token, PasswordSetupData.TOKEN_PURPOSE)
             val login = passwordSetupData.login
             if (authCode.userId != login) {
-                throw UnauthorizedException("Authorization code is not valid for user $login")
+                throw UnauthorizedException("Authorization code is not valid for the user")
             }
             userService.setPassword(
                 passwordSetupData,

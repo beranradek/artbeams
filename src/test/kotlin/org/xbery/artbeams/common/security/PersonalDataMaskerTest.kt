@@ -19,7 +19,7 @@ class PersonalDataMaskerTest :
         }
 
         "masks values of a row in database errors, also with more lines" {
-            PersonalDataMasker.mask("null value\n  Detail: Failing row contains (1, Jana Nova, text\nof comment).\n  Where: here") shouldBe
+            PersonalDataMasker.mask("null value\n  Detail: Failing row contains (1, Jana Nova, text\n  atentni\nof comment).\n  Where: here") shouldBe
                 "null value\n  Detail: Failing row contains (***\n  Where: here"
             PersonalDataMasker.mask("duplicate key \"users_login\"\n  Detail: Key (login)=(jana) already exists.") shouldBe
                 "duplicate key \"users_login\"\n  Detail: Key (login)=***"

@@ -69,7 +69,7 @@ class ContactController(
                     ajaxRedirect(referrer)
                 } catch (ex: Exception) {
                     // Reason: the data of the sender and the raw error (it can repeat them) must not get to the log.
-                    logger.error("Error while sending contact request: ${BackgroundTaskErrors.describe(ex)}")
+                    logger.error("Error while sending contact request: ${BackgroundTaskErrors.stackTrace(ex)}")
                     contactFormResponse(FormErrors.formDataWithInternalError(formData), request)
                 }
             }

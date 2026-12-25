@@ -15,6 +15,7 @@ import org.xbery.artbeams.common.error.CommonErrorCode
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.common.seo.NoIndexPages
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.news.controller.NewsSubscriptionForm
 import org.xbery.artbeams.news.controller.NewsSubscriptionFormData
@@ -128,7 +129,8 @@ abstract class BaseController(
     }
 
     fun errorResponse(request: HttpServletRequest, operationEx: OperationException): Any {
-        logger.error("Error during processing the request: ${operationEx.message}", operationEx)
+        // Reason: raw messages and responses of external services can contain data of the customer.
+        logger.error("Error during processing the request: ${BackgroundTaskErrors.stackTrace(operationEx)}")
         val status = statusCodeToHttpStatus(operationEx.statusCode)
         val model = createErrorModel(
             request,

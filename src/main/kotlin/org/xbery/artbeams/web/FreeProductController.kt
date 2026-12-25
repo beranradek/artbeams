@@ -113,7 +113,7 @@ class FreeProductController(
                         )
                         ajaxRedirect("/produkt/$slug/potvrzeni")
                     } catch (ex: Exception) {
-                        logger.error("Error while subscribing user to product $slug: ${BackgroundTaskErrors.describe(ex)}")
+                        logger.error("Error while subscribing user to product $slug: ${BackgroundTaskErrors.stackTrace(ex)}")
                         subscriptionFormResponse(FormErrors.formDataWithInternalError(formData), request)
                     }
                 }
@@ -139,14 +139,14 @@ class FreeProductController(
      * Finally, an HTML page about sending of the product is rendered.
      */
     @GetMapping("/produkt/{slug}/odeslano") // TBD: Rename to /confirm action, also in emails
-    fun confirmSubscriptionAndSendProduct(request: HttpServletRequest, @PathVariable slug: String): Any {
+    fun confirmSubscriptionAndSendProduct(request: HttpServletRequest, @PathVariable slug: String): Any = tryOrErrorResponse(request) {
         val product = productService.requireBySlug(slug)
         if (!product.priceRegular.isZero()) {
             throw IllegalStateException("Product $slug is not free and cannot be confirmed and sent via this route.")
         }
         val fullNameOpt = findNameInRequest(request)
         val email = findEmailInRequest(request)
-        return if (email != null) {
+        if (email != null) {
             // Creates or updates user (possible new registration can be created). Adds consent to user.
             val user = userSubscriptionService.createOrUpdateUserWithOrderAndConsent(
                 fullNameOpt,

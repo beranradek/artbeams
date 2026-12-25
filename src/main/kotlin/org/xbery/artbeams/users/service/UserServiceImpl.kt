@@ -166,7 +166,7 @@ class UserServiceImpl(
         logger.info("Account deleted and anonymized for user ID: $userId")
         true
     } catch (e: Exception) {
-        logger.error("Failed to delete account for user ID: $userId: ${BackgroundTaskErrors.describe(e)}")
+        logger.error("Failed to delete account for user ID: $userId: ${BackgroundTaskErrors.stackTrace(e)}")
         false
     }
 

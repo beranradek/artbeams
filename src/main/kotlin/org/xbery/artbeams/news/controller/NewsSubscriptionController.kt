@@ -57,7 +57,7 @@ class NewsSubscriptionController(
                         logger.info("Successfully processed news subscription")
                         ajaxRedirect("/news/confirmation")
                     } catch (ex: Exception) {
-                        logger.error("Error while processing news subscription: ${BackgroundTaskErrors.describe(ex)}")
+                        logger.error("Error while processing news subscription: ${BackgroundTaskErrors.stackTrace(ex)}")
                         subscriptionFormResponse(FormErrors.formDataWithInternalError(formData), request)
                     }
                 }
@@ -78,11 +78,11 @@ class NewsSubscriptionController(
      * An HTML page about successful subscription is rendered.
      */
     @GetMapping("/confirm")
-    fun confirmSubscription(request: HttpServletRequest): Any {
-        val email = requireNotNull(findEmailInRequest(request))
+    fun confirmSubscription(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
+        val email = requireNotNull(findEmailInRequest(request)) { "Email is missing" }
         // Creates or updates user (possible new registration can be created). Adds consent to user.
         newsSubscriptionService.confirmSubscription(email, request.remoteAddr)
-        return redirect("/news/confirmed")
+        redirect("/news/confirmed")
     }
 
     @GetMapping("/confirmed")

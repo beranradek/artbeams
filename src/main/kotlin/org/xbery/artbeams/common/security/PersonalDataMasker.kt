@@ -13,7 +13,10 @@ object PersonalDataMasker {
 
     /** Values of a row in an error of PostgreSQL, e.g. "Failing row contains (1, Jane, +420...)" or "Key (login)=(jane) already exists". */
     private val DATABASE_VALUES_REGEX =
-        Regex("(Failing row contains \\(|Key \\([^)]*\\)=).*?(?=\\n\\s+(?:at|Where:|Hint:|\\.\\.\\.)|\\nCaused by:|\\z)", RegexOption.DOT_MATCHES_ALL)
+        Regex(
+            "(Failing row contains \\(|Key \\([^)]*\\)=).*?(?=\\n[ \\t]+(?:at |Where:|Hint:|\\.\\.\\.)|\\nCaused by:|\\z)",
+            RegexOption.DOT_MATCHES_ALL
+        )
 
     /** Masks all e-mail addresses, tokens and values in errors of the database. */
     fun mask(text: String): String =

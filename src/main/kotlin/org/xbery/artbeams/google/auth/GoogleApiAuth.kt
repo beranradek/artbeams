@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.file.TempFiles
+import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.google.error.GoogleErrorCode
@@ -220,7 +221,7 @@ open class GoogleApiAuth(
             // Format: numeric/alphanumeric with URL encoding (%2F for /, etc.)
             // Example: 4%2F0AfJohXnaRaPO1os9nfXxUDYUzgF6_L8VBr9KyIBqUxkweqDM0CClhAUM6roe2T-0YsvROg
             if (!isValidAuthorizationCode(code)) {
-                logger.warn("Invalid Google OAuth2 authorization code format received: ${code.take(20)}...")
+                logger.warn("Invalid Google OAuth2 authorization code format received")
                 authCodeServerReceiver?.error = "invalid_authorization_code"
                 return
             }
@@ -233,7 +234,7 @@ open class GoogleApiAuth(
                     val response: TokenResponse = flow.newTokenRequest(code).setRedirectUri(receiver.redirectUri).execute()
                     flow.createAndStoreCredential(response, applicationUserId)
                 } catch (e: IOException) {
-                    logger.error("Failed to exchange authorization code for tokens: ${e.message}", e)
+                    logger.error("Failed to exchange authorization code for tokens: ${BackgroundTaskErrors.stackTrace(e)}")
                     receiver.error = "token_exchange_failed"
                 }
             }

@@ -56,7 +56,7 @@ class BackgroundTaskAdminControllerTest :
         )
 
         "failed task has its error, link and both actions with CSRF tokens" {
-            val html = render(item(BackgroundTaskStatus.FAILED, lastError = "HTTP 500 <b>", label = "Order <1>"), total = 120)
+            val html = render(item(BackgroundTaskStatus.FAILED, lastError = "HTTP 500 <b>", label = "Order <1>"), total = 5000)
 
             html shouldContain "<a href=\"/admin/orders/o1\">Order &lt;1&gt;</a>"
             html shouldContain "HTTP 500 &lt;b&gt;"
@@ -65,7 +65,7 @@ class BackgroundTaskAdminControllerTest :
             html shouldContain "action=\"/admin/background-tasks/t1/cancel?kind=KIND_A&amp;status=\" method=\"POST\""
             Regex("/t1/(restart|cancel)[^>]*>\\s*<input type=\"hidden\" name=\"_csrf\" value=\"csrf-token\"").findAll(html).count() shouldBe 2
             html shouldContain "<option value=\"KIND_A\" selected>"
-            html shouldContain "&amp;kind=KIND_A"
+            html shouldContain "?limit=50&amp;kind=KIND_A&amp;status=&amp;offset=4950\""
         }
 
         "actions correspond to the state of the task" {

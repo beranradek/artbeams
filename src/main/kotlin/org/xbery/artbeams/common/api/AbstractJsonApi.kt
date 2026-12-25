@@ -76,7 +76,7 @@ abstract class AbstractJsonApi(
 
     /**
      * Sends HTTP request with given request entity. Returns response entity.
-     * Bodies of successful responses are not logged, they may contain personal data.
+     * Bodies of responses are not logged, they may contain personal data.
      *
      * @throws HttpStatusCodeException for Unauthorized, Forbidden, BadRequest, BadGateway and other situations based on unsuccessful response code
      * @throws RestClientException for a server error response, as determined via ResponseErrorHandler.hasError(ClientHttpResponse),
@@ -92,10 +92,8 @@ abstract class AbstractJsonApi(
         logger.info("Successful call to ${loggedUri(uri)} with status code ${response.statusCode}")
         response
     } catch (e: HttpStatusCodeException) {
-        logger.error(
-            "Unsuccessful call to ${loggedUri(uri)} with status code ${e.statusCode}, response: " +
-                PersonalDataMasker.mask(e.responseBodyAsString.take(2 * ERROR_RESPONSE_MAX_LENGTH)).take(ERROR_RESPONSE_MAX_LENGTH)
-        )
+        // Reason: the service may repeat the name or IP address from the request in the response body.
+        logger.error("Unsuccessful call to ${loggedUri(uri)} with status code ${e.statusCode}")
         throw e
     } catch (e: RestClientException) {
         logger.error("Error while calling ${loggedUri(uri)}: ${BackgroundTaskErrors.describe(e.mostSpecificCause)}")
@@ -114,8 +112,4 @@ abstract class AbstractJsonApi(
 
     // Reason: the path can contain an e-mail address, the query can contain keys, tokens and an IP address.
     private fun loggedUri(uri: String): String = PersonalDataMasker.mask(uri.substringBefore('?'))
-
-    private companion object {
-        const val ERROR_RESPONSE_MAX_LENGTH = 1000
-    }
 }
