@@ -1461,8 +1461,8 @@ object Disposable {
             URI("https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/master/allowlist.conf").toURL()
         val con = url.openConnection()
         val `in` = con.getInputStream()
-        var encoding =
-            con.contentEncoding // ** WRONG: should use "con.getContentType()" instead but it returns something like "text/html; charset=UTF-8" so this value must be parsed to extract the actual encoding
+        // Content-Type should be parsed to extract the charset; Content-Encoding is not the character encoding.
+        var encoding = con.contentEncoding
         encoding = encoding ?: "UTF-8"
         val baos = ByteArrayOutputStream()
         val buf = ByteArray(8192)
