@@ -12,6 +12,15 @@ class UseTest {
     private val validator = EmailValidatorBuilder().build()
 
     @Test
+    fun xmailIsNotMarkedDisposable() {
+        val result = validator.validate("reader@xmail.com")
+        Assertions.assertTrue(result.isValid)
+        Assertions.assertFalse(result.email.warnings.contains(EmailValidationWarning.DISPOSABLE))
+        val disposable = validator.validate("reader@mailinator.com")
+        Assertions.assertTrue(disposable.email.warnings.contains(EmailValidationWarning.DISPOSABLE))
+    }
+
+    @Test
     fun okTest() {
         var result = validator.validate("karel.javor@etnetera.cz")
         var isValid = result.isValid

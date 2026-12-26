@@ -1250,7 +1250,6 @@ object Disposable {
         "xagloo.com",
         "xemaps.com",
         "xents.com",
-        "xmail.com",
         "xmaily.com",
         "xoxox.cc",
         "xoxy.net",
