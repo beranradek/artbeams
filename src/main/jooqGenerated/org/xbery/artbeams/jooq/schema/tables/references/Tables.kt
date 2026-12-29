@@ -36,6 +36,7 @@ import org.xbery.artbeams.jooq.schema.tables.Roles
 import org.xbery.artbeams.jooq.schema.tables.SearchIndex
 import org.xbery.artbeams.jooq.schema.tables.Sequences
 import org.xbery.artbeams.jooq.schema.tables.SystemEventLog
+import org.xbery.artbeams.jooq.schema.tables.Testimonials
 import org.xbery.artbeams.jooq.schema.tables.UserAccess
 import org.xbery.artbeams.jooq.schema.tables.UserActivityLog
 import org.xbery.artbeams.jooq.schema.tables.UserProduct
@@ -198,6 +199,11 @@ val SEQUENCES: Sequences = Sequences.SEQUENCES
  * The table <code>system_event_log</code>.
  */
 val SYSTEM_EVENT_LOG: SystemEventLog = SystemEventLog.SYSTEM_EVENT_LOG
+
+/**
+ * The table <code>testimonials</code>.
+ */
+val TESTIMONIALS: Testimonials = Testimonials.TESTIMONIALS
 
 /**
  * The table <code>user_access</code>.
