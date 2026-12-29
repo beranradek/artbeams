@@ -10,6 +10,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import org.xbery.artbeams.blocks.domain.BlockProblem
+import org.xbery.artbeams.blocks.domain.MarkdownImage
 import org.xbery.artbeams.blocks.domain.MarkdownPart
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import java.io.File

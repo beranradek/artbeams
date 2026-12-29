@@ -27,15 +27,9 @@ import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.domain.ImageSources
 import org.xbery.artbeams.blocks.domain.LinkTargets
+import org.xbery.artbeams.blocks.domain.MarkdownImage
 import org.xbery.artbeams.blocks.domain.MarkdownPart
 import java.util.IdentityHashMap
-
-/** Image written in Markdown. */
-data class MarkdownImage(
-    val source: String,
-    val alt: String,
-    val title: String?
-)
 
 /**
  * Converts Markdown of blocks to HTML that is safe also when the author of the text is not trusted.

@@ -132,7 +132,8 @@ class ProductPageTest :
         open fun controller() = ProductPageController(
             components,
             productService,
-            ProductPageService(articleService, faqService, localisationRepository)
+            ProductPageService(articleService, faqService, localisationRepository),
+            mockk()
         )
     }
 

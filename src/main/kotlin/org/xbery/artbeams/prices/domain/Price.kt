@@ -27,6 +27,14 @@ data class Price(
         return currencyInstance.format(price)
     }
 
+    /** Price for visitors, without decimal places when it is a whole number: 490 Kč. */
+    fun formatShort(): String {
+        val format = NumberFormat.getCurrencyInstance(Locales.DEFAULT_LOCALE)
+        format.currency = Currency.getInstance(currency)
+        if (price.stripTrailingZeros().scale() <= 0) format.maximumFractionDigits = 0
+        return format.format(price)
+    }
+
     override fun toString(): String = format(Locales.DEFAULT_LOCALE)
 
     companion object {

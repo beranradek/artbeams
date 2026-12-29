@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
+import org.xbery.artbeams.blocks.domain.BLOCKS_EDITOR
 import org.xbery.artbeams.common.access.domain.EntityKey
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
@@ -15,6 +16,8 @@ import org.xbery.artbeams.mailing.controller.SubscriptionForm
 import org.xbery.artbeams.mailing.controller.SubscriptionFormData
 import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.salespages.service.SalesBlockTypes
+import org.xbery.artbeams.salespages.service.SalesPageService
 import jakarta.servlet.http.HttpServletRequest
 
 /**
@@ -25,7 +28,8 @@ import jakarta.servlet.http.HttpServletRequest
 class ProductPageController(
     private val controllerComponents: ControllerComponents,
     private val productService: ProductService,
-    private val productPageService: ProductPageService
+    private val productPageService: ProductPageService,
+    private val salesPageService: SalesPageService
 ) : BaseController(controllerComponents) {
 
     @GetMapping("/produkt/{slug}")
@@ -37,13 +41,26 @@ class ProductPageController(
             notFound(request)
         } else {
             val entityKey = EntityKey.fromClassAndId(Article::class.java, page.article.id)
+            val salesPage = if (page.article.editor == BLOCKS_EDITOR) {
+                salesPageService.createPage(product, page.article.bodyEdited, !page.faqs.isNullOrEmpty())
+            } else {
+                null
+            }
+            // Reason: search engines want only questions that visitors can see.
+            val shownPage = if (salesPage?.hasSection(SalesBlockTypes.FAQ) == false) page.copy(faqJsonLd = null) else page
             val model = createModel(
                 request,
-                *page.toModel(),
+                *shownPage.toModel(),
+                "salesPage" to salesPage,
                 "subscriptionFormMapping" to SubscriptionForm.definition.fill(FormData(SubscriptionFormData.Empty, ValidationResult.empty)),
                 "userAccessReport" to controllerComponents.userAccessService.saveUserAccess(entityKey, request)
             )
-            ModelAndView(if (product.price.isZero()) "productArticle" else "productSalesPage", model)
+            val template = when {
+                salesPage != null -> "salespages/salesPage"
+                product.price.isZero() -> "productArticle"
+                else -> "productSalesPage"
+            }
+            ModelAndView(template, model)
         }
     }
 }
