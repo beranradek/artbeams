@@ -294,9 +294,22 @@
   color: #fff;
 }
 
-.blocks .b-band__text :is(h2, h3, em, a),
-.blocks .b-hero--background :is(h1, em, .b-eyebrow) {
+/* White only directly on the photo: the price box, notice, form and text boxes have a light background. */
+.blocks .b-band__text :is(h1, h2, h3, h4, h5, em, a):not([class*="text-box"] *),
+.blocks .b-hero--background .b-eyebrow,
+.blocks .b-hero--background .b-hero__text > .block-content:not(.b-notice) :is(h1, h2, h3, h4, h5, em, a):not([class*="text-box"] *) {
   color: #fff;
+}
+
+.blocks :is(.b-band, .b-hero--background) [class*="text-box"] {
+  background: var(--b-warm);
+  color: var(--b-text);
+}
+
+.blocks .b-hero--background .b-form {
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: var(--b-radius);
 }
 
 /* images */

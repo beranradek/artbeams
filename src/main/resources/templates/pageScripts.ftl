@@ -80,7 +80,7 @@
                   const targetElement = document.querySelector(targetId);
                   if (targetElement) {
                     window.scrollTo({
-                      top: targetElement.offsetTop - 80, // Offset for fixed header
+                      top: targetElement.getBoundingClientRect().top + window.scrollY - 80, // Offset for fixed header
                       behavior: "smooth",
                     });
                   }

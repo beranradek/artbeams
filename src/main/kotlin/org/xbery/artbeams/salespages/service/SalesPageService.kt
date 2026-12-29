@@ -34,10 +34,11 @@ class SalesPageService(
         } else {
             emptyList()
         }
-        val blocks = document.blocks.filter { isShown(it, product, state, hasFaqs, testimonials.isNotEmpty()) }
         val offerBlock = document.blocks.firstOrNull { it.type.name == SalesBlockTypes.OFFER }
+        val offer = createOffer(product, state, offerBlock, document.linkDefinitions, placeholders)
+        val blocks = document.blocks.filter { isShown(it, product, offer, hasFaqs, testimonials.isNotEmpty()) }
         return SalesPage(
-            offer = createOffer(product, state, offerBlock, document.linkDefinitions, placeholders),
+            offer = offer,
             sections = blockRenderer.render(blocks, document.linkDefinitions, placeholders),
             testimonials = testimonials,
             formSection = if (state == OfferState.FREE) findFormSection(blocks) else null
@@ -45,13 +46,14 @@ class SalesPageService(
     }
 
     /** A section without its data would be only a heading, or it would promise something that is not true. */
-    private fun isShown(block: Block, product: Product, state: OfferState, hasFaqs: Boolean, hasTestimonials: Boolean): Boolean =
+    private fun isShown(block: Block, product: Product, offer: Offer, hasFaqs: Boolean, hasTestimonials: Boolean): Boolean =
         when (block.type.name) {
             SalesBlockTypes.OFFER -> false
             SalesBlockTypes.TESTIMONIALS -> hasTestimonials
             SalesBlockTypes.FAQ -> hasFaqs
-            SalesBlockTypes.GUARANTEE -> state != OfferState.FREE && (product.returnPeriodDays ?: 0) > 0
-            SalesBlockTypes.PRICE -> state != OfferState.COMING_SOON
+            SalesBlockTypes.GUARANTEE -> offer.state != OfferState.FREE && (product.returnPeriodDays ?: 0) > 0
+            SalesBlockTypes.PRICE -> offer.state != OfferState.COMING_SOON
+            SalesBlockTypes.CTA -> offer.state != OfferState.COMING_SOON || offer.notice.isNotBlank() || block.text.markdown.isNotBlank()
             else -> true
         }
 

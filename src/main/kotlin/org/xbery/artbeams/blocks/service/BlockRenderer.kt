@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component
 import org.xbery.artbeams.blocks.domain.Block
 import org.xbery.artbeams.blocks.domain.BlockItemView
 import org.xbery.artbeams.blocks.domain.BlockView
+import org.xbery.artbeams.blocks.domain.MarkdownImage
 import org.xbery.artbeams.blocks.domain.MarkdownPart
 
 /**
@@ -40,10 +41,18 @@ class BlockRenderer(
                         html = html(it.text, linkDefinitions, placeholders)
                     )
                 },
-                images = if (block.type.imageCount == null) emptyList() else strictMarkdown.findImages(block.text.markdown, linkDefinitions)
+                images = if (block.type.imageCount == null) emptyList() else images(block, linkDefinitions, placeholders)
             )
         }
     }
+
+    private fun images(block: Block, linkDefinitions: String, placeholders: Map<String, String>): List<MarkdownImage> =
+        strictMarkdown.findImages(block.text.markdown, linkDefinitions).map { image ->
+            image.copy(
+                alt = Placeholders.replaceInText(image.alt, placeholders),
+                title = image.title?.let { Placeholders.replaceInText(it, placeholders) }
+            )
+        }
 
     private fun html(part: MarkdownPart, linkDefinitions: String, placeholders: Map<String, String>): String =
         if (part.markdown.isBlank()) "" else Placeholders.replace(strictMarkdown.toHtml(part.markdown, linkDefinitions), placeholders)

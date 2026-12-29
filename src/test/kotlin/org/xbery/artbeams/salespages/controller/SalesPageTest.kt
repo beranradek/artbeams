@@ -160,11 +160,11 @@ class SalesPageTest :
         }
 
         "photo from media is loaded in the size that is needed" {
-            val html = main(show("::: hero layout=\"background\"\n# A\n:::\n::: images\n![B](/media/b.webp#left \"T\")\n:::", product))
+            val html = main(show("::: hero layout=\"background\"\n# A\n:::\n::: images\n![B](/media/b.webp#left \"T {{price}}\")\n:::", product))
 
             html shouldContain "/media/kniha.webp?size=800 800w"
             html shouldContain "src=\"/media/b.webp\""
-            html shouldContain "<figcaption>T</figcaption>"
+            html shouldContain "<figcaption>T 490"
         }
 
         "questions are in data for search engines only when visitors see them" {

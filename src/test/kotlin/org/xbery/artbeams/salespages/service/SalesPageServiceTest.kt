@@ -69,7 +69,8 @@ class SalesPageServiceTest :
 
             types(text, product) shouldContainExactly listOf("faq", "guarantee", "price", "cta")
             types(text, product.copy(returnPeriodDays = null), hasFaqs = false) shouldContainExactly listOf("price", "cta")
-            types(text, product.copy(availableForSale = false)) shouldContainExactly listOf("faq", "guarantee", "cta")
+            types(text, product.copy(availableForSale = false)) shouldContainExactly listOf("faq", "guarantee")
+            types("$text\n::: offer\nBrzy\n:::", product.copy(availableForSale = false)) shouldContainExactly listOf("faq", "guarantee", "cta")
             types(text, product.copy(priceRegular = Price.ZERO)) shouldContainExactly listOf("faq", "price", "cta")
         }
 
