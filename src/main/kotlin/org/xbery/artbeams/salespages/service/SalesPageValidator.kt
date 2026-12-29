@@ -46,15 +46,21 @@ class SalesPageValidator(
     }
 
     /** A price or number of days written by hand stays old after a change of the product. */
-    private fun validateData(block: Block): List<BlockProblem> = if (block.type.name in BLOCKS_WITH_DATA) {
-        block.text.markdown.lines().withIndex().filter { DATA_BY_HAND.containsMatchIn(it.value) }.map {
-            BlockProblem.warning(
-                block.text.line + it.index,
-                "Use {{returnDays}} or {{price}} instead of a number, so it is always the same as in the product."
-            )
+    private fun validateData(block: Block): List<BlockProblem> {
+        val itemParts = block.items.flatMap { listOf(it.title, it.text) }
+        val parts = when (block.type.name) {
+            SalesBlockTypes.GUARANTEE, SalesBlockTypes.PRICE -> itemParts + block.text
+            SalesBlockTypes.HERO -> itemParts
+            else -> emptyList()
         }
-    } else {
-        emptyList()
+        return parts.flatMap { part ->
+            part.markdown.lines().withIndex().filter { DATA_BY_HAND.containsMatchIn(it.value) }.map {
+                BlockProblem.warning(
+                    part.line + it.index,
+                    "Use {{returnDays}} or {{price}} instead of a number, so it is always the same as in the product."
+                )
+            }
+        }
     }
 
     private companion object {
@@ -62,7 +68,6 @@ class SalesPageValidator(
             SalesBlockTypes.OFFER to "Visitors will not see a text before the release.",
             SalesBlockTypes.CTA to "It repeats the purchase button at the end of the page."
         )
-        val BLOCKS_WITH_DATA = setOf(SalesBlockTypes.GUARANTEE, SalesBlockTypes.PRICE)
         val DATA_BY_HAND = Regex("\\d[\\s\\u00A0\\u202F]*(Kč|dn[íůyi]|den)(?!\\p{L})", RegexOption.IGNORE_CASE)
     }
 }

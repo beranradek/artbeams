@@ -86,4 +86,14 @@ class SalesPageValidatorTest :
             val sprite = File("src/main/resources/static/icons/custom-icons.svg").readText()
             BlockItem.ICONS.filter { "id=\"icon-$it\"" !in sprite }.shouldBeEmpty()
         }
+
+        "price written by hand in the price box of the hero is found" {
+            warnings("::: offer\n:::\n::: hero\n# A\n### Cena 490 Kč\nVrácení do 30 dní\n:::\n::: cta\n:::").map { it.substringBefore(":") } shouldBe
+                listOf("5", "6")
+        }
+
+        "text in a set of images is not shown, the author gets a warning" {
+            warnings("::: offer\n:::\n::: cta\n:::\n::: images\n![A](/media/a.jpg)\nText\n:::").single() shouldContain
+                "5: Block \"images\" shows only"
+        }
     })

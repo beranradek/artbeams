@@ -156,4 +156,11 @@ class BlockParserTest :
             document.names().distinct() shouldBe
                 listOf("offer", "hero", "band", "text", "images", "cards", "checklist", "testimonials", "faq", "author", "cta")
         }
+
+        "space that does not break is a space also after the name of a block" {
+            val document = parser.parse("::: text\u00A0lead=\"true\"\nA\n:::")
+
+            document.problems.shouldBeEmpty()
+            document.blocks.single().parameter("lead") shouldBe "true"
+        }
     })

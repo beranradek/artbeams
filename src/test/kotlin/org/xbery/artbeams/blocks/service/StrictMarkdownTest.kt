@@ -8,10 +8,12 @@ import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.domain.MarkdownPart
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import java.io.File
+import java.time.Duration
 import kotlin.time.measureTime
 
 class StrictMarkdownTest :
@@ -259,5 +261,38 @@ class StrictMarkdownTest :
                 markdown.toHtml(it)
                 markdown.validate(MarkdownPart(it, 1))
             }
+        }
+
+        "texts for which flexmark throws do not break a page" {
+            listOf("[  \n]\n-", "![  \n][a]\n\n[a]: /media/a.jpg", "# [  \n]").forEach {
+                markdown.toHtml(it)
+                markdown.toInlineHtml(it)
+                markdown.findImages(it)
+                markdown.validate(MarkdownPart(it, 1))
+            }
+        }
+
+        "long texts are processed quickly" {
+            listOf("1. ".repeat(30_000), "a\n".repeat(50_000), "> - ".repeat(20_000)).forEach { text ->
+                val start = System.nanoTime()
+                markdown.toHtml(text)
+                markdown.validate(MarkdownPart(text, 1))
+                Duration.ofNanos(System.nanoTime() - start).toSeconds() shouldBeLessThan 5L
+            }
+        }
+
+        "title of one line that is nested too deep is only its text" {
+            markdown.toInlineHtml("![".repeat(300) + "a<" + "](/media/a)".repeat(300)) shouldStartWith "!["
+            markdown.toInlineHtml("![".repeat(300) + "a<" + "](/media/a)".repeat(300)) shouldNotContain "<"
+        }
+
+        "class in a title and attributes in a caption of a table are reported" {
+            markdown.validateInline(MarkdownPart("A {.centered}", 7)).single().line shouldBe 7
+            errors("| A |\n| --- |\n| b |\n[c {.evil}]") shouldHaveSize 1
+        }
+
+        "text beside images is found" {
+            markdown.hasTextBesideImages("![A *b*](/media/a.jpg)\n![B][i]", "[i]: /media/b.jpg") shouldBe false
+            markdown.hasTextBesideImages("![A](/media/a.jpg)\n\nText") shouldBe true
         }
     })

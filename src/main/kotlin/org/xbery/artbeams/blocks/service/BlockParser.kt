@@ -188,9 +188,9 @@ class BlockParser(
     }
 
     private companion object {
-        val OPENING = Regex(" {0,3}:::[ \\t\\u00A0]*([^\\s\\u00A0:]\\S*)(.*)")
+        val OPENING = Regex(" {0,3}:::[ \\t\\u00A0]*([^\\s\\u00A0:][^\\s\\u00A0]*)(.*)")
         val CLOSING = Regex(" {0,3}:::[ \\t\\u00A0]*")
-        val PARAMETER = Regex("(?<=^|\\s)([A-Za-z]+)=\"([^\"]*)\"(?=\\s|$)")
+        val PARAMETER = Regex("(?<=^|[\\s\\u00A0])([A-Za-z]+)=\"([^\"]*)\"(?=[\\s\\u00A0]|$)")
         const val ITEM_MARK = "###"
         const val ICON_MARK = "{icon="
 

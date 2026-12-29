@@ -84,10 +84,18 @@ class BlockValidator(
     private fun validateImageCount(block: Block, linkDefinitions: String): List<BlockProblem> {
         val allowedCount = block.type.imageCount ?: return emptyList()
         val count = strictMarkdown.findImages(block.text.markdown, linkDefinitions).size
-        return if (count in allowedCount) {
-            emptyList()
-        } else {
-            listOf(BlockProblem.error(block.line, "Block \"${block.type.name}\" needs ${allowedCount.describe()} images, it has $count."))
+        return when {
+            count !in allowedCount -> {
+                listOf(BlockProblem.error(block.line, "Block \"${block.type.name}\" needs ${allowedCount.describe()} images, it has $count."))
+            }
+
+            strictMarkdown.hasTextBesideImages(block.text.markdown, linkDefinitions) -> {
+                listOf(BlockProblem.warning(block.line, "Block \"${block.type.name}\" shows only images, the text beside them is left out."))
+            }
+
+            else -> {
+                emptyList()
+            }
         }
     }
 
