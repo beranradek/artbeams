@@ -30,6 +30,7 @@ open class ProductForm {
                 .field<String?>("simpleShopProductId", Field.TEXT)
                 .field<Boolean>("availableForSale", Field.CHECK_BOX)
                 .field<Int?>("returnPeriodDays", Field.TEXT)
+                .field<String?>("waitlistMailingGroupId", Field.TEXT)
                 .build(FormUtils.CZ_CONFIG)
     }
 }

@@ -306,6 +306,11 @@
   color: var(--b-text);
 }
 
+.blocks .b-hero--background .b-form .b-button {
+  background: var(--b-button);
+  color: #fff;
+}
+
 .blocks .b-hero--background .b-form {
   padding: 1.5rem;
   background: #fff;
@@ -340,6 +345,17 @@
 
 .blocks .b-images--wide .b-images__list--1 {
   max-width: var(--b-wide);
+}
+
+/* Pages of a document are shown whole */
+.blocks .b-images--pages .b-images__list {
+  align-items: start;
+}
+
+.blocks .b-images--pages .b-images__list img {
+  aspect-ratio: auto;
+  border: 1px solid var(--b-line);
+  border-radius: 8px;
 }
 
 .blocks figcaption {
@@ -599,6 +615,54 @@
 
 .blocks .b-text .block-content + :is(.b-button, .b-notice, .b-form) {
   margin-top: 1.5rem;
+}
+
+.blocks .b-note {
+  margin: 1rem 0 0;
+  font-size: 1.0625rem;
+}
+
+.blocks .b-form--panel {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--b-warm);
+  border-radius: var(--b-radius);
+  color: var(--b-text);
+  scroll-margin-top: 100px;
+  text-align: center;
+}
+
+.blocks .b-form__field {
+  max-width: 420px;
+  margin: 1.5rem auto 1rem;
+}
+
+.blocks .b-form__field .form-control {
+  min-height: 3.5rem;
+  padding-inline: 1.25rem;
+  border-radius: 12px;
+  font-size: 1.1875rem;
+}
+
+.blocks .b-form button {
+  border: 0;
+}
+
+.blocks .b-form__consent {
+  margin-top: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.blocks .b-form__consent p {
+  margin-bottom: 0.5rem;
+}
+
+.blocks .b-form__done {
+  margin: 0;
+  color: var(--b-ink);
+  font-size: 1.375rem;
+  font-weight: 600;
 }
 
 /* testimonials */

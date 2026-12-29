@@ -1,6 +1,7 @@
 package org.xbery.artbeams.salespages.service
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -15,6 +16,7 @@ import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.salespages.domain.OfferState
+import org.xbery.artbeams.salespages.domain.ReleaseNotification
 import org.xbery.artbeams.testimonials.service.TestimonialService
 import java.math.BigDecimal
 
@@ -24,8 +26,9 @@ import java.math.BigDecimal
 class SalesPageServiceTest :
     StringSpec({
         val testimonialService = mockk<TestimonialService> { every { findPublished(any()) } returns emptyList() }
+        val parser = BlockParser(BlockTypeRegistry(listOf(GeneralBlockTypes(), SalesBlockTypes())))
         val service = SalesPageService(
-            BlockParser(BlockTypeRegistry(listOf(GeneralBlockTypes(), SalesBlockTypes()))),
+            parser,
             BlockRenderer(StrictMarkdown()),
             testimonialService,
             mockk<FaqService> { every { findByEntity(any(), any()) } returns emptyList() }
@@ -86,6 +89,51 @@ class SalesPageServiceTest :
             service.createPage(free, "::: hero\n# A\n:::", false).formSection shouldBe 0
             service.createPage(free, "Text", false).formSection shouldBe null
             service.createPage(product, "::: cta\n:::", false).formSection shouldBe null
+        }
+
+        "form for the release is only before the sale, with its texts and a mailing group" {
+            val offerBlock = "::: offer notifyButton=\"Dejte vědět\" notifyDone=\"Děkuji za {{productTitle}}\"\nBrzy\n:::"
+            val text = "$offerBlock\n::: hero\n# A\n:::\n::: cta\n:::"
+            val comingSoon = product.copy(availableForSale = false, waitlistMailingGroupId = "123")
+
+            service.createPage(comingSoon, text, false).let {
+                it.offer.notification shouldBe ReleaseNotification("123", "Dejte vědět", "Děkuji za Kniha <A>")
+                it.offer.notice shouldContain "Brzy"
+                it.formSection shouldBe 1
+            }
+            service.findOffer(comingSoon, text).notification?.mailingGroupId shouldBe "123"
+            service
+                .createPage(comingSoon, text.replace(Regex(" notifyDone=\"[^\"]*\""), ""), false)
+                .offer.notification
+                ?.done shouldBe "Děkuji."
+
+            listOf(
+                comingSoon.copy(waitlistMailingGroupId = null) to text,
+                comingSoon.copy(waitlistMailingGroupId = " ") to text,
+                comingSoon.copy(availableForSale = true) to text,
+                comingSoon.copy(priceRegular = Price.ZERO) to text,
+                comingSoon to "::: offer\nBrzy\n:::\n::: cta\n:::",
+                comingSoon to "Text"
+            ).forEach { (other, otherText) -> service.findOffer(other, otherText).notification shouldBe null }
+            service.createPage(comingSoon.copy(waitlistMailingGroupId = null), text, false).formSection shouldBe null
+        }
+
+        "author is told about a form without a mailing group" {
+            val document = parser.parse("Text\n\n::: offer notifyButton=\"Dejte vědět\"\n:::")
+
+            service.findMissingData(product, document).single().let {
+                it.line shouldBe 3
+                it.message shouldContain "no waitlist mailing group"
+            }
+            service.findMissingData(product.copy(waitlistMailingGroupId = "123"), document).shouldBeEmpty()
+        }
+
+        "data of the product work in texts of parameters" {
+            service
+                .createPage(product, "::: price note=\"{{returnDays}} dní <b>\"\n:::", false)
+                .sections
+                .single()
+                .parameters shouldBe mapOf("note" to "30 dní <b>")
         }
 
         "price is in the button only when the product is for sale" {

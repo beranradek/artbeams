@@ -92,6 +92,13 @@ class SalesPageValidatorTest :
                 listOf("5", "6")
         }
 
+        "number of days written by hand in the note under the price is found" {
+            val page = "::: offer\n:::\n::: cta\n:::\n::: price note=\"{{returnDays}} dní\"\n:::"
+
+            problems(page).shouldBeEmpty()
+            warnings(page.replace("{{returnDays}}", "30")).single() shouldContain "5: Use {{returnDays}}"
+        }
+
         "text in a set of images is not shown, the author gets a warning" {
             warnings("::: offer\n:::\n::: cta\n:::\n::: images\n![A](/media/a.jpg)\nText\n:::").single() shouldContain
                 "5: Block \"images\" shows only"

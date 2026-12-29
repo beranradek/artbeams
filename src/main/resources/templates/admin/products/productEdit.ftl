@@ -59,6 +59,15 @@
     <div class="col-sm-3"><input type="text" name="${fields.mailingGroupId.name}" value="${fields.mailingGroupId.value!}" id="${fields.mailingGroupId.elementId}" size="80" class="form-control"/></div>
   </div>
   <div class="form-group row">
+    <label for="${fields.waitlistMailingGroupId.elementId}" class="col-sm-2 col-form-label">Waitlist mailing group id</label>
+    <div class="col-sm-3">
+      <input type="text" name="${fields.waitlistMailingGroupId.name}" value="${fields.waitlistMailingGroupId.value!}"
+        id="${fields.waitlistMailingGroupId.elementId}" size="80" maxlength="128" class="form-control"/>
+      <small class="form-text text-muted">MailerLite group for the form "let me know when it is released".
+        The form is only on a page made of blocks, before the sale starts. Empty: no form.</small>
+    </div>
+  </div>
+  <div class="form-group row">
     <label for="${fields.priceRegularAmount.elementId}" class="col-sm-2 col-form-label">Regular price</label>
     <div class="col-sm-3"><input type="text" name="${fields.priceRegularAmount.name}" value="${fields.priceRegularAmount.value!}" id="${fields.priceRegularAmount.elementId}" size="10" class="form-control"/></div>
   </div>

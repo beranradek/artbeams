@@ -41,6 +41,7 @@ class ProductMapper : RecordMapper<ProductsRecord, Product> {
         },
         simpleShopProductId = record.simpleShopProductId,
         availableForSale = requireNotNull(record.availableForSale),
-        returnPeriodDays = record.returnPeriodDays
+        returnPeriodDays = record.returnPeriodDays,
+        waitlistMailingGroupId = record.waitlistMailingGroupId
     )
 }

@@ -32,6 +32,7 @@ class ProductUnmapper : RecordUnmapper<Product, ProductsRecord> {
         record.simpleShopProductId = product.simpleShopProductId
         record.availableForSale = product.availableForSale
         record.returnPeriodDays = product.returnPeriodDays
+        record.waitlistMailingGroupId = product.waitlistMailingGroupId
         return record
     }
 }

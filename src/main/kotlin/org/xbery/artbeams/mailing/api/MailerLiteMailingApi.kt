@@ -31,7 +31,7 @@ class MailerLiteMailingApi(
     // what subscribers are really confirmed/active, because user can unsubscribe
     // via their links.
 
-    override fun subscribeToGroup(email: String, name: String, subscriberGroupId: String, ipAddress: String?): MailerLiteSubscriptionResponse {
+    override fun subscribeToGroup(email: String, name: String?, subscriberGroupId: String, ipAddress: String?): MailerLiteSubscriptionResponse {
         // NOTE: More robust subscription is implemented by [#resubscribeToGroup],
         // so even if the subscriber already exists in MailerLite,
         // email workflow is triggered.

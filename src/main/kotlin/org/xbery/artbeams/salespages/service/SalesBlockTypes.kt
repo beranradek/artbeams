@@ -16,14 +16,19 @@ class SalesBlockTypes : BlockTypeProvider {
     override val types: List<BlockType> = listOf(
         sale(
             OFFER,
-            "Text of the button and the notice before the release. It is not a section",
+            "Texts of the buttons and the notice or form before the release. It is not a section",
             BlockParameter.text("button"),
-            BlockParameter.choice("buttonPrice", "true", "false")
+            BlockParameter.choice("buttonPrice", "true", "false"),
+            // With this text, the notice before the release becomes a form for an e-mail address.
+            BlockParameter.text(NOTIFY_BUTTON),
+            BlockParameter.text(NOTIFY_DONE)
         ).copy(maxOccurrences = 1),
         // The item is a box with the price next to the photo.
         sale(
             HERO,
             "Beginning of the page with the main heading, photo and button",
+            // Small line above the main heading, the name of the product when it is missing.
+            BlockParameter.text("eyebrow"),
             BlockParameter.image("image"),
             BlockParameter.choice("layout", "side", "background"),
             BlockParameter.focus()
@@ -32,7 +37,7 @@ class SalesBlockTypes : BlockTypeProvider {
         sale("contents", "Contents or a sample of the product"),
         sale(TESTIMONIALS, "Heading of testimonials. The testimonials are edited at the product", BlockParameter.number("limit")),
         sale(GUARANTEE, "Return of money, shown only for a product with a return period"),
-        sale(PRICE, "Price with the button").copy(maxOccurrences = 1),
+        sale(PRICE, "Price with the button and a small note under it", BlockParameter.text(NOTE)).copy(maxOccurrences = 1),
         sale(FAQ, "Heading of questions. The questions are edited at the product").copy(maxOccurrences = 1),
         sale(CTA, "Last call with the button")
     )
@@ -48,5 +53,9 @@ class SalesBlockTypes : BlockTypeProvider {
         const val TESTIMONIALS = "testimonials"
         const val FAQ = "faq"
         const val CTA = "cta"
+
+        const val NOTIFY_BUTTON = "notifyButton"
+        const val NOTIFY_DONE = "notifyDone"
+        const val NOTE = "note"
     }
 }

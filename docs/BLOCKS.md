@@ -17,6 +17,7 @@ A list of all blocks with samples is in the administration: `/admin/articles/blo
 
 - A text outside of blocks is the block `text`, so ordinary Markdown is a correct text. A block cannot be in another block.
 - HTML is printed as text. `{...}` accepts only `.text-box`, `.text-box-bordered`, `.text-box-bordered-only` and `.centered`.
+- `images layout="pages"` shows whole pages of a document (no crop), a click opens the full size.
 - Images are only from `/media/` and `/static/images/`. Links are `https://`, `http://`, `mailto:`, `/page` and `#part`.
 - Errors stop the save. Warnings do not (missing image, unfinished text `[Doplňte ...]`, block without data).
 - External ID must be empty: an external document has no blocks. The text can have 100,000 characters.
@@ -27,6 +28,10 @@ An article with the slug of a product is the page of this product. It can also u
 
 - `{{price}}`, `{{priceRegular}}`, `{{returnDays}}` and `{{productTitle}}` show current data of the product.
 - The page has one state: for sale, coming soon, or free. It decides about the button, notice or form.
+- `offer notifyButton="..."` changes the notice before the release to a form for an e-mail address. The text of `offer` is the heading
+  and text of the form, `notifyDone` is the message after it was sent. The address goes only to the MailerLite group of the product
+  ("Waitlist mailing group id"). Without the group, only the text is shown.
+- This form is on the page once: in the last `cta`, or in `hero`. Other places have a button that leads to it.
 - `testimonials` and `faq` show data edited at the product. Without data they are not shown.
 - The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.
 

@@ -31,7 +31,7 @@
 <#macro inputText field label type="text" required=true size="64" rowClass="form-group row" labelAsPlaceholder=false vertical=false readonly=false labelFix=true inputDivClass="">
     <div class="${rowClass}">
         <#if labelAsPlaceholder>
-            <input type="${type}" class="form-control<#if field.validationMessages?has_content> is-invalid</#if>" id="${field.elementId}" name="${field.name}" value="${field.value!}" size="${size}"<#if readonly> readonly</#if><#if required> required</#if> placeholder="${label}"/>
+            <input type="${type}" class="form-control<#if field.validationMessages?has_content> is-invalid</#if>" id="${field.elementId}" name="${field.name}" value="${field.value!}" size="${size}"<#if readonly> readonly</#if><#if required> required</#if> placeholder="${label}" aria-label="${label}"/>
         <#else>
             <label for="${field.elementId}" class="col-form-label<#if vertical> col-sm-12<#else> col-sm-2<#if labelFix> label-fix</#if></#if><#if field.validationMessages?has_content> text-danger</#if>">${label}<#if required> *</#if></label>
             <div class="<#if inputDivClass?has_content>${inputDivClass}<#else><#if vertical>col-sm-12<#else>col-sm-10</#if></#if>">

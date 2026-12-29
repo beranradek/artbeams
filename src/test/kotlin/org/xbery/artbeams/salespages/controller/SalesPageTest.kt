@@ -160,12 +160,43 @@ class SalesPageTest :
             html shouldContain "<a href=\"#formular\""
         }
 
+        "page before the sale has one form for a message about the release" {
+            val page = "::: offer notifyButton=\"Dejte mi vědět\"\n## Brzy\n:::\n::: hero\n# A\n:::\n::: cta\n:::"
+            val html = main(show(page, product.copy(waitlistMailingGroupId = "123")))
+
+            html.split("action=\"/produkt/kniha/upozornit\"").size shouldBe 2
+            html shouldContain "<a href=\"#formular\" class=\"b-button\"><span>Dejte mi vědět</span></a>"
+            html shouldContain "name=\"releaseNotification-email\""
+            html shouldContain "name=\"_csrf\" value=\"csrf-token\""
+            html shouldContain "Stisknutím tlačítka vyjadřujete svůj souhlas"
+            html shouldNotContain "b-notice"
+            html shouldNotContain "123"
+
+            val withoutGroup = main(show(page, product))
+            withoutGroup shouldNotContain "upozornit"
+            withoutGroup shouldContain "b-notice"
+        }
+
+        "line above the heading and the note under the price button are escaped" {
+            val page = "::: hero eyebrow=\"E-book · <b>\"\n# A\n:::\n::: price note=\"Platba · {{returnDays}} dní\"\n:::"
+
+            words(show(page, product.copy(availableForSale = true))) shouldBe
+                listOf("E-book · <b>", "A", "Koupit", "490 Kč", "Koupit", "Platba · 30 dní")
+        }
+
         "photo from media is loaded in the size that is needed" {
             val html = main(show("::: hero layout=\"background\"\n# A\n:::\n::: images\n![B](/media/b.webp#left \"T {{price}}\")\n:::", product))
 
             html shouldContain "/media/kniha.webp?size=800 800w"
             html shouldContain "src=\"/media/b.webp\""
             html shouldContain "<figcaption>T 490"
+        }
+
+        "page of a document opens in the full size, an ordinary photo has no link" {
+            val images = "::: images layout=\"pages\"\n![Strana 11](/media/strana.webp)\n:::"
+
+            main(show(images, product)) shouldContain "<a href=\"/media/strana.webp\" target=\"_blank\" rel=\"noopener\"><img"
+            main(show(images.replace("pages", "row"), product)) shouldNotContain "<a href=\"/media/strana.webp\""
         }
 
         "questions are in data for search engines only when visitors see them" {

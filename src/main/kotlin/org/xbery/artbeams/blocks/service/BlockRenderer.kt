@@ -37,7 +37,7 @@ class BlockRenderer(
                 type = block.type.name,
                 tone = tone,
                 parameters = block.parameters.keys
-                    .mapNotNull { name -> block.parameter(name)?.let { name to it } }
+                    .mapNotNull { name -> block.parameter(name)?.let { name to Placeholders.replaceInText(it, placeholders) } }
                     .toMap(),
                 html = html(block.text, linkDefinitions, placeholders),
                 items = block.items.map {

@@ -24,8 +24,22 @@
     </#if>
     <#break>
   <#default>
-    <@b.content offer.notice "b-notice"/>
+    <#if !offer.notification??>
+      <@b.content offer.notice "b-notice"/>
+    <#elseif isForm>
+      <@releaseNotification offer/>
+    <#else>
+      <a href="#formular" class="b-button"><span>${offer.notification.button}</span></a>
+    </#if>
 </#switch>
+</#macro>
+
+<#macro releaseNotification offer>
+<form id="formular" class="b-form b-form--panel release-notification-form" action="/produkt/${product.slug}/upozornit" method="post">
+  <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
+  <div class="release-notification-form-ajax-content" aria-live="polite"><#include "/salespages/releaseNotificationContent.ftl"></div>
+</form>
+<script nonce="${_cspNonce}">ready(ajaxHandleFormWithClass("release-notification-form", true));</script>
 </#macro>
 
 <#macro hero block isForm>
@@ -38,7 +52,7 @@
   </#if>
   <div class="b-wide b-hero__inner">
     <div class="b-hero__text">
-      <p class="b-eyebrow">${product.title}</p>
+      <p class="b-eyebrow">${block.parameters.eyebrow!product.title}</p>
       <@b.content block.html/>
       <#if salesPage.offer.state.name() == "FOR_SALE">
         <#list block.items as box>
@@ -108,6 +122,7 @@
         <@b.content block.html/>
         <#if salesPage.offer.state.name() == "FOR_SALE"><p class="b-price">${salesPage.offer.price}</p></#if>
         <@purchase isForm=isForm withPrice=false/>
+        <#if block.parameters.note??><p class="b-note">${block.parameters.note}</p></#if>
       </div>
     </@b.section>
     <#break>

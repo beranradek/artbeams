@@ -24,19 +24,36 @@ enum class OfferState {
  *
  * @param button text of the button, null for the default one
  * @param notice HTML shown when the product is not for sale yet
+ * @param notification form for visitors who want a message about the release, null when the page does not have it
  */
 data class Offer(
     val state: OfferState,
     val button: String?,
     val notice: String,
     val price: String,
-    val isPriceInButton: Boolean
+    val isPriceInButton: Boolean,
+    val notification: ReleaseNotification? = null
+) {
+    /** The form is on the page only once, buttons in other places lead to it. */
+    val hasForm: Boolean get() = state == OfferState.FREE || notification != null
+}
+
+/**
+ * Form that adds the visitor to a mailing group. Its heading and text are the notice of the offer.
+ *
+ * @param button text of the button
+ * @param done message after the form was sent
+ */
+data class ReleaseNotification(
+    val mailingGroupId: String,
+    val button: String,
+    val done: String
 )
 
 /**
  * Page of a product made of blocks.
  *
- * @param formSection index of the section with the subscription form, only for free products
+ * @param formSection index of the section with the form: a subscription of a free product or a notification about the release
  */
 data class SalesPage(
     val offer: Offer,
