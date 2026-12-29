@@ -165,6 +165,17 @@ V9 also removes raw errors, which can contain an address of the customer, from d
 **Rollback of the application** to release v385 needs no change of the database. The errors of V8 and V9 are in the log each minute, steps
 after payment and e-mail series work. A rollback to a version before v385 is not possible any more: it needs the dropped table and columns.
 
+### V10 - table `articles_archive`, columns `body_edited_time` and `body_edited_by` in `articles`
+
+V10 only adds the table and two nullable columns, no rows are changed. History of article texts: [ARTICLE_TEXT_HISTORY.md](../ARTICLE_TEXT_HISTORY.md).
+
+**During the deploy** the old version works without a change. A text saved by it in this time is not archived.
+
+**Rollback of the application** needs no change of the database. The older version does not archive texts and does not set the new columns.
+After the next deploy such a text looks older than it is, so it is archived sooner, never lost.
+
+A synchronisation from a remote database (`/admin/sync`) needs V10 also in the remote database.
+
 ## Local development
 
 Create an empty database, then:

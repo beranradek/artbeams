@@ -28,6 +28,8 @@ import org.xbery.artbeams.search.service.SearchIndexer
 @Service
 class ArticleServiceImpl(
     private val articleRepository: ArticleRepository,
+    private val articleUpdateService: ArticleUpdateService,
+    private val articleHistoryService: ArticleHistoryService,
     private val articleCategoryRepository: ArticleCategoryRepository,
     private val markdownConverter: MarkdownConverter,
     private val evernoteApi: EvernoteApi,
@@ -52,22 +54,35 @@ class ArticleServiceImpl(
     override fun saveArticle(
         edited: EditedArticle,
         ctx: OperationCtx
+    ): Article? = storeArticle(edited, ctx, alwaysArchiveText = false)
+
+    @CacheEvict(value = [Article.CACHE_NAME, CategoryServiceImpl.ARTICLE_CATEGORIES_CACHE_NAME], allEntries = true)
+    override fun restoreArticleText(articleId: String, versionId: String, ctx: OperationCtx): Article? {
+        logger.info("Restoring version $versionId of the text of article $articleId")
+        val version = articleHistoryService.requireVersion(articleId, versionId)
+        val edited = articleRepository.requireById(articleId).toEdited(findArticleCategories(articleId))
+        val restored = edited.copy(
+            bodyEdited = version.bodyEdited,
+            // Reason: a text written in another format would be rendered incorrectly.
+            editor = version.info.editor ?: edited.editor
+        )
+        return storeArticle(restored, ctx, alwaysArchiveText = true)
+    }
+
+    private fun storeArticle(
+        edited: EditedArticle,
+        ctx: OperationCtx,
+        alwaysArchiveText: Boolean
     ): Article? =
         try {
-            val userId = ctx.loggedUser?.id ?: AssetAttributes.EMPTY_ID
+            val userId = userId(ctx)
             val htmlBody = if (edited.editor == "html") edited.bodyEdited else markdownConverter.markdownToHtml(edited.bodyEdited)
             val updatedArticle =
                 if (edited.id == AssetAttributes.EMPTY_ID) {
-                    articleRepository.create(Article.Empty.updatedWith(edited, htmlBody, userId))
+                    articleUpdateService.create(Article.Empty.updatedWith(edited, htmlBody, userId), userId)
                 } else {
                     val article = articleRepository.requireById(edited.id)
-                    articleRepository.update(
-                        article.updatedWith(
-                            edited,
-                            htmlBody,
-                            userId
-                        )
-                    )
+                    articleUpdateService.update(article.updatedWith(edited, htmlBody, userId), userId, alwaysArchiveText)
                 }
             articleCategoryRepository.updateArticleCategories(updatedArticle.id, edited.categories)
 
@@ -98,17 +113,18 @@ class ArticleServiceImpl(
 
     override fun findEditedArticle(
         id: String,
-        updateWithExternalData: Boolean
+        updateWithExternalData: Boolean,
+        ctx: OperationCtx
     ): EditedArticle {
         val article = articleRepository.requireById(id)
         val articleUpdatedWithExternalData =
             if (article.externalId != null && updateWithExternalData) {
                 if (evernoteImporter.isEvernoteIdentifier(article.externalId)) {
                     // Evernote note identifier
-                    evernoteImporter.updateArticleWithNote(article) ?: article
+                    evernoteImporter.updateArticleWithNote(article, userId(ctx)) ?: article
                 } else {
                     // Google doc identifier
-                    googleDocsService.updateArticleWithGoogleDoc(article) ?: article
+                    googleDocsService.updateArticleWithGoogleDoc(article, userId(ctx)) ?: article
                 }
             } else {
                 article
@@ -155,6 +171,8 @@ class ArticleServiceImpl(
         searchIndexer.deleteArticle(id)
         return articleRepository.deleteById(id)
     }
+
+    private fun userId(ctx: OperationCtx): String = ctx.loggedUser?.id ?: AssetAttributes.EMPTY_ID
 
     private fun findArticleCategories(articleId: String): List<String> =
         articleCategoryRepository.findArticleCategoryIdsByArticleId(articleId)

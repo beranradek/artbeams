@@ -19,6 +19,8 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * Public blog with articles, categories, comments, search, products to purchase, integration of social networks, terms and conditions, data privacy and cookies policy, contact form.
 * Administration of article categories, articles, roles, users, comments, products and orders. Markdown editor (with formatting toolbar for headings, lists, tables, text boxes, images with alignment and captions) and WYSIWYG editor.
 * Simple client zone for customers to view their purchased products.
+* History of article texts: the previous text is archived before a change, administrators can compare it with the current text and
+  restore it. See [docs/ARTICLE_TEXT_HISTORY.md](docs/ARTICLE_TEXT_HISTORY.md).
 * Google Doc integration - syncing article content with Google Doc content.
   Application is authorized to access content editor's Google documents via Google OAuth2.
 * Evernote integration using simple developer token 

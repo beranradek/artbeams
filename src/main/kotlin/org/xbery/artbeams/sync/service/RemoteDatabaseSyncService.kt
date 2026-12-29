@@ -8,6 +8,7 @@ import org.springframework.cache.annotation.CacheEvict
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
+import org.xbery.artbeams.articles.service.ArticleUpdateService
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLES
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLE_CATEGORY
@@ -30,6 +31,7 @@ class RemoteDatabaseSyncService(
     private val appConfig: AppConfig,
     private val localDsl: DSLContext,
     private val articleCategoryRepository: ArticleCategoryRepository,
+    private val articleUpdateService: ArticleUpdateService,
     private val localisationRepository: LocalisationRepository,
     private val systemEventLogService: SystemEventLogService
 ) {
@@ -51,9 +53,11 @@ class RemoteDatabaseSyncService(
      * - Localizations are matched by key (not by ID)
      * - Media are matched by filename, content type, and size (not by ID)
      * After sync, removes external IDs from all synced articles to prevent unintentional updates to Google Docs.
+     *
+     * @param userId user who started the sync
      */
     @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
-    fun syncFromRemoteDatabase(): SyncResult {
+    fun syncFromRemoteDatabase(userId: String): SyncResult {
         val connectionString = appConfig.findConfig("remote.db.connection")
         require(!connectionString.isNullOrBlank()) { "Remote database connection is not configured (remote.db.connection)" }
 
@@ -305,26 +309,28 @@ class RemoteDatabaseSyncService(
                     } else {
                         // Update existing local article (keep local ID, update with remote data)
                         localArticleId = existingLocalArticle.id!!
-                        localDsl
-                            .update(ARTICLES)
-                            .set(ARTICLES.EXTERNAL_ID, remoteRecord.externalId)
-                            .set(ARTICLES.VALID_FROM, remoteRecord.validFrom)
-                            .set(ARTICLES.VALID_TO, remoteRecord.validTo)
-                            .set(ARTICLES.CREATED, remoteRecord.created)
-                            .set(ARTICLES.CREATED_BY, remoteRecord.createdBy)
-                            .set(ARTICLES.MODIFIED, remoteRecord.modified)
-                            .set(ARTICLES.MODIFIED_BY, remoteRecord.modifiedBy)
-                            .set(ARTICLES.SLUG, remoteRecord.slug)
-                            .set(ARTICLES.TITLE, remoteRecord.title)
-                            .set(ARTICLES.IMAGE, remoteRecord.image)
-                            .set(ARTICLES.PEREX, remoteRecord.perex)
-                            .set(ARTICLES.BODY, remoteRecord.body)
-                            .set(ARTICLES.BODY_EDITED, remoteRecord.bodyEdited)
-                            .set(ARTICLES.EDITOR, remoteRecord.editor)
-                            .set(ARTICLES.KEYWORDS, remoteRecord.keywords)
-                            .set(ARTICLES.SHOW_ON_BLOG, remoteRecord.showOnBlog)
-                            .where(ARTICLES.ID.eq(localArticleId))
-                            .execute()
+                        articleUpdateService.replaceText(localArticleId, remoteRecord.bodyEdited.orEmpty(), userId) {
+                            localDsl
+                                .update(ARTICLES)
+                                .set(ARTICLES.EXTERNAL_ID, remoteRecord.externalId)
+                                .set(ARTICLES.VALID_FROM, remoteRecord.validFrom)
+                                .set(ARTICLES.VALID_TO, remoteRecord.validTo)
+                                .set(ARTICLES.CREATED, remoteRecord.created)
+                                .set(ARTICLES.CREATED_BY, remoteRecord.createdBy)
+                                .set(ARTICLES.MODIFIED, remoteRecord.modified)
+                                .set(ARTICLES.MODIFIED_BY, remoteRecord.modifiedBy)
+                                .set(ARTICLES.SLUG, remoteRecord.slug)
+                                .set(ARTICLES.TITLE, remoteRecord.title)
+                                .set(ARTICLES.IMAGE, remoteRecord.image)
+                                .set(ARTICLES.PEREX, remoteRecord.perex)
+                                .set(ARTICLES.BODY, remoteRecord.body)
+                                .set(ARTICLES.BODY_EDITED, remoteRecord.bodyEdited)
+                                .set(ARTICLES.EDITOR, remoteRecord.editor)
+                                .set(ARTICLES.KEYWORDS, remoteRecord.keywords)
+                                .set(ARTICLES.SHOW_ON_BLOG, remoteRecord.showOnBlog)
+                                .where(ARTICLES.ID.eq(localArticleId))
+                                .execute()
+                        }
                         articlesUpdated++
                         logger.debug("Updated article: $slug (local ID: $localArticleId) - ${remoteRecord.title}")
                     }

@@ -81,7 +81,10 @@ CREATE TABLE articles (
     show_on_blog boolean DEFAULT TRUE,
     draft boolean NOT NULL DEFAULT FALSE,
     course_id VARCHAR(40) DEFAULT NULL,
-    module_id VARCHAR(40) DEFAULT NULL
+    module_id VARCHAR(40) DEFAULT NULL,
+    -- Last change of body_edited, NULL = not known. Unlike "modified" it does not change when only other attributes are saved.
+    body_edited_time timestamp DEFAULT NULL,
+    body_edited_by VARCHAR(40) DEFAULT NULL
 );
 
 CREATE INDEX idx_articles_slug ON articles (slug);
@@ -89,6 +92,20 @@ CREATE INDEX idx_articles_created_by ON articles (created_by);
 CREATE INDEX idx_articles_show_on_blog ON articles (show_on_blog);
 CREATE INDEX idx_articles_draft ON articles (draft);
 CREATE INDEX idx_articles_created ON articles (created DESC);
+
+-- History of article texts. Rows are only inserted. No foreign key, versions stay also when the article is deleted.
+CREATE TABLE articles_archive (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    article_id VARCHAR(40) NOT NULL,
+    body_edited TEXT NOT NULL,
+    editor VARCHAR(16) DEFAULT NULL,
+    valid_from timestamp DEFAULT NULL,
+    valid_to timestamp NOT NULL,
+    author_id VARCHAR(40) DEFAULT NULL,
+    replaced_by VARCHAR(40) NOT NULL
+);
+
+CREATE INDEX idx_articles_archive_article ON articles_archive (article_id, valid_to DESC);
 
 CREATE TABLE article_category (
 	article_id VARCHAR(40) NOT NULL,

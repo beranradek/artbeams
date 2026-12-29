@@ -7,6 +7,7 @@ import org.springframework.cache.annotation.CacheEvict
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.repository.ArticleRepository
+import org.xbery.artbeams.articles.service.ArticleUpdateService
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.evernote.domain.Note
@@ -20,13 +21,14 @@ import org.xbery.artbeams.evernote.domain.Note
 open class EvernoteImporter(
     private val evernoteApi: EvernoteApi,
     private val articleRepository: ArticleRepository,
+    private val articleUpdateService: ArticleUpdateService,
     private val markdownConverter: MarkdownConverter
 ) {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
     private val normalizationHelper: NormalizationHelper = NormalizationHelper()
 
     @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
-    open fun importArticles(): List<Article> {
+    open fun importArticles(userId: String): List<Article> {
         val operationMsg = "Import of Evernote notes"
         logger.info("$operationMsg: started")
         return try {
@@ -44,7 +46,7 @@ open class EvernoteImporter(
             val noteStoreClient = evernoteApi.getEvernoteStoreClient()
             val updatedArticles = mutableListOf<Article>()
             for (article in articles) {
-                val updatedArticle = updateArticleWithNote(article, noteStoreClient)
+                val updatedArticle = updateArticleWithNote(article, userId, noteStoreClient)
                 updatedArticle?.let { updatedArticles.add(it) }
             }
 
@@ -65,10 +67,13 @@ open class EvernoteImporter(
     /**
      * Updates article with the content of corresponding Evernote note. Returns updated article,
      * or null if it was not updated (note not found, or article has not an externalId - id of note).
+     *
+     * @param userId user who started the update
      */
     @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
     open fun updateArticleWithNote(
         article: Article,
+        userId: String,
         noteStoreClient: NoteStore.Client? = null
     ): Article? {
         if (article.externalId == null || !isEvernoteIdentifier(article.externalId)) {
@@ -81,18 +86,18 @@ open class EvernoteImporter(
                 noteStoreClient ?: evernoteApi.getEvernoteStoreClient()
             )
         if (noteOpt != null) {
-            return updateArticleWithNoteData(article, noteOpt)
+            return updateArticleWithNoteData(article, noteOpt, userId)
         }
         return null
     }
 
     fun isEvernoteIdentifier(noteId: String): Boolean = noteId.count { it == '-' } >= 4
 
-    private fun updateArticleWithNoteBySlug(note: Note): Article? {
+    private fun updateArticleWithNoteBySlug(note: Note, userId: String): Article? {
         val slug = this.normalizationHelper.toSlug(note.title)
         var article = this.articleRepository.findBySlug(slug)
         if (article != null) {
-            article = updateArticleWithNoteData(article, note)
+            article = updateArticleWithNoteData(article, note, userId)
         }
         if (article == null) {
             logger.info("Not Found: Article with slug $slug")
@@ -100,7 +105,7 @@ open class EvernoteImporter(
         return article
     }
 
-    private fun updateArticleWithNoteData(article: Article, note: Note): Article {
+    private fun updateArticleWithNoteData(article: Article, note: Note, userId: String): Article {
         if (note.body.trim().isEmpty()) {
             logger.info("Nothing to update from Evernote. Note is empty. Article with slug ${article.slug}, externalId ${article.externalId ?: ""}")
             return article
@@ -113,12 +118,13 @@ open class EvernoteImporter(
             return article
         }
         val updatedArticle =
-            articleRepository.update(
+            articleUpdateService.update(
                 article.copy(
                     title = note.title,
                     bodyEdited = note.body,
                     body = htmlBody
-                )
+                ),
+                userId
             )
         logger.info("Updated from Evernote: Article with slug ${updatedArticle.slug}, externalId ${updatedArticle.externalId ?: ""}")
         return updatedArticle

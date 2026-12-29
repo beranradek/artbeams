@@ -3,11 +3,13 @@ package org.xbery.artbeams.articles.repository
 import org.jooq.*
 import org.springframework.stereotype.Repository
 import org.xbery.artbeams.articles.domain.Article
+import org.xbery.artbeams.articles.domain.ArticleText
 import org.xbery.artbeams.articles.repository.mapper.ArticleMapper
 import org.xbery.artbeams.articles.repository.mapper.ArticleUnmapper
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.assets.domain.Validity
 import org.xbery.artbeams.common.assets.repository.AssetRepository
+import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.jooq.schema.tables.records.ArticlesRecord
@@ -160,6 +162,36 @@ class ArticleRepository(
             limit,
             articleInfoMapper()
         )
+    }
+
+    /**
+     * Returns the current text of the article and locks the article until the end of the transaction.
+     * Reason: a parallel update could otherwise replace the text by another one that would not be archived.
+     */
+    fun requireTextForUpdate(id: String): ArticleText = requireFound(
+        dsl
+            .select(ARTICLES.BODY_EDITED, ARTICLES.EDITOR, ARTICLES.BODY_EDITED_TIME, ARTICLES.BODY_EDITED_BY)
+            .from(table)
+            .where(ARTICLES.ID.eq(id))
+            .forUpdate()
+            .fetchOne { record ->
+                ArticleText(
+                    bodyEdited = record[ARTICLES.BODY_EDITED].orEmpty(),
+                    editor = record[ARTICLES.EDITOR],
+                    changed = record[ARTICLES.BODY_EDITED_TIME],
+                    changedBy = record[ARTICLES.BODY_EDITED_BY]
+                )
+            }
+    ) { "Article $id was not found" }
+
+    /** Stores the time and author of the last change of the text (bodyEdited). */
+    fun updateTextChange(id: String, changed: Instant, changedBy: String) {
+        dsl
+            .update(table)
+            .set(ARTICLES.BODY_EDITED_TIME, changed)
+            .set(ARTICLES.BODY_EDITED_BY, changedBy)
+            .where(ARTICLES.ID.eq(id))
+            .execute()
     }
 
     fun findArticlesWithExternalIds(): List<Article> =

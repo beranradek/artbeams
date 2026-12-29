@@ -17,6 +17,7 @@ import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.agent.ArticleEditingAgent
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.domain.EditedArticle
+import org.xbery.artbeams.articles.service.ArticleHistoryService
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.categories.domain.Category
 import org.xbery.artbeams.categories.repository.CategoryRepository
@@ -40,6 +41,7 @@ import jakarta.servlet.http.HttpServletRequest
 @RequestMapping("/admin/articles")
 class ArticleAdminController(
     private val articleService: ArticleService,
+    private val articleHistoryService: ArticleHistoryService,
     private val categoryRepository: CategoryRepository,
     private val articleImageRepository: ArticleImageRepository,
     private val courseRepository: org.xbery.artbeams.courses.repository.CourseRepository,
@@ -47,7 +49,6 @@ class ArticleAdminController(
     common: ControllerComponents
 ) : BaseController(common) {
     private val tplBasePath: String = "admin/articles"
-    private val paramSaveWithinEditor: String = "saveWithinEditor"
     private val editFormDef: FormMapping<EditedArticle> = ArticleForm.definition
 
     @GetMapping
@@ -79,8 +80,8 @@ class ArticleAdminController(
             try {
                 // We do not want to update article's content with external data right after saving its data
                 // to external storage without leaving editor for further editing (expensive and useless operation).
-                val updateWithExternalData = hasAuthority(request, "admin") && request.getParameter(paramSaveWithinEditor) == null
-                val edited = articleService.findEditedArticle(id, updateWithExternalData)
+                val updateWithExternalData = hasAuthority(request, "admin") && request.getParameter(PARAM_SAVE_WITHIN_EDITOR) == null
+                val edited = articleService.findEditedArticle(id, updateWithExternalData, requestToOperationCtx(request))
                 if (!hasAuthority(request, "admin") && !edited.draft) {
                     throw ForbiddenException("Redactor cannot edit non-draft articles")
                 }
@@ -107,7 +108,7 @@ class ArticleAdminController(
                 var edited: EditedArticle = formData.data
                 if (!hasAuthority(request, "admin")) {
                     if (edited.id != AssetAttributes.EMPTY_ID) {
-                        val existing = articleService.findEditedArticle(edited.id, false)
+                        val existing = articleService.findEditedArticle(edited.id, false, requestToOperationCtx(request))
                         if (!existing.draft) {
                             throw ForbiddenException("Redactor cannot modify non-draft articles")
                         }
@@ -129,7 +130,7 @@ class ArticleAdminController(
                     if (article != null) {
                         if (params.getParamValue("save") != null) {
                             // Save without leave
-                            redirect("/admin/articles/${article.id}/edit?$paramSaveWithinEditor=1")
+                            redirect("/admin/articles/${article.id}/edit?$PARAM_SAVE_WITHIN_EDITOR=1")
                         } else {
                             redirect("/admin/articles")
                         }
@@ -151,7 +152,7 @@ class ArticleAdminController(
             return badRequest(request)
         }
         if (!hasAuthority(request, "admin")) {
-            val existing = articleService.findEditedArticle(id, false)
+            val existing = articleService.findEditedArticle(id, false, requestToOperationCtx(request))
             if (!existing.draft) {
                 throw ForbiddenException("Redactor cannot delete non-draft articles")
             }
@@ -177,6 +178,7 @@ class ArticleAdminController(
         } else {
             emptyList()
         }
+        val isAdmin = hasAuthority(request, "admin")
         val model = createModel(
             request,
             "editForm" to editForm,
@@ -185,7 +187,8 @@ class ArticleAdminController(
             "courses" to courses,
             "modules" to modules,
             "articleAgentAvailable" to isArticleAgentAvailable(),
-            "canPublish" to hasAuthority(request, "admin")
+            "canPublish" to isAdmin,
+            "hasHistory" to (isAdmin && edited.id != AssetAttributes.EMPTY_ID && articleHistoryService.hasHistory(edited.id))
         )
         return ModelAndView("$tplBasePath/articleEdit", model)
     }
@@ -208,5 +211,10 @@ class ArticleAdminController(
         true
     } catch (e: Exception) {
         false
+    }
+
+    companion object {
+        /** The article was just saved, so it is not updated with external data when the editor is opened. */
+        const val PARAM_SAVE_WITHIN_EDITOR = "saveWithinEditor"
     }
 }

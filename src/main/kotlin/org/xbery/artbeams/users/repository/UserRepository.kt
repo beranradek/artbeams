@@ -38,6 +38,14 @@ class UserRepository(
         "User with login ${PersonalDataMasker.maskEmail(login)} was not found"
     }
 
+    /** Returns logins by user id, unknown ids are missing. */
+    fun findLoginsByIds(ids: Collection<String>): Map<String, String> = dsl
+        .select(USERS.ID, USERS.LOGIN)
+        .from(table)
+        .where(USERS.ID.`in`(ids))
+        .fetch { requireNotNull(it[USERS.ID]) to requireNotNull(it[USERS.LOGIN]) }
+        .toMap()
+
     fun findUsers(): List<User> = dsl.selectFrom(table).orderBy(USERS.MODIFIED.desc()).fetch(mapper)
 
     fun findUsers(pagination: Pagination): ResultPage<User> {

@@ -97,6 +97,14 @@ open class ArticlesRecord() : UpdatableRecordImpl<ArticlesRecord>(Articles.ARTIC
         set(value): Unit = set(19, value)
         get(): String? = get(19) as String?
 
+    open var bodyEditedTime: Instant?
+        set(value): Unit = set(20, value)
+        get(): Instant? = get(20) as Instant?
+
+    open var bodyEditedBy: String?
+        set(value): Unit = set(21, value)
+        get(): String? = get(21) as String?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -106,7 +114,7 @@ open class ArticlesRecord() : UpdatableRecordImpl<ArticlesRecord>(Articles.ARTIC
     /**
      * Create a detached, initialised ArticlesRecord
      */
-    constructor(id: String? = null, externalId: String? = null, validFrom: Instant? = null, validTo: Instant? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, slug: String? = null, title: String? = null, image: String? = null, perex: String? = null, body: String? = null, bodyEdited: String? = null, editor: String? = null, keywords: String? = null, showOnBlog: Boolean? = null, draft: Boolean? = null, courseId: String? = null, moduleId: String? = null): this() {
+    constructor(id: String? = null, externalId: String? = null, validFrom: Instant? = null, validTo: Instant? = null, created: Instant? = null, createdBy: String? = null, modified: Instant? = null, modifiedBy: String? = null, slug: String? = null, title: String? = null, image: String? = null, perex: String? = null, body: String? = null, bodyEdited: String? = null, editor: String? = null, keywords: String? = null, showOnBlog: Boolean? = null, draft: Boolean? = null, courseId: String? = null, moduleId: String? = null, bodyEditedTime: Instant? = null, bodyEditedBy: String? = null): this() {
         this.id = id
         this.externalId = externalId
         this.validFrom = validFrom
@@ -127,6 +135,8 @@ open class ArticlesRecord() : UpdatableRecordImpl<ArticlesRecord>(Articles.ARTIC
         this.draft = draft
         this.courseId = courseId
         this.moduleId = moduleId
+        this.bodyEditedTime = bodyEditedTime
+        this.bodyEditedBy = bodyEditedBy
         resetTouchedOnNotNull()
     }
 }

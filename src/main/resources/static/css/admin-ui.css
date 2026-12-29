@@ -887,3 +887,92 @@
 .admin-ui .form-horizontal .form-group.row > .label-fix {
   padding-left: calc(var(--bs-gutter-x) * 0.5);
 }
+
+/* History of article texts: source of the text with differences */
+.admin-diff,
+.admin-source pre {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+.admin-diff-line {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  min-height: 1.5em;
+}
+
+.admin-diff-line > :first-child {
+  text-align: center;
+  user-select: none;
+}
+
+.admin-diff-line > :last-child {
+  padding-right: 0.5rem;
+  text-decoration: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-diff-removed {
+  background: #fdecec;
+  color: #7f1d1d;
+}
+
+.admin-diff-added {
+  background: #e7f6ec;
+  color: #14532d;
+}
+
+.admin-diff-line mark {
+  padding: 0;
+  border-radius: 2px;
+  color: inherit;
+}
+
+.admin-diff-removed mark {
+  background: #f6b8b8;
+}
+
+.admin-diff-added mark {
+  background: #a5dfb7;
+}
+
+.admin-diff-skipped {
+  background: var(--adm-row-alt);
+  color: var(--adm-muted);
+  font-family: inherit;
+}
+
+.admin-diff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.admin-diff-legend span {
+  border-radius: 6px;
+  padding: 0.1rem 0.6rem;
+}
+
+.admin-source {
+  margin-top: 1rem;
+}
+
+.admin-source summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.admin-source pre {
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

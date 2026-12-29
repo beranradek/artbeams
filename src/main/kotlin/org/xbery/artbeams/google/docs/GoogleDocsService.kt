@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
-import org.xbery.artbeams.articles.repository.ArticleRepository
+import org.xbery.artbeams.articles.service.ArticleUpdateService
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import org.xbery.artbeams.error.OperationException
@@ -24,7 +24,7 @@ import org.xbery.artbeams.google.error.GoogleErrorCode
 open class GoogleDocsService(
     private val googleAuth: GoogleApiAuth,
     private val markdownConverter: MarkdownConverter,
-    private val articleRepository: ArticleRepository
+    private val articleUpdateService: ArticleUpdateService
 ) {
 
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
@@ -92,10 +92,11 @@ open class GoogleDocsService(
      * Updates article with the content of corresponding Google Document. Returns updated article,
      * or null if it was not updated (document not found, or article has not an externalId - id of document).
      *
+     * @param userId user who started the update
      * @throws UnauthorizedException if user is not authorized to access Google documents or authorization has expired
      */
     @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
-    fun updateArticleWithGoogleDoc(article: Article): Article? {
+    fun updateArticleWithGoogleDoc(article: Article, userId: String): Article? {
         if (article.externalId == null) {
             // Article without pairing to Google Doc id
             return null
@@ -110,11 +111,12 @@ open class GoogleDocsService(
             logger.info("Nothing to update from Google Doc (already up to date): Article with slug ${article.slug}, externalId ${article.externalId}")
             return article
         }
-        val updatedArticle = articleRepository.update(
+        val updatedArticle = articleUpdateService.update(
             article.copy(
                 bodyEdited = docContent,
                 body = htmlBody
-            )
+            ),
+            userId
         )
         logger.info("Updated from Google Doc: Article with slug ${updatedArticle.slug}, externalId ${updatedArticle.externalId ?: ""}")
         return updatedArticle

@@ -178,6 +178,16 @@ open class Articles(
      */
     val MODULE_ID: TableField<ArticlesRecord, String?> = createField(DSL.name("module_id"), SQLDataType.VARCHAR(40).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
 
+    /**
+     * The column <code>articles.body_edited_time</code>.
+     */
+    val BODY_EDITED_TIME: TableField<ArticlesRecord, Instant?> = createField(DSL.name("body_edited_time"), SQLDataType.LOCALDATETIME(6).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.LOCALDATETIME)), this, "", InstantConverter())
+
+    /**
+     * The column <code>articles.body_edited_by</code>.
+     */
+    val BODY_EDITED_BY: TableField<ArticlesRecord, String?> = createField(DSL.name("body_edited_by"), SQLDataType.VARCHAR(40).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+
     private constructor(alias: Name, aliased: Table<ArticlesRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<ArticlesRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<ArticlesRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)
