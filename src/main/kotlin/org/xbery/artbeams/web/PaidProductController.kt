@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.ModelAndView
-import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.banktransfer.domain.BankTransferInstructionsResult
 import org.xbery.artbeams.banktransfer.service.BankTransferInstructionsService
 import org.xbery.artbeams.common.controller.BaseController
@@ -16,7 +15,6 @@ import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.error.InvalidInputException
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.requireFound
-import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.orders.domain.Order
@@ -24,6 +22,7 @@ import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.domain.PaymentConfirmationResult
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.simpleshop.service.SimpleShopApiClient
 import org.xbery.artbeams.simpleshop.service.SimpleShopCallbackVerifier
@@ -41,8 +40,8 @@ import jakarta.servlet.http.HttpServletRequest
 @Controller
 class PaidProductController(
     private val controllerComponents: ControllerComponents,
-    private val articleService: ArticleService,
     private val productService: ProductService,
+    private val productPageService: ProductPageService,
     private val userSubscriptionService: UserSubscriptionService,
     private val userService: UserService,
     private val orderService: OrderService,
@@ -94,7 +93,6 @@ class PaidProductController(
             "products/productOrderConfirmed",
             product,
             product.slug + "-podekovani",
-            null,
             "bankTransfer" to (paymentResult as? BankTransferInstructionsResult.Available)?.instructions,
             "paymentInfoMessage" to (paymentResult as? BankTransferInstructionsResult.Unavailable)?.userMessage
         )
@@ -344,65 +342,15 @@ class PaidProductController(
         viewName: String,
         product: Product,
         articleSlug: String,
-        errorMessage: String? = null,
         vararg args: Pair<String, Any?>
     ): Any {
-        val article = articleService.findBySlugPublic(articleSlug)
-        return if (article != null) {
-            // Checks user device capabilities.
-            val userAccessReport = controllerComponents.userAccessService.getUserAccessReport(request)
-
-            val siteUrl = getUrlBase(request).trimEnd('/')
-            val xlat = controllerComponents.localisationRepository.getEntries()
-            val siteName = xlat["website.name"] ?: "ArtBeams"
-            val logoUrl = "$siteUrl${xlat["logo.img.src"] ?: "/media/favicon.ico"}"
-            val pageUrl = "$siteUrl/produkt/${product.slug}"
-
-            val structuredDescription =
-                when {
-                    !product.subtitle.isNullOrBlank() -> product.subtitle!!
-                    !article.perex.isNullOrBlank() -> article.perex
-                    else -> xlat["website.description"] ?: ""
-                }
-
-            val imageUrlRaw = product.image ?: product.listingImage ?: article.image?.let { "/media/$it?size=1200" }
-            val imageUrl =
-                when {
-                    imageUrlRaw.isNullOrBlank() -> null
-                    imageUrlRaw.startsWith("http://") || imageUrlRaw.startsWith("https://") -> imageUrlRaw
-                    imageUrlRaw.startsWith("/") -> siteUrl + imageUrlRaw
-                    else -> "$siteUrl/$imageUrlRaw"
-                }
-
-            val productJsonLd =
-                StructuredDataGenerator.generateProductJsonLd(
-                    product = product,
-                    pageUrl = pageUrl,
-                    description = structuredDescription,
-                    imageUrl = imageUrl,
-                    siteName = siteName,
-                    logoUrl = logoUrl
-                )
-
-            val breadcrumbJsonLd =
-                StructuredDataGenerator.generateBreadcrumbJsonLd(
-                    listOf(
-                        Pair(siteName, siteUrl),
-                        Pair(product.title, pageUrl)
-                    )
-                )
-
-            val params = mapOf(
-                "product" to product,
-                "article" to article,
-                "userAccessReport" to userAccessReport,
-                "errorMessage" to errorMessage,
-                "productJsonLd" to productJsonLd,
-                "breadcrumbJsonLd" to breadcrumbJsonLd
-            ) + args.toMap()
+        val page = productPageService.findPage(product, articleSlug, getUrlBase(request))
+        return if (page != null) {
             val model = createModel(
                 request,
-                *params.toList().toTypedArray()
+                *page.toModel(),
+                "userAccessReport" to controllerComponents.userAccessService.getUserAccessReport(request),
+                *args
             )
             ModelAndView(viewName, model)
         } else {

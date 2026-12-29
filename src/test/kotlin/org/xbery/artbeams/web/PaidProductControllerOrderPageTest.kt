@@ -11,6 +11,7 @@ import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
 import java.math.BigDecimal
 
@@ -36,8 +37,12 @@ class PaidProductControllerOrderPageTest :
 
         private fun showOrderPage(product: Product): Any = PaidProductController(
             mockk(relaxed = true),
-            mockk<ArticleService> { every { findBySlugPublic(any()) } answers { Article.Empty.copy(slug = firstArg()) } },
             mockk<ProductService> { every { requireBySlug("kniha") } returns product },
+            ProductPageService(
+                mockk<ArticleService> { every { findBySlugPublic(any()) } answers { Article.Empty.copy(slug = firstArg()) } },
+                mockk(),
+                mockk { every { getEntries() } returns emptyMap() }
+            ),
             mockk(),
             mockk(),
             mockk(),

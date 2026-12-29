@@ -14,9 +14,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.servlet.ModelAndView
-import org.xbery.artbeams.articles.domain.Article
-import org.xbery.artbeams.articles.service.ArticleService
-import org.xbery.artbeams.common.access.domain.EntityKey
 import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
@@ -26,13 +23,10 @@ import org.xbery.artbeams.common.error.requireAuthorized
 import org.xbery.artbeams.common.error.requireFound
 import org.xbery.artbeams.common.form.FormErrors
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
-import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
-import org.xbery.artbeams.faq.domain.FaqEntityType
-import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.mailing.controller.SubscriptionForm
 import org.xbery.artbeams.mailing.controller.SubscriptionFormData
@@ -42,6 +36,7 @@ import org.xbery.artbeams.orders.domain.OrderState
 import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
@@ -54,14 +49,14 @@ import java.io.ByteArrayOutputStream
 import jakarta.servlet.http.HttpServletRequest
 
 /**
- * Free product and base product routes.
+ * Free product routes.
  * @author Radek Beran
  */
 @Controller
 class FreeProductController(
     private val controllerComponents: ControllerComponents,
-    private val articleService: ArticleService,
     private val productService: ProductService,
+    private val productPageService: ProductPageService,
     private val userSubscriptionService: UserSubscriptionService,
     private val userService: UserService,
     private val consentService: ConsentService,
@@ -72,7 +67,6 @@ class FreeProductController(
     private val mailSender: MailgunMailSender,
     private val mailingApi: MailingApi,
     private val recaptchaService: RecaptchaService,
-    private val faqService: FaqService,
     private val systemEventLogService: SystemEventLogService
 ) : BaseController(controllerComponents) {
     private val normalizationHelper: NormalizationHelper = NormalizationHelper()
@@ -130,7 +124,7 @@ class FreeProductController(
     @GetMapping("/produkt/{slug}/potvrzeni")
     fun showSubscriptionInfo(request: HttpServletRequest, @PathVariable slug: String): Any {
         val product = productService.requireBySlug(slug)
-        return renderProductArticle(request, product, product.slug + "-potvrzeni", false)
+        return renderProductArticle(request, product, product.slug + "-potvrzeni")
     }
 
     /**
@@ -173,7 +167,7 @@ class FreeProductController(
         } else {
             // No email in URL - this is second request after the subscription was already confirmed.
             // Showing page informing product was sent.
-            renderProductArticle(request, product, product.slug + "-odeslano", false)
+            renderProductArticle(request, product, product.slug + "-odeslano")
         }
     }
 
@@ -279,16 +273,6 @@ class FreeProductController(
         }
     }
 
-    /**
-     * GET product detail HTML page.
-     */
-    @GetMapping("/produkt/{slug}")
-    fun productDetail(request: HttpServletRequest, @PathVariable slug: String): Any = tryOrErrorResponse(request) {
-        val product = requireFound(productService.findBySlug(slug)) { "Product $slug was not found" }
-        val viewName = if (product.price.isZero()) "productArticle" else "productSalesPage"
-        renderProductArticle(request, product, product.slug, true, viewName)
-    }
-
     private fun writeMetadataToPdf(
         request: HttpServletRequest,
         product: Product,
@@ -325,88 +309,16 @@ class FreeProductController(
         }
     }
 
-    private fun renderProductArticle(
-        request: HttpServletRequest,
-        product: Product,
-        articleSlug: String,
-        saveUserAccess: Boolean,
-        viewName: String = "productArticle",
-        errorMessage: String? = null
-    ): Any {
-        val article = articleService.findBySlugPublic(articleSlug)
-        return if (article != null) {
-            // Checks user device capabilities.
-            val userAccessReport = if (saveUserAccess) {
-                // Logs user access
-                val entityKey = EntityKey.fromClassAndId(Article::class.java, article.id)
-                controllerComponents.userAccessService.saveUserAccess(entityKey, request)
-            } else {
-                controllerComponents.userAccessService.getUserAccessReport(request)
-            }
-
-            val subscriptionForm = fillSubscriptionForm()
-
-            val siteUrl = getUrlBase(request).trimEnd('/')
-            val xlat = controllerComponents.localisationRepository.getEntries()
-            val siteName = xlat["website.name"] ?: "ArtBeams"
-            val logoUrl = "$siteUrl${xlat["logo.img.src"] ?: "/media/favicon.ico"}"
-            val pageUrl = "$siteUrl/produkt/${product.slug}"
-
-            val structuredDescription =
-                when {
-                    !product.subtitle.isNullOrBlank() -> product.subtitle!!
-                    !article.perex.isNullOrBlank() -> article.perex
-                    else -> xlat["website.description"] ?: ""
-                }
-
-            val imageUrlRaw = product.image ?: product.listingImage ?: article.image?.let { "/media/$it?size=1200" }
-            val imageUrl =
-                when {
-                    imageUrlRaw.isNullOrBlank() -> null
-                    imageUrlRaw.startsWith("http://") || imageUrlRaw.startsWith("https://") -> imageUrlRaw
-                    imageUrlRaw.startsWith("/") -> siteUrl + imageUrlRaw
-                    else -> "$siteUrl/$imageUrlRaw"
-                }
-
-            val productJsonLd =
-                StructuredDataGenerator.generateProductJsonLd(
-                    product = product,
-                    pageUrl = pageUrl,
-                    description = structuredDescription,
-                    imageUrl = imageUrl,
-                    siteName = siteName,
-                    logoUrl = logoUrl
-                )
-
-            val breadcrumbJsonLd =
-                StructuredDataGenerator.generateBreadcrumbJsonLd(
-                    listOf(
-                        Pair(siteName, siteUrl),
-                        Pair(product.title, pageUrl)
-                    )
-                )
-
-            val faqs = faqService.findByEntity(FaqEntityType.PRODUCT, product.id)
-            val faqJsonLd =
-                if (faqs.isNotEmpty()) {
-                    StructuredDataGenerator.generateFaqJsonLd(faqs.map { it.question to it.answer })
-                } else {
-                    null
-                }
-
+    private fun renderProductArticle(request: HttpServletRequest, product: Product, articleSlug: String): Any {
+        val page = productPageService.findPageWithFaqs(product, articleSlug, getUrlBase(request))
+        return if (page != null) {
             val model = createModel(
                 request,
-                "product" to product,
-                "article" to article,
-                TPL_PARAM_SUBSCRIPTION_FORM_MAPPING to subscriptionForm,
-                "userAccessReport" to userAccessReport,
-                "errorMessage" to errorMessage,
-                "productJsonLd" to productJsonLd,
-                "breadcrumbJsonLd" to breadcrumbJsonLd,
-                "faqs" to faqs,
-                "faqJsonLd" to faqJsonLd
+                *page.toModel(),
+                TPL_PARAM_SUBSCRIPTION_FORM_MAPPING to fillSubscriptionForm(),
+                "userAccessReport" to controllerComponents.userAccessService.getUserAccessReport(request)
             )
-            ModelAndView(viewName, model)
+            ModelAndView("productArticle", model)
         } else {
             logger.error("Article $articleSlug not found")
             notFound(request)

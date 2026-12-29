@@ -55,8 +55,8 @@ class FormErrorsLogTest :
             val product = mockk<Product> { every { confirmationMailingGroupId } returns "g1" }
             val controller = FreeProductController(
                 controllerComponents = mockk(relaxed = true),
-                articleService = mockk(),
                 productService = mockk { every { findBySlug("kniha") } returns product },
+                productPageService = mockk(),
                 userSubscriptionService = mockk(),
                 userService = mockk(),
                 consentService = mockk(),
@@ -67,7 +67,6 @@ class FormErrorsLogTest :
                 mailSender = mockk(),
                 mailingApi = api,
                 recaptchaService = recaptcha,
-                faqService = mockk(),
                 systemEventLogService = mockk()
             )
 
