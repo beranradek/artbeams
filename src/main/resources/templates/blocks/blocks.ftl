@@ -80,7 +80,13 @@ ${html?no_esc}
       <div class="b-wide b-images__list b-images__list--${block.images?size}">
         <#list block.images as photo>
           <figure>
-            <@image src=photo.source alt=photo.alt sizes="(min-width: 768px) ${(1080 / block.images?size)?floor?c}px, 100vw"/>
+            <#local sizes = "(min-width: 768px) ${(1080 / block.images?size)?floor?c}px, 100vw">
+            <#if (block.parameters.layout!"") == "pages">
+              <#-- A page of a document has a small text, a click opens it in the full size. -->
+              <a href="${photo.source?keep_before("#")}" target="_blank" rel="noopener"<#if !photo.alt?has_content> aria-label="Otevřít v plné velikosti"</#if>><@image src=photo.source alt=photo.alt sizes=sizes/></a>
+            <#else>
+              <@image src=photo.source alt=photo.alt sizes=sizes/>
+            </#if>
             <#if photo.title??><figcaption>${photo.title}</figcaption></#if>
           </figure>
         </#list>

@@ -38,7 +38,7 @@ class GeneralBlockTypes : BlockTypeProvider {
             BlockParameter.choice("height", "s", "m"),
             BlockParameter.focus()
         ),
-        layout("images", "1 to 4 photos next to each other", BlockParameter.choice("layout", "row", "wide")).copy(imageCount = 1..4),
+        layout("images", "1 to 4 photos next to each other", BlockParameter.choice("layout", "row", "wide", "pages")).copy(imageCount = 1..4),
         layout("cards", "Cards with a heading, an icon and a text", BlockParameter.choice("layout", "grid", "list")).copy(itemCount = 1..12),
         layout("checklist", "List with check marks", BlockParameter.choice("columns", "1", "2")),
         layout("facts", "Strip of 3 or 4 short facts").copy(itemCount = 3..4),

@@ -170,6 +170,11 @@ open class Products(
      */
     val RETURN_PERIOD_DAYS: TableField<ProductsRecord, Int?> = createField(DSL.name("return_period_days"), SQLDataType.INTEGER.defaultValue(DSL.field(DSL.raw("30"), SQLDataType.INTEGER)), this, "")
 
+    /**
+     * The column <code>products.waitlist_mailing_group_id</code>.
+     */
+    val WAITLIST_MAILING_GROUP_ID: TableField<ProductsRecord, String?> = createField(DSL.name("waitlist_mailing_group_id"), SQLDataType.VARCHAR(128).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+
     private constructor(alias: Name, aliased: Table<ProductsRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<ProductsRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)
     private constructor(alias: Name, aliased: Table<ProductsRecord>?, where: Condition?): this(alias, null, null, null, aliased, null, where)

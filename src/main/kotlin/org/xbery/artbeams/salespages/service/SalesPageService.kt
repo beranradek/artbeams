@@ -13,6 +13,7 @@ import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.salespages.domain.Offer
 import org.xbery.artbeams.salespages.domain.OfferState
+import org.xbery.artbeams.salespages.domain.ReleaseNotification
 import org.xbery.artbeams.salespages.domain.SalesPage
 import org.xbery.artbeams.testimonials.service.TestimonialService
 
@@ -40,15 +41,20 @@ class SalesPageService(
         } else {
             emptyList()
         }
-        val offerBlock = document.blocks.firstOrNull { it.type.name == SalesBlockTypes.OFFER }
-        val offer = createOffer(product, state, offerBlock, document.linkDefinitions, placeholders)
+        val offer = createOffer(product, state, findOfferBlock(document), document.linkDefinitions, placeholders)
         val blocks = document.blocks.filter { isShown(it, product, offer, hasFaqs, testimonials.isNotEmpty()) }
         return SalesPage(
             offer = offer,
             sections = blockRenderer.render(blocks, document.linkDefinitions, placeholders),
             testimonials = testimonials,
-            formSection = if (state == OfferState.FREE) findFormSection(blocks) else null
+            formSection = if (offer.hasForm) findFormSection(blocks) else null
         )
+    }
+
+    /** Returns the offer of a page without its sections. */
+    fun findOffer(product: Product, text: String): Offer {
+        val document = blockParser.parse(text)
+        return createOffer(product, OfferState.of(product), findOfferBlock(document), document.linkDefinitions, SalesPlaceholders.values(product))
     }
 
     /** Returns warnings about blocks that visitors will not see, because the product has no data for them. */
@@ -60,7 +66,23 @@ class SalesPageService(
             else -> null
         }
         message?.let { BlockProblem.warning(block.line, "Block \"${block.type.name}\" is not shown. $it") }
+    } + findMissingForm(product, document)
+
+    private fun findMissingForm(product: Product, document: BlockDocument): List<BlockProblem> {
+        val block = findOfferBlock(document)
+        return if (block?.parameter(SalesBlockTypes.NOTIFY_BUTTON) == null || !product.waitlistMailingGroupId.isNullOrBlank()) {
+            emptyList()
+        } else {
+            listOf(
+                BlockProblem.warning(
+                    block.line,
+                    "The form before the release is not shown, only its text. The product has no waitlist mailing group."
+                )
+            )
+        }
     }
+
+    private fun findOfferBlock(document: BlockDocument): Block? = document.blocks.firstOrNull { it.type.name == SalesBlockTypes.OFFER }
 
     fun findFaqs(product: Product): List<FaqEntry> = faqService.findByEntity(FaqEntityType.PRODUCT, product.id)
 
@@ -82,11 +104,18 @@ class SalesPageService(
     private fun isShown(block: Block, product: Product, offer: Offer, hasFaqs: Boolean, hasTestimonials: Boolean): Boolean =
         when (block.type.name) {
             SalesBlockTypes.OFFER -> false
+
             SalesBlockTypes.TESTIMONIALS -> hasTestimonials
+
             SalesBlockTypes.FAQ -> hasFaqs
+
             SalesBlockTypes.GUARANTEE -> offer.state != OfferState.FREE && (product.returnPeriodDays ?: 0) > 0
+
             SalesBlockTypes.PRICE -> offer.state != OfferState.COMING_SOON
-            SalesBlockTypes.CTA -> offer.state != OfferState.COMING_SOON || offer.notice.isNotBlank() || block.text.markdown.isNotBlank()
+
+            SalesBlockTypes.CTA -> offer.state != OfferState.COMING_SOON || offer.hasForm || offer.notice.isNotBlank() ||
+                block.text.markdown.isNotBlank()
+
             else -> true
         }
 
@@ -101,8 +130,19 @@ class SalesPageService(
         button = block?.parameter("button")?.let { Placeholders.replaceInText(it, placeholders) },
         notice = block?.let { blockRenderer.render(listOf(it), linkDefinitions, placeholders).single().html }.orEmpty(),
         price = product.price.formatShort(),
-        isPriceInButton = state == OfferState.FOR_SALE && block?.parameter("buttonPrice") == "true"
+        isPriceInButton = state == OfferState.FOR_SALE && block?.parameter("buttonPrice") == "true",
+        notification = if (state == OfferState.COMING_SOON) createNotification(product, block, placeholders) else null
     )
+
+    private fun createNotification(product: Product, block: Block?, placeholders: Map<String, String>): ReleaseNotification? {
+        val mailingGroupId = product.waitlistMailingGroupId?.takeIf { it.isNotBlank() } ?: return null
+        val button = block?.parameter(SalesBlockTypes.NOTIFY_BUTTON) ?: return null
+        return ReleaseNotification(
+            mailingGroupId = mailingGroupId,
+            button = Placeholders.replaceInText(button, placeholders),
+            done = Placeholders.replaceInText(block.parameter(SalesBlockTypes.NOTIFY_DONE) ?: DEFAULT_NOTIFY_DONE, placeholders)
+        )
+    }
 
     /** The form is on the page only once, buttons in other places lead to it. */
     private fun findFormSection(blocks: List<Block>): Int? = FORM_PLACES
@@ -110,6 +150,7 @@ class SalesPageService(
         .firstOrNull { it >= 0 }
 
     private companion object {
+        const val DEFAULT_NOTIFY_DONE = "Děkuji."
         val FORM_PLACES = listOf(SalesBlockTypes.CTA, SalesBlockTypes.PRICE, SalesBlockTypes.HERO)
     }
 }

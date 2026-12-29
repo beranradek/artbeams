@@ -16,6 +16,7 @@ import org.xbery.artbeams.mailing.controller.SubscriptionForm
 import org.xbery.artbeams.mailing.controller.SubscriptionFormData
 import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.salespages.controller.ReleaseNotificationForm
 import org.xbery.artbeams.salespages.service.SalesBlockTypes
 import org.xbery.artbeams.salespages.service.SalesPageService
 import jakarta.servlet.http.HttpServletRequest
@@ -52,6 +53,7 @@ class ProductPageController(
                 request,
                 *shownPage.toModel(),
                 "salesPage" to salesPage,
+                ReleaseNotificationForm.MODEL_NAME to ReleaseNotificationForm.empty(),
                 "subscriptionFormMapping" to SubscriptionForm.definition.fill(FormData(SubscriptionFormData.Empty, ValidationResult.empty)),
                 "userAccessReport" to controllerComponents.userAccessService.saveUserAccess(entityKey, request)
             )

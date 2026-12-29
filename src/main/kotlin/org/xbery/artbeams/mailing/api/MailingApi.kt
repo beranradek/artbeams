@@ -27,8 +27,9 @@ interface MailingApi {
      * Subscribes user to given subscription group.
      * Note: Use this for silent subscription (e.g., after payment) when you don't want to trigger email workflows.
      * For subscriptions that should trigger automation workflows, use resubscribeToGroup instead.
+     * @param name null when it is not known, the name of an existing subscriber stays
      */
-    fun subscribeToGroup(email: String, name: String, subscriberGroupId: String, ipAddress: String?): MailerLiteSubscriptionResponse
+    fun subscribeToGroup(email: String, name: String?, subscriberGroupId: String, ipAddress: String?): MailerLiteSubscriptionResponse
 
     /**
      * Resubscribes user to given subscription group to trigger automation workflow.

@@ -25,9 +25,19 @@ class ProductAdminControllerTest :
                 it.returnPeriodDays shouldBe null
             }
         }
+
+        "waitlist mailing group is read from the form and saved without spaces" {
+            val edited = save(availableForSale = arrayOf("false"), returnPeriodDays = "", waitlistMailingGroupId = " 123 ")
+
+            Product.Empty.updatedWith(edited, "u1").let {
+                it.waitlistMailingGroupId shouldBe "123"
+                it.toEdited().waitlistMailingGroupId shouldBe "123"
+            }
+            Product.Empty.updatedWith(edited.copy(waitlistMailingGroupId = " "), "u1").waitlistMailingGroupId shouldBe null
+        }
     }) {
     companion object {
-        private fun save(availableForSale: Array<String>, returnPeriodDays: String): EditedProduct {
+        private fun save(availableForSale: Array<String>, returnPeriodDays: String, waitlistMailingGroupId: String = ""): EditedProduct {
             var saved: EditedProduct? = null
             val productService = mockk<ProductService> {
                 every { saveProduct(any(), any()) } answers {
@@ -40,6 +50,7 @@ class ProductAdminControllerTest :
                     .forEach { (name, value) -> addParameter("product-$name", value) }
                 addParameter("product-availableForSale", *availableForSale)
                 addParameter("product-returnPeriodDays", returnPeriodDays)
+                addParameter("product-waitlistMailingGroupId", waitlistMailingGroupId)
             }
 
             ProductAdminController(mockk(), productService, mockk(), mockk(relaxed = true)).save(request) shouldBe "redirect:/admin/products"

@@ -145,7 +145,8 @@ CREATE TABLE products (
 	price_discounted DECIMAL(19, 4),
 	simple_shop_product_id VARCHAR(64) DEFAULT NULL,
 	available_for_sale boolean NOT NULL DEFAULT FALSE,
-	return_period_days integer DEFAULT 30
+	return_period_days integer DEFAULT 30,
+	waitlist_mailing_group_id VARCHAR(128) DEFAULT NULL
 );
 
 CREATE INDEX idx_products_slug ON products (slug);

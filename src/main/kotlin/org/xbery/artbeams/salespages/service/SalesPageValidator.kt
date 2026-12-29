@@ -5,6 +5,7 @@ import org.xbery.artbeams.blocks.domain.Block
 import org.xbery.artbeams.blocks.domain.BlockDocument
 import org.xbery.artbeams.blocks.domain.BlockPlacement
 import org.xbery.artbeams.blocks.domain.BlockProblem
+import org.xbery.artbeams.blocks.domain.MarkdownPart
 import org.xbery.artbeams.blocks.service.BlockValidator
 import org.xbery.artbeams.blocks.service.StrictMarkdown
 
@@ -53,7 +54,8 @@ class SalesPageValidator(
             SalesBlockTypes.HERO -> itemParts
             else -> emptyList()
         }
-        return parts.flatMap { part ->
+        val note = block.parameters[SalesBlockTypes.NOTE]?.let { MarkdownPart(it, block.line) }
+        return (parts + listOfNotNull(note)).flatMap { part ->
             part.markdown.lines().withIndex().filter { DATA_BY_HAND.containsMatchIn(it.value) }.map {
                 BlockProblem.warning(
                     part.line + it.index,

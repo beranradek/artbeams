@@ -19,5 +19,6 @@ data class EditedProduct(
     val priceDiscountedAmount: BigDecimal?,
     val simpleShopProductId: String?,
     val availableForSale: Boolean,
-    val returnPeriodDays: Int?
+    val returnPeriodDays: Int?,
+    val waitlistMailingGroupId: String?
 )

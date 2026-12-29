@@ -24,6 +24,7 @@ import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.mailing.controller.SubscriptionForm
 import org.xbery.artbeams.mailing.controller.SubscriptionFormData
 import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.salespages.controller.ReleaseNotificationForm
 import org.xbery.artbeams.salespages.domain.OfferState
 import org.xbery.artbeams.salespages.service.SalesPageService
 import org.xbery.artbeams.salespages.service.SalesPlaceholders
@@ -123,6 +124,7 @@ class ArticlePreviewController(
                     "product" to product,
                     "faqs" to faqs,
                     "salesPage" to salesPageService.createPage(product, text, faqs.isNotEmpty(), shownState(product, state)),
+                    ReleaseNotificationForm.MODEL_NAME to ReleaseNotificationForm.empty(),
                     "subscriptionFormMapping" to SubscriptionForm.definition.fill(FormData(SubscriptionFormData.Empty, ValidationResult.empty))
                 )
             )

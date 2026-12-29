@@ -29,6 +29,7 @@ data class MailerLiteSubscriptionRequest(
 )
 
 data class MailerLiteSubscriberFields(
-    @JsonProperty("name") val name: String,
+    // Reason: null is not sent and MailerLite then keeps the stored name.
+    @JsonProperty("name") val name: String?,
     @JsonProperty("last_name") val lastName: String?
 )

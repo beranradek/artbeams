@@ -32,7 +32,9 @@ data class Product(
     /** Whether a paid product can be bought now. Not used for free products. */
     val availableForSale: Boolean = false,
     /** Number of days in which a paid product can be returned. Null or zero: it cannot be returned. */
-    val returnPeriodDays: Int? = DEFAULT_RETURN_PERIOD_DAYS
+    val returnPeriodDays: Int? = DEFAULT_RETURN_PERIOD_DAYS,
+    /** Mailing group of visitors who want a message when the product is released. Null or blank: the page has no such form. */
+    val waitlistMailingGroupId: String? = null
 ) : Asset() {
     /** Price of product. */
     val price: Price
@@ -67,7 +69,8 @@ data class Product(
             priceDiscounted = updatedPriceDiscounted,
             simpleShopProductId = edited.simpleShopProductId,
             availableForSale = edited.availableForSale,
-            returnPeriodDays = edited.returnPeriodDays
+            returnPeriodDays = edited.returnPeriodDays,
+            waitlistMailingGroupId = edited.waitlistMailingGroupId?.trim()?.ifEmpty { null }
         )
     }
 
@@ -85,7 +88,8 @@ data class Product(
         this.priceDiscounted?.price,
         this.simpleShopProductId,
         this.availableForSale,
-        this.returnPeriodDays
+        this.returnPeriodDays,
+        this.waitlistMailingGroupId
     )
 
     companion object {
