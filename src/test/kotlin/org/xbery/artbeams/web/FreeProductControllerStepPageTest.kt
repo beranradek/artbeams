@@ -11,7 +11,10 @@ import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.common.access.service.UserAccessService
+import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.faq.domain.FaqEntityType
+import org.xbery.artbeams.faq.domain.FaqEntry
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
@@ -22,7 +25,7 @@ import org.xbery.artbeams.products.service.ProductService
  */
 class FreeProductControllerStepPageTest :
     StringSpec({
-        "each step shows its own article and is not recorded as an access" {
+        "each step shows its own article and with FAQs and is not recorded as an access" {
             val userAccess = mockk<UserAccessService>(relaxed = true)
             val components = mockk<ControllerComponents>(relaxed = true) { every { userAccessService } returns userAccess }
             val controller = controller(components) { Article.Empty.copy(slug = it) }
@@ -35,6 +38,7 @@ class FreeProductControllerStepPageTest :
                 view.viewName shouldBe "productArticle"
                 view.model["article"].shouldBeInstanceOf<Article>().slug shouldBe articleSlug
                 view.model.containsKey("subscriptionFormMapping") shouldBe true
+                view.model["faqs"] shouldBe listOf(FAQ)
             }
             verify(exactly = 0) { userAccess.saveUserAccess(any(), any()) }
         }
@@ -46,12 +50,14 @@ class FreeProductControllerStepPageTest :
         }
     }) {
     companion object {
+        private val FAQ = FaqEntry(AssetAttributes.EMPTY, FaqEntityType.PRODUCT, "kniha", "Otázka", "Odpověď")
+
         private fun controller(components: ControllerComponents, findArticle: (String) -> Article?) = FreeProductController(
             controllerComponents = components,
             productService = mockk<ProductService> { every { requireBySlug("kniha") } returns Product.Empty.copy(slug = "kniha") },
             productPageService = ProductPageService(
                 mockk<ArticleService> { every { findBySlugPublic(any()) } answers { findArticle(firstArg()) } },
-                mockk { every { findByEntity(any(), any()) } returns emptyList() },
+                mockk { every { findByEntity(any(), any()) } returns listOf(FAQ) },
                 mockk { every { getEntries() } returns emptyMap() }
             ),
             userSubscriptionService = mockk(),
