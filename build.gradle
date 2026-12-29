@@ -370,8 +370,18 @@ tasks.withType(KotlinCompile).all {
     }
 }
 
+// Tests with a database in Docker are heavy, they run only with this variable, see DockerCondition in the tests.
+def databaseTests = providers.environmentVariable("ARTBEAMS_DB_TESTS").getOrElse("false")
+
 tasks.withType(Test) {
     useJUnitPlatform()
+    // Reason: without this input, Gradle would take a former run without these tests as up to date.
+    inputs.property("databaseTests", databaseTests)
+    doFirst {
+        if (databaseTests != "true") {
+            logger.lifecycle("Tests with a database in Docker are SKIPPED. To run them: ARTBEAMS_DB_TESTS=true ./gradlew test")
+        }
+    }
 }
 
 build.mustRunAfter clean

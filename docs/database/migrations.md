@@ -7,7 +7,7 @@ on deploy. Do not run SQL by hand on production.
 | --- | --- |
 | Migrations | `src/main/resources/db/migration/V<number>__<description>.sql` |
 | Authoritative full schema (state after all migrations) | `src/main/resources/sql/create_tables.sql` |
-| Test that both are the same | `DatabaseMigrationTest` (needs Docker) |
+| Test that both are the same | `DatabaseMigrationTest` (needs Docker and `ARTBEAMS_DB_TESTS=true`) |
 | Applied migrations | table `flyway_schema_history` in each database |
 | Archive of manual scripts from the time before Flyway | `docs/database/legacy-migrations` |
 
@@ -22,7 +22,7 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
 2. Make the same change in `create_tables.sql`. Add new columns to the end of the table, as `ALTER TABLE` does.
    Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.
 3. Run `./gradlew jooqCodegen` and commit the generated classes.
-4. Run `./gradlew test --tests '*DatabaseMigrationTest'`.
+4. Run `ARTBEAMS_DB_TESTS=true ./gradlew test --tests '*DatabaseMigrationTest'`.
 
 ## Rules
 

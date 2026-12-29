@@ -54,6 +54,9 @@ jobs:
 
       - name: Build
         run: ./gradlew build
+        env:
+          # Runs also tests with a database in Docker, see DockerCondition
+          ARTBEAMS_DB_TESTS: "true"
 
       - name: Install Heroku CLI
         run: curl https://cli-assets.heroku.com/install.sh | sh

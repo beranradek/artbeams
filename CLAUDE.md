@@ -22,8 +22,11 @@ Application is then available on: http://localhost:8080/
 # Generate JOOQ classes (required after database schema changes)
 ./gradlew jooqCodegen
 
-# Run tests
+# Run tests (tests with a database in Docker are skipped)
 ./gradlew test
+
+# Run also tests with a database (needs Docker)
+ARTBEAMS_DB_TESTS=true ./gradlew test
 
 # Run specific test
 ./gradlew test --tests "org.xbery.artbeams.comments.service.SpamDetectorTest"
@@ -189,7 +192,7 @@ org.xbery.artbeams/
 2. Make the same change in `src/main/resources/sql/create_tables.sql`
 3. Run `./gradlew jooqCodegen` to regenerate classes
 4. Update mappers/unmappers if needed
-5. Run `./gradlew test --tests '*DatabaseMigrationTest'` (needs Docker)
+5. Run `ARTBEAMS_DB_TESTS=true ./gradlew test --tests '*DatabaseMigrationTest'` (needs Docker)
 
 Rules (backward compatible changes, recovery of a failed migration): `docs/database/migrations.md`
 
