@@ -558,6 +558,22 @@ CREATE TABLE faq_entries (
 CREATE INDEX idx_faq_entries_entity_sort ON faq_entries(entity_type, entity_id, sort_order);
 CREATE INDEX idx_faq_entries_entity ON faq_entries(entity_type, entity_id);
 
+-- Texts of readers about a product, shown on its page.
+CREATE TABLE testimonials (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    created timestamp NOT NULL,
+    created_by VARCHAR(40) NOT NULL,
+    modified timestamp NOT NULL,
+    modified_by VARCHAR(40) NOT NULL,
+    product_id VARCHAR(40) NOT NULL,
+    author_name VARCHAR(128) NOT NULL,
+    text TEXT NOT NULL,
+    photo VARCHAR(255) DEFAULT NULL,
+    published boolean NOT NULL DEFAULT TRUE,
+    sort_order integer NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_testimonials_product_sort ON testimonials (product_id, sort_order);
+
 -- System event log for tracking important failures (and optionally warnings) across key flows.
 CREATE TABLE system_event_log (
     id VARCHAR(40) NOT NULL PRIMARY KEY,

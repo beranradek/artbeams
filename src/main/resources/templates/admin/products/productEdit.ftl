@@ -90,6 +90,7 @@
     <div class="col-sm-9 d-flex flex-wrap gap-2">
       <#if fields.id.value?? && fields.id.value != "" && fields.id.value != "0">
         <a class="btn btn-outline-secondary" href="/admin/faqs?entityType=PRODUCT&entityId=${fields.id.value}">Edit FAQs</a>
+        <a class="btn btn-outline-secondary" href="/admin/products/${fields.id.value}/testimonials">Edit testimonials</a>
       </#if>
       <button type="submit" class="btn btn-primary">Submit</button>
     </div>

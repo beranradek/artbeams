@@ -40,6 +40,7 @@ import org.xbery.artbeams.jooq.schema.tables.Roles
 import org.xbery.artbeams.jooq.schema.tables.SearchIndex
 import org.xbery.artbeams.jooq.schema.tables.Sequences
 import org.xbery.artbeams.jooq.schema.tables.SystemEventLog
+import org.xbery.artbeams.jooq.schema.tables.Testimonials
 import org.xbery.artbeams.jooq.schema.tables.UserAccess
 import org.xbery.artbeams.jooq.schema.tables.UserActivityLog
 import org.xbery.artbeams.jooq.schema.tables.UserProduct
@@ -75,6 +76,7 @@ import org.xbery.artbeams.jooq.schema.tables.records.RolesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.SearchIndexRecord
 import org.xbery.artbeams.jooq.schema.tables.records.SequencesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.SystemEventLogRecord
+import org.xbery.artbeams.jooq.schema.tables.records.TestimonialsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.UserAccessRecord
 import org.xbery.artbeams.jooq.schema.tables.records.UserActivityLogRecord
 import org.xbery.artbeams.jooq.schema.tables.records.UserProductRecord
@@ -121,6 +123,7 @@ val CONSTRAINT_6: UniqueKey<RolesRecord> = Internal.createUniqueKey(Roles.ROLES,
 val CONSTRAINT_1B: UniqueKey<SearchIndexRecord> = Internal.createUniqueKey(SearchIndex.SEARCH_INDEX, DSL.name("CONSTRAINT_1B"), arrayOf(SearchIndex.SEARCH_INDEX.ID), true)
 val CONSTRAINT_BD: UniqueKey<SequencesRecord> = Internal.createUniqueKey(Sequences.SEQUENCES, DSL.name("CONSTRAINT_BD"), arrayOf(Sequences.SEQUENCES.SEQUENCE_NAME), true)
 val CONSTRAINT_6E: UniqueKey<SystemEventLogRecord> = Internal.createUniqueKey(SystemEventLog.SYSTEM_EVENT_LOG, DSL.name("CONSTRAINT_6E"), arrayOf(SystemEventLog.SYSTEM_EVENT_LOG.ID), true)
+val CONSTRAINT_BC: UniqueKey<TestimonialsRecord> = Internal.createUniqueKey(Testimonials.TESTIMONIALS, DSL.name("CONSTRAINT_BC"), arrayOf(Testimonials.TESTIMONIALS.ID), true)
 val CONSTRAINT_D7: UniqueKey<UserAccessRecord> = Internal.createUniqueKey(UserAccess.USER_ACCESS, DSL.name("CONSTRAINT_D7"), arrayOf(UserAccess.USER_ACCESS.ID), true)
 val CONSTRAINT_1E: UniqueKey<UserActivityLogRecord> = Internal.createUniqueKey(UserActivityLog.USER_ACTIVITY_LOG, DSL.name("CONSTRAINT_1E"), arrayOf(UserActivityLog.USER_ACTIVITY_LOG.ID), true)
 val CONSTRAINT_48: UniqueKey<UserProductRecord> = Internal.createUniqueKey(UserProduct.USER_PRODUCT, DSL.name("CONSTRAINT_48"), arrayOf(UserProduct.USER_PRODUCT.ID), true)
