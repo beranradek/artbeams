@@ -11,6 +11,7 @@ import io.kotest.matchers.string.shouldNotContain
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean
 import org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter
 import org.springframework.core.io.ClassPathResource
+import java.time.Instant
 
 /**
  * Verifies that the console log pattern configured in application.yml masks secrets of invoicing system callbacks.
@@ -34,7 +35,12 @@ class LogSecretMaskingTest :
             layout.pattern = pattern
             layout.start()
             val logger = context.getLogger("test")
-            return layout.doLayout(LoggingEvent("test", logger, Level.INFO, message, error, null))
+            // Reason: the pattern prints also the time and the thread. Their random digits were sometimes the same as a searched secret.
+            val event = LoggingEvent("test", logger, Level.INFO, message, error, null).apply {
+                setInstant(Instant.parse("2026-01-01T10:00:00Z"))
+                threadName = "main"
+            }
+            return layout.doLayout(event)
         }
 
         "masks secret query parameters in logged URLs" {
@@ -61,12 +67,12 @@ class LogSecretMaskingTest :
             val line = format(
                 "Failed",
                 IllegalStateException(
-                    "null value\n  Detail: Failing row contains (1, Jana Nova, +420777).",
+                    "null value\n  Detail: Failing row contains (1, Jana Nova, +420777123456).",
                     RuntimeException("Key (login)=(jana) already exists")
                 )
             )
 
-            listOf("Jana", "777", "jana").forEach { line shouldNotContain it }
+            listOf("Jana", "777123456", "jana").forEach { line shouldNotContain it }
             listOf("null value", "Failing row contains (***", "Key (login)=***", "LogSecretMaskingTest").forEach { line shouldContain it }
         }
 
