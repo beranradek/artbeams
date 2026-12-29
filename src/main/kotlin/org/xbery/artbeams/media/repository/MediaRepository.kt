@@ -20,6 +20,7 @@ import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.sql.Types
@@ -264,43 +265,27 @@ class MediaRepository(
     }
 
     /**
-     * Retrieves file data from database; or None data if not found.
+     * Retrieves the file in the size that is the best for the requested one; or null if not found.
+     * Only the data of this size are read, because a page with many photos would otherwise load all sizes of each photo.
      *
      * @param filename
-     * @return
+     * @param requestedSize requested width of the image in pixels
      */
-    open fun findFile(filename: String, requestedSize: String?): FileData? {
-        val files = mutableListOf<FileData>()
-        dataSource.connection.use { conn ->
-            val ps: PreparedStatement =
-                conn.prepareStatement("SELECT filename, content_type, size, data, private_access, width, height FROM media WHERE filename = ?")
+    open fun findFile(filename: String, requestedSize: String?): FileData? = dataSource.connection.use { conn ->
+        val metadataById = conn.prepareStatement("SELECT id, $METADATA_COLUMNS FROM media WHERE filename = ?").use { ps ->
             ps.setString(1, filename)
-            ps.use { preparedStatement ->
-                preparedStatement.executeQuery().use { rs ->
-                    while (rs.next()) {
-                        val rsFilename = rs.getString(1)
-                        val contentType = rs.getString(2)
-                        val size = rs.getLong(3)
-                        val data = rs.getBytes(4)
-                        val privateAccess = rs.getBoolean(5)
-                        val width = rs.getInt(6)
-                        val height = rs.getInt(7)
-                        files.add(
-                            FileData(
-                                rsFilename,
-                                contentType ?: MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                                size,
-                                data,
-                                privateAccess,
-                                width,
-                                height
-                            )
-                        )
-                    }
-                }
+            ps.executeQuery().use { rs ->
+                buildMap { while (rs.next()) put(rs.getString("id"), mapFileMetadata(rs)) }
             }
         }
-        return selectFile(files, requestedSize)
+        val selected = selectFile(metadataById.values.toList(), requestedSize) ?: return null
+        val selectedId = metadataById.entries.first { it.value === selected }.key
+        findData(conn, selectedId)?.let { selected.withData(it) }
+    }
+
+    private fun findData(conn: Connection, id: String): ByteArray? = conn.prepareStatement("SELECT data FROM media WHERE id = ?").use { ps ->
+        ps.setString(1, id)
+        ps.executeQuery().use { rs -> if (rs.next()) rs.getBytes("data") else null }
     }
 
     /**
@@ -339,7 +324,7 @@ class MediaRepository(
             ""
         }
 
-        val sql = "SELECT filename, content_type, size, private_access, width, height FROM media$whereClause ORDER BY filename"
+        val sql = "SELECT $METADATA_COLUMNS FROM media$whereClause ORDER BY filename"
 
         dataSource.connection.use { conn ->
             conn.prepareStatement(sql).use { ps ->
@@ -428,25 +413,20 @@ class MediaRepository(
         if (width == null) {
             files.firstOrNull()
         } else {
-            var file = files.find { f -> f.width != null && f.width == width }
-            if (file != null) {
-                file
-            } else {
-                val minWidth = width / 2
-                val maxWidth = width * 2
-                file = files.find { f -> f.width != null && (f.width in minWidth..maxWidth) }
-                file
-                    ?: if (files.all { f -> f.width != null && f.width > width }) {
-                        // All images are bigger than requested size, choose the smallest
-                        files.minByOrNull { f -> f.width!! }
-                    } else if (files.all { f -> f.width != null && f.width < width }) {
-                        // All images are smaller than requested size, choose the biggest
-                        files.maxByOrNull { f -> f.width!! }
-                    } else {
-                        file = files.find { f -> f.width != null && f.width > width }
-                        file ?: files.firstOrNull()
-                    }
-            }
+            // Reason: a file with unknown width is used only when no other one is suitable.
+            fun FileData.knownWidth(): Int = this.width ?: 0
+
+            files.find { it.knownWidth() == width }
+                ?: files.find { it.knownWidth() in (width / 2)..(width * 2) }
+                ?: when {
+                    // All images are bigger than requested size, choose the smallest
+                    files.all { it.knownWidth() > width } -> files.minBy { it.knownWidth() }
+
+                    // All images are smaller than requested size, choose the biggest
+                    files.all { it.knownWidth() < width } -> files.maxBy { it.knownWidth() }
+
+                    else -> files.find { it.knownWidth() > width } ?: files.first()
+                }
         }
     }
 
@@ -454,5 +434,9 @@ class MediaRepository(
         val byteArrayOutputStream = ByteArrayOutputStream()
         IOUtils.copy(inputStream, byteArrayOutputStream)
         return byteArrayOutputStream.toByteArray()
+    }
+
+    private companion object {
+        const val METADATA_COLUMNS = "filename, content_type, size, private_access, width, height"
     }
 }

@@ -18,11 +18,12 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import javax.sql.DataSource
 
 /** Throwaway PostgreSQL in Docker with the schema of create_tables.sql. */
 class TestDatabase : AutoCloseable {
     private val postgres = PostgreSQLContainer("postgres:17").apply { start() }
-    private val dataSource = DriverManagerDataSource(postgres.jdbcUrl, postgres.username, postgres.password)
+    val dataSource: DataSource = DriverManagerDataSource(postgres.jdbcUrl, postgres.username, postgres.password)
 
     /** URL for a direct connection, with credentials. */
     val connectionUrl: String = postgres.jdbcUrl +
