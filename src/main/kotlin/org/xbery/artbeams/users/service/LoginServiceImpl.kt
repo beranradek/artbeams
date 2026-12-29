@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.activitylog.domain.ActionType
 import org.xbery.artbeams.activitylog.domain.EntityType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.systemevents.domain.SystemEventType
 import org.xbery.artbeams.systemevents.service.SystemEventLogService
@@ -50,7 +51,7 @@ open class LoginServiceImpl(
                     entityType = EntityType.USER,
                     entityId = user.id,
                     ipAddress = request.remoteAddr,
-                    userAgent = request.getHeader("User-Agent")
+                    userAgent = request.storedUserAgent()
                 )
             } catch (e: Exception) {
                 logger.error("Failed to log login activity for user ${user.id}: ${BackgroundTaskErrors.describe(e)}")

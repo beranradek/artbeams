@@ -3,7 +3,6 @@ package org.xbery.artbeams.comments.controller
 import net.formio.FormData
 import net.formio.FormMapping
 import net.formio.servlet.ServletRequestParams
-import org.springframework.http.HttpHeaders
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.PostMapping
@@ -15,6 +14,7 @@ import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.form.FormErrors
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import jakarta.servlet.http.HttpServletRequest
 
@@ -41,7 +41,7 @@ class CommentController(
         } else {
             val edited: EditedComment = formData.data
             val ipAddress: String = request.remoteAddr
-            val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
+            val userAgent: String = request.storedUserAgent().orEmpty()
             val recaptchaResult = recaptchaService.verifyRecaptcha(request)
             if (!recaptchaResult.success) {
                 logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for comment of entity ${edited.entityId}")

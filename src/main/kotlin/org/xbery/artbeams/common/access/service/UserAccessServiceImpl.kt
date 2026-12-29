@@ -19,6 +19,7 @@ import org.xbery.artbeams.common.access.domain.UserAccessReport
 import org.xbery.artbeams.common.access.repository.EntityAccessCountRepository
 import org.xbery.artbeams.common.access.repository.UserAccessRepository
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.parser.Parsers
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
@@ -47,15 +48,15 @@ class UserAccessServiceImpl(
     )
 
     override fun getUserAccessReport(request: HttpServletRequest): UserAccessReport {
-        val userAgent = request.getHeader(HttpHeaders.USER_AGENT)
+        val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
         return createUserAccessReport(userAgent)
     }
 
     override fun saveUserAccess(entityKey: EntityKey, request: HttpServletRequest): UserAccessReport {
-        val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
+        val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
         val report = createUserAccessReport(userAgent)
         if (!report.crawler) {
-            registerUserAccess(entityKey, request.remoteAddr, userAgent)
+            registerUserAccess(entityKey, request.remoteAddr, request.storedUserAgent().orEmpty())
         }
         return report
     }
@@ -119,6 +120,8 @@ class UserAccessServiceImpl(
     }
 
     private fun createUserAccessReport(userAgent: String): UserAccessReport {
+        // Reason: every browser sends the header, a client without it is a script.
+        if (userAgent.isBlank()) return UserAccessReport(crawler = true, mobileDevice = false)
         val capabilities: Capabilities = parser.parse(userAgent)
         val crawler: Boolean = parseBooleanField(capabilities, BrowsCapField.IS_CRAWLER)
         val mobileDevice: Boolean = parseBooleanField(capabilities, BrowsCapField.IS_MOBILE_DEVICE)

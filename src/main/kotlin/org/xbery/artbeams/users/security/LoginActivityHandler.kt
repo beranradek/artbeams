@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component
 import org.xbery.artbeams.activitylog.domain.ActionType
 import org.xbery.artbeams.activitylog.domain.EntityType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.users.repository.UserRepository
 import jakarta.servlet.http.HttpServletRequest
@@ -46,7 +47,7 @@ class LoginActivityHandler(
                     entityType = EntityType.USER,
                     entityId = user.id,
                     ipAddress = request.remoteAddr,
-                    userAgent = request.getHeader("User-Agent")
+                    userAgent = request.storedUserAgent()
                 )
                 log.debug("Logged login activity for user $userId")
             } else {

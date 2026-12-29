@@ -18,6 +18,7 @@ import org.xbery.artbeams.common.error.NotFoundException
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.UnauthorizedException
 import org.xbery.artbeams.common.error.requireFound
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.pdf.PdfSigner
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.consents.domain.ConsentType
@@ -139,7 +140,7 @@ class UserProductController(
                     entityType = EntityType.PRODUCT,
                     entityId = product.id,
                     ipAddress = request.remoteAddr,
-                    userAgent = request.getHeader("User-Agent"),
+                    userAgent = request.storedUserAgent(),
                     details = "Product: ${product.title}, Order: ${completedOrder.orderNumber}"
                 )
             } catch (e: Exception) {

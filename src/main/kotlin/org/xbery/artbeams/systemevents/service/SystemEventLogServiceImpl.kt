@@ -3,6 +3,7 @@ package org.xbery.artbeams.systemevents.service
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.context.OperationCtx
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.common.security.PersonalDataMasker
@@ -114,7 +115,7 @@ class SystemEventLogServiceImpl(
                     entityId = entityId?.let { if (it.contains("@")) PersonalDataMasker.maskEmail(it) else it },
                     userId = userId ?: ctx?.loggedUser?.id,
                     ipAddress = request?.remoteAddr?.let { maskIp(it) },
-                    userAgent = request?.getHeader("User-Agent")?.take(USER_AGENT_MAX_CHARS),
+                    userAgent = request?.storedUserAgent(),
                     correlationId = null
                 )
             repository.create(entry)
@@ -143,6 +144,5 @@ class SystemEventLogServiceImpl(
         const val MESSAGE_MAX_CHARS: Int = 2000
         const val DETAILS_MAX_CHARS: Int = 10_000
         const val STACK_TRACE_MAX_CHARS: Int = 20_000
-        const val USER_AGENT_MAX_CHARS: Int = 200
     }
 }
