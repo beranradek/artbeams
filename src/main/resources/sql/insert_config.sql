@@ -47,6 +47,9 @@ INSERT INTO config (entry_key, entry_value) VALUES ('admin.notification.email', 
 -- Optional Google Analytics Tracking ID
 -- INSERT INTO config (entry_key, entry_value) VALUES ('ga.tracking.id', 'UA-XXXXXX-X');
 
+-- Optional verification code of Seznam Webmaster (public, content of the seznam-wmt meta tag on the homepage)
+-- INSERT INTO config (entry_key, entry_value) VALUES ('seznam.webmaster.verification', 'FILL IN CODE');
+
 -- System prompt for the article editing agent (in Czech)
 -- This prompt instructs the AI on how to assist with article editing
 INSERT INTO config (entry_key, entry_value)
