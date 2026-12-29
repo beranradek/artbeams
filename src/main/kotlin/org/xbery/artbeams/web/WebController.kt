@@ -20,6 +20,7 @@ import org.xbery.artbeams.comments.service.CommentService
 import org.xbery.artbeams.common.access.domain.EntityKey
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.common.seo.SeznamWebmaster
 import org.xbery.artbeams.common.seo.SiteIdentity
 import org.xbery.artbeams.common.seo.StructuredDataGenerator
 import org.xbery.artbeams.faq.domain.FaqEntityType
@@ -89,10 +90,13 @@ class WebController(
                 null
             }
 
+        val seznamVerification = controllerComponents.configService.findByKey(SeznamWebmaster.VERIFICATION_CONFIG_KEY)
+
         val model =
             createBlogModel(
                 request,
                 FormData(SubscriptionFormData.Empty, ValidationResult.empty),
+                "seznamVerificationCode" to SeznamWebmaster.verificationCode(seznamVerification?.entryValue),
                 "articles" to articles,
                 "showHeadline" to true,
                 "userAccessReport" to userAccessReport,
