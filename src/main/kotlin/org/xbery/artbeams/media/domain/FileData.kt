@@ -16,6 +16,8 @@ class FileData(
     val width: Int?,
     val height: Int?
 ) {
+    fun withData(data: ByteArray): FileData = FileData(filename, contentType, size, data, privateAccess, width, height)
+
     fun getMediaType(): MediaType = if (this.contentType.isNotEmpty()) {
         if (this.contentType.contains("/")) {
             val parts = this.contentType.split("/")
