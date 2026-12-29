@@ -11,17 +11,23 @@ import io.kotest.matchers.string.shouldContain
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import org.xbery.artbeams.articles.ArticleTestServices
 import org.xbery.artbeams.articles.ArticleTestServices.Companion.ctx
 import org.xbery.artbeams.articles.domain.ArticleSavedEvent
+import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.common.error.NotFoundException
+import org.xbery.artbeams.common.markdown.MarkdownConverter
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import org.xbery.artbeams.evernote.domain.Note
+import org.xbery.artbeams.google.docs.GoogleDocsService
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLES
+import org.xbery.artbeams.sync.service.RemoteDatabaseSyncService
 import java.io.File
 import java.time.Instant
+import kotlin.concurrent.thread
 
 /** Archive of article texts with the real database and services. */
 @EnabledIf(DockerCondition::class)
@@ -211,6 +217,56 @@ class ArticleTextArchiveTest :
                 .versions(id)
                 .single()
                 .info.replacedBy shouldBe "admin"
+        }
+
+        "import from Google Docs archives the replaced text" {
+            val id = services.createArticle("T0")
+            setExternalId(id, "google-doc")
+            services.clock.now = Instant.parse("2026-12-10T10:00:00Z")
+            val googleDocs = spyk(GoogleDocsService(mockk(relaxed = true), MarkdownConverter(), services.updateService))
+            every { googleDocs.readGoogleDoc("google-doc") } returns "From Google\n"
+
+            googleDocs.updateArticleWithGoogleDoc(services.articleRepository.requireById(id), "admin")
+
+            services.currentText(id) shouldBe "From Google\n"
+            services.archivedTexts(id).shouldContainExactly("T0")
+        }
+
+        "synchronisation from a remote database archives the replaced text" {
+            val id = services.createArticle("T0")
+            services.clock.now = Instant.parse("2026-12-10T10:00:00Z")
+            TestDatabase().use { remote ->
+                ArticleTestServices(remote).createArticle("From remote")
+                every { services.appConfig.findConfig("remote.db.connection") } returns remote.connectionUrl
+                RemoteDatabaseSyncService(
+                    services.appConfig,
+                    database.dsl,
+                    ArticleCategoryRepository(database.dsl),
+                    services.updateService,
+                    mockk(relaxed = true),
+                    mockk(relaxed = true)
+                ).syncFromRemoteDatabase("admin")
+            }
+
+            services.currentText(id) shouldBe "From remote"
+            services.archivedTexts(id).shouldContainExactly("T0")
+        }
+
+        "parallel update waits for the first one, so the same text is not archived twice" {
+            val id = services.createArticle("T0")
+            services.clock.now = Instant.parse("2026-12-10T10:00:00Z")
+            val article = services.articleRepository.requireById(id)
+            var second: Thread? = null
+
+            services.updateService.replaceText(id, "T1", "admin") {
+                second = thread { services.updateService.update(article.copy(bodyEdited = "T2"), "editor") }
+                Thread.sleep(500)
+                services.articleRepository.update(article.copy(bodyEdited = "T1"))
+            }
+            second?.join()
+
+            services.currentText(id) shouldBe "T2"
+            services.archivedTexts(id).shouldContainExactly("T0")
         }
 
         "articles are written only by ArticleUpdateService" {

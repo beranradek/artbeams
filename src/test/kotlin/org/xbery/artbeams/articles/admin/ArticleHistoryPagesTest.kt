@@ -7,8 +7,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.springframework.context.ApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -29,6 +31,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext
 import org.xbery.artbeams.articles.ArticleTestServices
 import org.xbery.artbeams.articles.agent.ArticleEditingAgent
+import org.xbery.artbeams.articles.domain.ArticleSavedEvent
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
 import org.xbery.artbeams.common.persistence.TestDatabase
@@ -164,9 +167,20 @@ class ArticleHistoryPagesTest :
             val admin = session("admin")
             val token = csrf(call(get("/admin/articles/$id/history"), admin).contentAsString)
 
-            call(post("/admin/articles/$id/history/$versionId/restore").param("_csrf", token), admin).redirectedUrl shouldBe
-                "/admin/articles/$id/history/$versionId"
+            clearMocks(services.searchIndexer, services.eventPublisher)
 
+            val result = mockMvc
+                .perform(post("/admin/articles/$id/history/$versionId/restore").param("_csrf", token).session(admin))
+                .andReturn()
+
+            result.response.redirectedUrl shouldBe "/admin/articles/$id/history/$versionId"
+            verify(exactly = 1) { services.searchIndexer.indexArticle(any()) }
+            verify(exactly = 1) { services.eventPublisher.publishEvent(any<ArticleSavedEvent>()) }
+            val page = call(get("/admin/articles/$id/history/$versionId").flashAttrs(result.flashMap), admin).contentAsString
+            page shouldContain "Google is not available"
+            page shouldContain "This version is the same as the current text."
+            page shouldContain "/history/$versionId/restore\""
+            page shouldContain "The paired external document will be overwritten"
             services.archivedTexts(id).last() shouldBe "$PROBE new"
         }
 

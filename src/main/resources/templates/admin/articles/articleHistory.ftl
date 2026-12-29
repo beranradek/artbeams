@@ -4,7 +4,7 @@
 <@layout.page>
 
 <@c.pageHeader title="Text history: ${article.title}" count=resultPage.pagination.totalCount?string countLabel="Number of versions">
-  <a class="btn btn-outline-secondary btn-sm" href="/admin/articles/${article.id}/edit"><@c.icon "pencil"/> Back to editor</a>
+  <a class="btn btn-outline-secondary btn-sm" href="/admin/articles/${article.id}/edit?saveWithinEditor=1"><@c.icon "pencil"/> Back to editor</a>
 </@c.pageHeader>
 
 <@c.table>
@@ -30,7 +30,7 @@
       <td class="admin-col-actions">
         <@c.rowActions>
           <a href="${versionUrl}" class="admin-icon-btn" title="Compare with the current text" aria-label="Compare with the current text"><@c.icon "search"/></a>
-          <@h.restoreForm version />
+          <@h.restoreForm version article />
         </@c.rowActions>
       </td>
     </tr>

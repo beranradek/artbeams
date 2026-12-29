@@ -169,10 +169,11 @@ after payment and e-mail series work. A rollback to a version before v385 is not
 
 V10 only adds the table and two nullable columns, no rows are changed. History of article texts: [ARTICLE_TEXT_HISTORY.md](../ARTICLE_TEXT_HISTORY.md).
 
-**During the deploy** the old version works without a change. A text saved by it in this time is not archived.
+**During the deploy** the old version works without a change. A text replaced by it in this time is not archived.
 
 **Rollback of the application** needs no change of the database. The older version does not archive texts and does not set the new columns.
-After the next deploy such a text looks older than it is, so it is archived sooner, never lost.
+After the next deploy such a text looks older than it is, so it is archived sooner, never lost. The archived
+version can have an older time and another author than the real ones.
 
 A synchronisation from a remote database (`/admin/sync`) needs V10 also in the remote database.
 

@@ -21,7 +21,7 @@ an invalid value.
 
 `ArticleUpdateService` is the only place that writes articles. It locks the article, archives the text and updates the article in one
 transaction. The article editor (also with a text from the AI agent), restore, import from Google Docs and Evernote and the
-synchronisation from a remote database use it. A new code that changes `body_edited` must use it too, a test checks it.
+synchronisation from a remote database use it. New code that changes `body_edited` must use it too.
 
 ## Table
 
@@ -40,3 +40,7 @@ administration does not show them, they can be read by SQL. The last text of a d
 Administrators see a history icon next to "Article body" in the article editor when a version exists. It opens the list of versions,
 their comparison with the current text and restore. Restore is a normal save: it renders the text, updates the search index and
 the paired Google Document or Evernote note. It restores the text and its format, not the title or other attributes.
+
+An article paired with a Google Document or Evernote note: restore overwrites the external text. Its changes that were not imported yet
+(by opening the article in the editor) are not in the history, the confirmation warns about it. When the external document cannot be
+written, the restored text is already stored here and the page offers to repeat the restore.

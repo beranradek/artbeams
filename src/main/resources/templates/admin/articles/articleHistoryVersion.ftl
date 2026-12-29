@@ -6,7 +6,8 @@
 
 <@c.pageHeader title="Compare versions: ${article.title}">
   <a class="btn btn-outline-secondary btn-sm" href="/admin/articles/${article.id}/history"><@c.icon "chevron-left"/> All versions</a>
-  <#if !comparison.identical><@h.restoreForm version=info label="Restore this version" /></#if>
+  <#-- After an error the text can be restored here, but not in the external document. -->
+  <#if !comparison.identical || errorMessage??><@h.restoreForm version=info article=article label="Restore this version" /></#if>
 </@c.pageHeader>
 
 <#if errorMessage??><div class="alert alert-danger" role="alert">${errorMessage}</div></#if>

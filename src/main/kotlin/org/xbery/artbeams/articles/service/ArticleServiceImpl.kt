@@ -86,6 +86,10 @@ class ArticleServiceImpl(
                 }
             articleCategoryRepository.updateArticleCategories(updatedArticle.id, edited.categories)
 
+            // Reason: before the external document, its failure must not leave old data in the search index and cache.
+            searchIndexer.indexArticle(updatedArticle)
+            eventPublisher.publishEvent(ArticleSavedEvent(updatedArticle))
+
             // Update article's markdown in Evernote, or Google Document
             updatedArticle.externalId?.let { externalId ->
                 if (externalId != "") {
@@ -100,10 +104,6 @@ class ArticleServiceImpl(
                     }
                 }
             }
-
-            // Update search index
-            searchIndexer.indexArticle(updatedArticle)
-            eventPublisher.publishEvent(ArticleSavedEvent(updatedArticle))
 
             updatedArticle
         } catch (ex: Exception) {

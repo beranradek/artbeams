@@ -221,8 +221,9 @@ ready(function() {
 var historyLink = document.getElementById('article-history-link');
 if (historyLink && editedContentElement) {
     historyLink.addEventListener('click', function (ev) {
-        if (editedContentElement.value !== editedContentElement.defaultValue
-            && !window.confirm('The article body has changes that are not saved. Leave the editor without saving?')) {
+        var inputs = Array.prototype.slice.call(editedContentElement.form.querySelectorAll('input[type="text"], textarea'));
+        var changed = inputs.some(function (input) { return input.value !== input.defaultValue; });
+        if (changed && !window.confirm('The article has changes that are not saved. Leave the editor without saving?')) {
             ev.preventDefault();
         }
     });

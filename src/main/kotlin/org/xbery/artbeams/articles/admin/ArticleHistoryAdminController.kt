@@ -71,7 +71,7 @@ class ArticleHistoryAdminController(
     ): Any = tryOrErrorResponse(request) {
         try {
             articleService.restoreArticleText(articleId, versionId, requestToOperationCtx(request))
-            attributes.addFlashAttribute("infoMessage", "The version was restored. The replaced text is in the history.")
+            attributes.addFlashAttribute("infoMessage", "The version was restored.")
             // Reason: the parameter prevents an update of the restored text with external data (Google Docs, Evernote).
             redirect("/admin/articles/$articleId/edit?${ArticleAdminController.PARAM_SAVE_WITHIN_EDITOR}=1")
         } catch (ex: NotFoundException) {
@@ -79,7 +79,11 @@ class ArticleHistoryAdminController(
         } catch (ex: Exception) {
             // Reason: the text is stored before the external document is updated, so the comparison shows what is really stored.
             logger.error("Restore of version $versionId of article $articleId finished with error", ex)
-            attributes.addFlashAttribute("errorMessage", "Restore finished with an error, check the current text below. ${ex.message}")
+            attributes.addFlashAttribute(
+                "errorMessage",
+                "Restore finished with an error. Check the current text below and repeat the restore, otherwise the text of the paired " +
+                    "external document can replace the restored one. ${ex.message}"
+            )
             redirect("/admin/articles/$articleId/history/$versionId")
         }
     }
