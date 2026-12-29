@@ -1,6 +1,7 @@
 package org.xbery.artbeams.testimonials.service
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.EnabledIf
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -11,6 +12,7 @@ import io.mockk.mockk
 import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.error.NotFoundException
 import org.xbery.artbeams.common.persistence.TestDatabase
+import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import org.xbery.artbeams.testimonials.domain.EditedTestimonial
 import org.xbery.artbeams.testimonials.repository.TestimonialRepository
 import org.xbery.artbeams.testimonials.repository.mapper.TestimonialMapper
@@ -20,6 +22,7 @@ import org.xbery.artbeams.testimonials.repository.mapper.TestimonialUnmapper
  * Service with its repository and a real database.
  * @author Radek Beran
  */
+@EnabledIf(DockerCondition::class)
 class TestimonialServiceTest :
     StringSpec({
         val db = autoClose(TestDatabase())

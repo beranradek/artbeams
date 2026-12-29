@@ -1,5 +1,6 @@
 package org.xbery.artbeams.media.repository
 
+import io.kotest.core.annotation.EnabledIf
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -7,6 +8,7 @@ import io.kotest.matchers.string.shouldContain
 import io.mockk.mockk
 import org.springframework.jdbc.datasource.DelegatingDataSource
 import org.xbery.artbeams.common.persistence.TestDatabase
+import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.sql.Connection
@@ -16,6 +18,7 @@ import java.util.UUID
  * Selection of one size of a stored file, with a real database.
  * @author Radek Beran
  */
+@EnabledIf(DockerCondition::class)
 class MediaFileSelectionTest :
     StringSpec({
         val db = autoClose(TestDatabase())
