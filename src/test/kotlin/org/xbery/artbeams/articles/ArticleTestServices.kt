@@ -11,6 +11,7 @@ import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.repository.ArticleRepository
 import org.xbery.artbeams.articles.repository.mapper.ArticleMapper
 import org.xbery.artbeams.articles.repository.mapper.ArticleUnmapper
+import org.xbery.artbeams.articles.service.ArticleBlocksService
 import org.xbery.artbeams.articles.service.ArticleHistoryService
 import org.xbery.artbeams.articles.service.ArticleServiceImpl
 import org.xbery.artbeams.articles.service.ArticleUpdateService
@@ -48,12 +49,17 @@ class ArticleTestServices(
     val googleDocsService = mockk<GoogleDocsService>(relaxed = true)
     val searchIndexer = mockk<SearchIndexer>(relaxed = true)
     val eventPublisher = mockk<ApplicationEventPublisher>(relaxed = true)
+    val articleBlocksService = mockk<ArticleBlocksService> {
+        every { toHtml(any(), any()) } answers { "<div class=\"blocks\">${firstArg<String>()}</div>" }
+        every { findErrors(any()) } returns emptyList()
+    }
     val articleService = ArticleServiceImpl(
         articleRepository,
         updateService,
         historyService,
         ArticleCategoryRepository(database.dsl),
         MarkdownConverter(),
+        articleBlocksService,
         evernoteApi,
         evernoteImporter,
         googleDocsService,

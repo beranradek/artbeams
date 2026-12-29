@@ -9,6 +9,7 @@ enum class BlockGroup { CONTENT, LAYOUT, SALE }
 /**
  * Kind of a block: its name in the text, parameters and rules of its content. It describes the block for the parser, validator and editor.
  *
+ * @param description what the block is for, shown to the author of the text
  * @param itemCount allowed number of items; null when the content is not divided to items
  * @param imageCount allowed number of images; null when the content is not only a set of images
  * @param maxOccurrences how many times the block can be in one text
@@ -19,6 +20,7 @@ data class BlockType(
     val name: String,
     val group: BlockGroup,
     val placement: BlockPlacement,
+    val description: String,
     val parameters: List<BlockParameter> = emptyList(),
     val itemCount: IntRange? = null,
     val imageCount: IntRange? = null,

@@ -1,6 +1,7 @@
 /**
  * Markdown formatting toolbar for a textarea (CommonMark + markdown-it-attrs syntax).
- * Usage: MarkdownToolbar.init(textareaElement, toolbarContainerElement, onChangeCallback)
+ * Usage: MarkdownToolbar.init(textareaElement, toolbarContainerElement, onChangeCallback, blockSamples)
+ * Blocks are shown when the container has the class md-toolbar--blocks, blocks for products also need md-toolbar--product.
  */
 (function () {
     'use strict';
@@ -130,6 +131,52 @@
         insertBlock(ta, block, alt.length + 4, alt.length + 4 + DEFAULT_IMAGE_URL.length);
     }
 
+    // Returns the end of the block in which the position is, or the same position when it is outside of all blocks.
+    function endOfOpenBlock(value, pos) {
+        var start = 0, isOpen = false, fence = null;
+        var lines = value.split('\n');
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i], end = start + line.length;
+            var isBeforePosition = start < pos;
+            if (!isBeforePosition && !isOpen) {
+                return pos;
+            }
+            var mark = line.match(/^ {0,3}(`{3,}|~{3,})/);
+            if (fence) {
+                if (mark && mark[1].indexOf(fence) === 0) { fence = null; }
+            } else if (mark) {
+                fence = mark[1];
+            } else if (/^ {0,3}:::\s*$/.test(line)) {
+                if (isOpen && end >= pos) { return end; }
+                isOpen = false;
+            } else if (/^ {0,3}:::\s*[^\s:]/.test(line)) {
+                if (!isBeforePosition) { return start; }
+                isOpen = true;
+            }
+            start = end + 1;
+        }
+        return isOpen ? value.length : pos;
+    }
+
+    // Inserts a sample of a block. Selected text becomes the content of the block instead of the sample text.
+    function insertSample(ta, sample) {
+        var v = ta.value;
+        var selected = v.substring(ta.selectionStart, ta.selectionEnd).trim();
+        var isInBlock = endOfOpenBlock(v, ta.selectionStart) !== ta.selectionStart || /^ {0,3}:::/m.test(selected);
+        var text = sample.text;
+        if (selected && !isInBlock) {
+            var opening = sample.text.split('\n')[0] + '\n';
+            insertBlock(ta, opening + selected + '\n:::', opening.length, opening.length + selected.length);
+            return;
+        } else {
+            // Reason: a block cannot be inside of another one, so it goes after it.
+            var end = endOfOpenBlock(v, ta.selectionEnd);
+            ta.setSelectionRange(end, end);
+        }
+        var mark = text.match(/\[Doplňte[^\]]*\]/);
+        insertBlock(ta, text, mark ? mark.index : text.length, mark ? mark.index + mark[0].length : text.length);
+    }
+
     var ACTIONS = {
         h1: function (ta) { heading(ta, 1); },
         h2: function (ta) { heading(ta, 2); },
@@ -164,16 +211,37 @@
         return '<button type="button" class="md-tb-item" data-md-action="' + action + '">' + label + '</button>';
     }
 
-    function dropdown(icon, title, items) {
+    function dropdown(icon, title, items, label) {
         return '<div class="md-tb-dropdown">' +
             '<button type="button" class="md-tb-btn md-tb-toggle" title="' + title + '" aria-label="' + title + '" aria-haspopup="true" aria-expanded="false">' +
-            '<i class="' + icon + '"></i><i class="fas fa-caret-down md-tb-caret"></i></button>' +
+            '<i class="' + icon + '"></i>' + (label ? '<span>' + label + '</span>' : '') + '<i class="fas fa-caret-down md-tb-caret"></i></button>' +
             '<div class="md-tb-menu" role="menu">' + items.join('') + '</div></div>';
     }
 
     function sep() { return '<span class="md-tb-sep"></span>'; }
 
-    function buildHtml() {
+    function escapeHtml(text) {
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+
+    function blockMenu(samples) {
+        if (samples.length === 0) {
+            return '';
+        }
+        var titles = {CONTENT: 'Content', LAYOUT: 'Layout', SALE: 'Sale'};
+        var items = Object.keys(titles).map(function (group) {
+            var ofGroup = samples.filter(function (sample) { return sample.group === group; });
+            var isForProduct = ofGroup.length > 0 && ofGroup.every(function (sample) { return sample.isForProduct; });
+            return '<div class="md-tb-group' + (isForProduct ? ' md-tb-group--product' : '') + '"><div class="md-tb-group-title">' + titles[group] + '</div>' +
+                ofGroup.map(function (sample) {
+                    return '<button type="button" class="md-tb-item" data-md-block="' + escapeHtml(sample.name) + '"><b>' + escapeHtml(sample.name) +
+                        '</b><small>' + escapeHtml(sample.description) + '</small></button>';
+                }).join('') + '</div>';
+        });
+        return '<div class="md-tb-blocks">' + sep() + dropdown('fas fa-plus', 'Insert block', items, 'Insert block') + '</div>';
+    }
+
+    function buildHtml(samples) {
         return [
             dropdown('fas fa-heading', 'Heading', [
                 menuItem('h1', '<b>Heading 1</b>'), menuItem('h2', '<b>Heading 2</b>'), menuItem('h3', '<b>Heading 3</b>'),
@@ -195,7 +263,8 @@
                 menuItem('box-text-box-bordered-only', 'Text box bordered only')]),
             dropdown('far fa-image', 'Image', [
                 menuItem('img-center', 'Centered image with caption'), menuItem('img-plain', 'Image without caption'),
-                menuItem('img-left', 'Image aligned left'), menuItem('img-right', 'Image aligned right')])
+                menuItem('img-left', 'Image aligned left'), menuItem('img-right', 'Image aligned right')]),
+            blockMenu(samples)
         ].join('');
     }
 
@@ -207,14 +276,20 @@
         }
     }
 
-    function init(textarea, container, onChange) {
+    function init(textarea, container, onChange, blockSamples) {
         if (!textarea || !container) {
             return;
         }
-        container.innerHTML = buildHtml();
+        var samples = blockSamples || [];
+        container.innerHTML = buildHtml(samples);
 
-        function run(action) {
-            var fn = ACTIONS[action];
+        function findSampleAction(name) {
+            var sample = samples.filter(function (s) { return s.name === name; })[0];
+            return sample && function (ta) { insertSample(ta, sample); };
+        }
+
+        function run(action, blockName) {
+            var fn = blockName ? findSampleAction(blockName) : ACTIONS[action];
             if (fn) {
                 fn(textarea);
                 if (onChange) {
@@ -245,7 +320,7 @@
                 return;
             }
             closeMenus(container);
-            run(button.getAttribute('data-md-action'));
+            run(button.getAttribute('data-md-action'), button.getAttribute('data-md-block'));
         });
         document.addEventListener('click', function (ev) {
             if (!container.contains(ev.target)) {

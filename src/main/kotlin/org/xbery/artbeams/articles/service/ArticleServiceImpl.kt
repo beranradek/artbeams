@@ -11,6 +11,7 @@ import org.xbery.artbeams.articles.domain.ArticleSavedEvent
 import org.xbery.artbeams.articles.domain.EditedArticle
 import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.repository.ArticleRepository
+import org.xbery.artbeams.blocks.domain.BLOCKS_EDITOR
 import org.xbery.artbeams.categories.service.CategoryServiceImpl
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.context.OperationCtx
@@ -32,6 +33,7 @@ class ArticleServiceImpl(
     private val articleHistoryService: ArticleHistoryService,
     private val articleCategoryRepository: ArticleCategoryRepository,
     private val markdownConverter: MarkdownConverter,
+    private val articleBlocksService: ArticleBlocksService,
     private val evernoteApi: EvernoteApi,
     private val evernoteImporter: EvernoteImporter,
     private val googleDocsService: GoogleDocsService,
@@ -76,7 +78,7 @@ class ArticleServiceImpl(
     ): Article? =
         try {
             val userId = userId(ctx)
-            val htmlBody = if (edited.editor == "html") edited.bodyEdited else markdownConverter.markdownToHtml(edited.bodyEdited)
+            val htmlBody = toHtml(edited)
             val updatedArticle =
                 if (edited.id == AssetAttributes.EMPTY_ID) {
                     articleUpdateService.create(Article.Empty.updatedWith(edited, htmlBody, userId), userId)
@@ -92,7 +94,8 @@ class ArticleServiceImpl(
 
             // Update article's markdown in Evernote, or Google Document
             updatedArticle.externalId?.let { externalId ->
-                if (externalId != "") {
+                // Reason: an external document has no blocks, it would replace the text with an ordinary one.
+                if (externalId != "" && updatedArticle.editor != BLOCKS_EDITOR) {
                     if (updatedArticle.bodyEdited.trim() != "") {
                         // External id is set and also some content that can be synced was created
                         // (so we do not replace the remote content accidentally with nothing!)
@@ -118,7 +121,7 @@ class ArticleServiceImpl(
     ): EditedArticle {
         val article = articleRepository.requireById(id)
         val articleUpdatedWithExternalData =
-            if (article.externalId != null && updateWithExternalData) {
+            if (article.externalId != null && updateWithExternalData && article.editor != BLOCKS_EDITOR) {
                 if (evernoteImporter.isEvernoteIdentifier(article.externalId)) {
                     // Evernote note identifier
                     evernoteImporter.updateArticleWithNote(article, userId(ctx)) ?: article
@@ -170,6 +173,12 @@ class ArticleServiceImpl(
         // Remove from search index
         searchIndexer.deleteArticle(id)
         return articleRepository.deleteById(id)
+    }
+
+    private fun toHtml(edited: EditedArticle): String = when (edited.editor) {
+        "html" -> edited.bodyEdited
+        BLOCKS_EDITOR -> articleBlocksService.toHtml(edited.bodyEdited, edited.slug)
+        else -> markdownConverter.markdownToHtml(edited.bodyEdited)
     }
 
     private fun userId(ctx: OperationCtx): String = ctx.loggedUser?.id ?: AssetAttributes.EMPTY_ID

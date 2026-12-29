@@ -6,6 +6,15 @@
   <div class="alert alert-danger" role="alert">${errorMessage}</div>
 </#if>
 
+<#if blockErrors?has_content>
+  <div class="alert alert-danger" role="alert">
+    <strong>The article was not saved. Correct these mistakes in the text:</strong>
+    <ul class="mb-0">
+      <#list blockErrors as problem><li>Line ${problem.line?c}: ${problem.message}</li></#list>
+    </ul>
+  </div>
+</#if>
+
 <#if infoMessage??>
   <div class="alert alert-info" role="status">${infoMessage}</div>
 </#if>
@@ -47,7 +56,7 @@
             <a href="/admin/articles/${fields.id.value}/history" id="article-history-link" class="admin-icon-btn" title="History of the text" aria-label="History of the text"><@c.icon "history"/></a>
           </#if>
         </div>
-        <div id="markdown-toolbar" class="md-toolbar" role="toolbar" aria-label="Markdown formatting"></div>
+        <div id="markdown-toolbar" class="md-toolbar" role="toolbar" aria-label="Markdown formatting" data-block-samples="${blockSamplesJson!"[]"}"></div>
         <textarea name="${fields.bodyEdited.name}" id="markdown-content" class="md-toolbar-textarea" rows="32">${fields.bodyEdited.value!}</textarea>
         <button type="submit" name="save" accesskey="s" class="btn btn-secondary btn-sm align-right">Save</button>
     </div>
@@ -60,6 +69,25 @@
             </#if>
         </div>
         <div id="markdown-output" class="blog-main"></div>
+        <#-- Preview of a text with blocks, made by the server -->
+        <div id="blocks-preview" class="blocks-preview" hidden>
+          <div class="blocks-preview__bar">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Width of the preview">
+              <button type="button" class="btn btn-outline-secondary active" data-preview-width="1280" aria-pressed="true">Desktop</button>
+              <button type="button" class="btn btn-outline-secondary" data-preview-width="390" aria-pressed="false">Phone</button>
+            </div>
+            <div class="btn-group btn-group-sm" role="group" aria-label="State of the product" data-preview-states hidden>
+              <button type="button" class="btn btn-outline-secondary" data-preview-state="FOR_SALE" aria-pressed="false">For sale</button>
+              <button type="button" class="btn btn-outline-secondary" data-preview-state="COMING_SOON" aria-pressed="false">Coming soon</button>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preview-open>Open in a new tab</button>
+            <a href="/admin/articles/blocks-help" target="_blank" rel="noopener">Help for blocks</a>
+          </div>
+          <div class="blocks-preview__status" role="status"></div>
+          <ul class="blocks-preview__problems"></ul>
+          <#-- Reason: without allow-scripts no script of the page can run in the administration. -->
+          <div class="blocks-preview__frame"><iframe title="Preview of the page" sandbox="allow-same-origin"></iframe></div>
+        </div>
     </div>
   </div>
   </div>
@@ -70,6 +98,7 @@
     <div class="col-sm-3">
       <select name="${fields.editor.name}" id="${fields.editor.elementId}" class="form-control">
         <option value="markdown" <#if fields.editor.value == "markdown">selected</#if>>Markdown</option>
+        <option value="blocks" <#if fields.editor.value == "blocks">selected</#if>>Markdown with blocks</option>
         <option value="html" <#if fields.editor.value == "html">selected</#if>>HTML</option>
       </select>
     </div>
@@ -157,8 +186,9 @@
 </#if>
 
 <script nonce="${_cspNonce}" src="/static/js/markdown-it.js?v190420"></script>
-<link rel="stylesheet" type="text/css" href="/static/css/markdown-toolbar.css?v1" />
-<script nonce="${_cspNonce}" src="/static/js/markdown-toolbar.js?v1"></script>
+<link rel="stylesheet" type="text/css" href="/static/css/markdown-toolbar.css?v2" />
+<script nonce="${_cspNonce}" src="/static/js/markdown-toolbar.js?v2"></script>
+<script nonce="${_cspNonce}" src="/static/js/blocks-preview.js?v1"></script>
 <#--
 markdown-it-attrs is extension/plugin of markdown-it that allows custom styles using attributes such as {.text-box}
 Extracted from NPM package markdown-it-attrs-3.0.3.tgz:
@@ -178,11 +208,20 @@ function ready(callback) {
 }
 
 var md = null;
+var blocksPreview = null;
 var editedContentElement = document.getElementById('markdown-content');
 function updateResult(md) {
     if (md) {
         if (editedContentElement) {
             var editorSelect = document.getElementById("${fields.editor.elementId}");
+            var isBlocks = editorSelect && editorSelect.value === "blocks";
+            document.getElementById('markdown-output').hidden = isBlocks;
+            if (blocksPreview) {
+                blocksPreview.update(isBlocks);
+            }
+            if (isBlocks) {
+                return;
+            }
             var html = "";
             if (editorSelect && editorSelect.value === "html") {
                 html = editedContentElement.value;
@@ -200,20 +239,35 @@ function updateResult(md) {
 ready(function() {
     markdownItAttrs = window.markdownItAttrs;
     md = window.markdownit().use(markdownItAttrs);
-    updateResult(md);
 
     var toolbarElement = document.getElementById('markdown-toolbar');
+    blocksPreview = window.BlocksPreview.init({
+        container: document.getElementById('blocks-preview'),
+        textarea: editedContentElement,
+        slug: document.getElementById('article-slug'),
+        title: document.getElementById('article-title'),
+        csrf: {name: "${_csrf.parameterName?js_string}", token: "${_csrf.token?js_string}"},
+        onProductPage: function (isProductPage) {
+            toolbarElement.classList.toggle('md-toolbar--product', isProductPage);
+        }
+    });
+    updateResult(md);
+
     var editorSelectElement = document.getElementById("${fields.editor.elementId}");
     window.MarkdownToolbar.init(editedContentElement, toolbarElement, function () {
         oldVal = editedContentElement.value;
         updateResult(md);
-    });
+    }, JSON.parse(toolbarElement.getAttribute('data-block-samples')));
     // Toolbar generates markdown syntax, so it is shown only for the Markdown editor
     function updateToolbarVisibility() {
         toolbarElement.style.display = editorSelectElement && editorSelectElement.value === "html" ? "none" : "";
+        toolbarElement.classList.toggle('md-toolbar--blocks', !!editorSelectElement && editorSelectElement.value === "blocks");
     }
     if (editorSelectElement) {
-        editorSelectElement.addEventListener('change', updateToolbarVisibility, false);
+        editorSelectElement.addEventListener('change', function () {
+            updateToolbarVisibility();
+            updateResult(md);
+        }, false);
     }
     updateToolbarVisibility();
 });

@@ -232,6 +232,19 @@ class ArticleTextArchiveTest :
             services.archivedTexts(id).shouldContainExactly("T0")
         }
 
+        "text with blocks is never exchanged with an external document" {
+            val id = services.createArticle("T0")
+            val ctx = ArticleTestServices.ctx("editor")
+            clearMocks(services.googleDocsService, answers = false)
+
+            services.articleService.saveArticle(services.edited(id).copy(editor = "blocks", externalId = "google-doc", bodyEdited = "::: text"), ctx)
+            services.articleService.findEditedArticle(id, true, ctx).bodyEdited shouldBe "::: text"
+
+            services.articleRepository.requireById(id).body shouldBe "<div class=\"blocks\">::: text</div>"
+            verify(exactly = 0) { services.googleDocsService.writeGoogleDoc(any(), any()) }
+            verify(exactly = 0) { services.googleDocsService.updateArticleWithGoogleDoc(any(), any()) }
+        }
+
         "synchronisation from a remote database archives the replaced text" {
             val id = services.createArticle("T0")
             services.clock.now = Instant.parse("2026-12-10T10:00:00Z")

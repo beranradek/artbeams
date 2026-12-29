@@ -1,0 +1,45 @@
+# Markdown with blocks
+
+Format of an article for pages with a richer layout (`articles.editor = 'blocks'`). The source stays in `articles.body_edited`.
+
+```markdown
+::: cards layout="list"
+## Heading
+
+### Card {icon=sun}
+Text
+:::
+```
+
+A list of all blocks with samples is in the administration: `/admin/articles/blocks-help`.
+
+## Rules
+
+- A text outside of blocks is the block `text`, so ordinary Markdown is a correct text. A block cannot be in another block.
+- HTML is printed as text. `{...}` accepts only `.text-box`, `.text-box-bordered`, `.text-box-bordered-only` and `.centered`.
+- Images are only from `/media/` and `/static/images/`. Links are `https://`, `http://`, `mailto:`, `/page` and `#part`.
+- Errors stop the save. Warnings do not (missing image, unfinished text `[Doplňte ...]`, block without data).
+- External ID must be empty: an external document has no blocks. The text can have 100,000 characters.
+
+## Page of a product
+
+An article with the slug of a product is the page of this product. It can also use the sale blocks, for example `hero` and `price`.
+
+- `{{price}}`, `{{priceRegular}}`, `{{returnDays}}` and `{{productTitle}}` show current data of the product.
+- The page has one state: for sale, coming soon, or free. It decides about the button, notice or form.
+- `testimonials` and `faq` show data edited at the product. Without data they are not shown.
+- The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.
+
+An ordinary article is stored complete in `articles.body`. A change of the templates needs a new save of the article.
+
+## Code
+
+| Part | Place |
+| --- | --- |
+| Parser, validator, strict Markdown, general blocks | package `blocks`, `templates/blocks` |
+| Sale blocks and the page of a product | package `salespages`, `templates/salespages` |
+| Choice between an article and a product page, save, preview | `ArticleBlocksService`, `ArticlePreviewController` |
+| Look | `static/css/blocks.css` |
+| Editor | `static/js/markdown-toolbar.js`, `static/js/blocks-preview.js` |
+
+New block: add its type to a `BlockTypeProvider`, a sample to `resources/blocks/samples/<name>.md` and its look to the macros and CSS.

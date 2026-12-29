@@ -32,6 +32,8 @@ class ArticleAdminControllerModelTest {
             ArticleAdminController(
                 articleService,
                 mockk(relaxed = true),
+                mockk(relaxed = true),
+                mockk(relaxed = true),
                 categoryRepository,
                 articleImageRepository,
                 courseRepository,

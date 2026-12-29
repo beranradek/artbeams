@@ -14,21 +14,31 @@ import org.xbery.artbeams.blocks.service.BlockTypeProvider
 @Component
 class SalesBlockTypes : BlockTypeProvider {
     override val types: List<BlockType> = listOf(
-        sale(OFFER, BlockParameter.text("button"), BlockParameter.choice("buttonPrice", "true", "false")).copy(maxOccurrences = 1),
+        sale(
+            OFFER,
+            "Text of the button and the notice before the release. It is not a section",
+            BlockParameter.text("button"),
+            BlockParameter.choice("buttonPrice", "true", "false")
+        ).copy(maxOccurrences = 1),
         // The item is a box with the price next to the photo.
-        sale(HERO, BlockParameter.image("image"), BlockParameter.choice("layout", "side", "background"), BlockParameter.focus())
-            .copy(itemCount = 0..1, maxOccurrences = 1),
-        sale("audience").copy(itemCount = 2..2),
-        sale("contents"),
-        sale(TESTIMONIALS, BlockParameter.number("limit")),
-        sale(GUARANTEE),
-        sale(PRICE).copy(maxOccurrences = 1),
-        sale(FAQ).copy(maxOccurrences = 1),
-        sale(CTA)
+        sale(
+            HERO,
+            "Beginning of the page with the main heading, photo and button",
+            BlockParameter.image("image"),
+            BlockParameter.choice("layout", "side", "background"),
+            BlockParameter.focus()
+        ).copy(itemCount = 0..1, maxOccurrences = 1),
+        sale("audience", "For whom the product is and for whom it is not").copy(itemCount = 2..2),
+        sale("contents", "Contents or a sample of the product"),
+        sale(TESTIMONIALS, "Heading of testimonials. The testimonials are edited at the product", BlockParameter.number("limit")),
+        sale(GUARANTEE, "Return of money, shown only for a product with a return period"),
+        sale(PRICE, "Price with the button").copy(maxOccurrences = 1),
+        sale(FAQ, "Heading of questions. The questions are edited at the product").copy(maxOccurrences = 1),
+        sale(CTA, "Last call with the button")
     )
 
-    private fun sale(name: String, vararg parameters: BlockParameter) =
-        BlockType(name, BlockGroup.SALE, BlockPlacement.PRODUCT_PAGE, parameters.toList())
+    private fun sale(name: String, description: String, vararg parameters: BlockParameter) =
+        BlockType(name, BlockGroup.SALE, BlockPlacement.PRODUCT_PAGE, description, parameters.toList())
 
     companion object {
         const val OFFER = "offer"

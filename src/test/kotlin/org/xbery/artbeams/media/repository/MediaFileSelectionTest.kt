@@ -71,6 +71,12 @@ class MediaFileSelectionTest :
             find("c.webp", "1000") shouldBe "data-100"
         }
 
+        "names of existing files are found" {
+            store("d (1).webp", 50, 400)
+            repository.findExistingNames(setOf("d (1).webp", "missing.webp", "d%")) shouldBe setOf("d (1).webp")
+            repository.findExistingNames(emptySet()) shouldBe emptySet()
+        }
+
         "missing file is not found" { find("missing.webp", "400") shouldBe null }
 
         "attributes belong to the selected size" {

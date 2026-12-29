@@ -72,6 +72,12 @@ class SecurityConfig(
                     .hasAnyAuthority("admin", "redactor")
                     .requestMatchers(pathPattern(HttpMethod.POST, "/admin/articles/*/delete"))
                     .hasAnyAuthority("admin", "redactor")
+                    .requestMatchers(pathPattern(HttpMethod.POST, "/admin/articles/preview"))
+                    .hasAnyAuthority("admin", "redactor")
+                    .requestMatchers(pathPattern(HttpMethod.POST, "/admin/articles/preview/page"))
+                    .hasAnyAuthority("admin", "redactor")
+                    .requestMatchers(pathPattern(HttpMethod.GET, "/admin/articles/blocks-help"))
+                    .hasAnyAuthority("admin", "redactor")
                     // Everything else under /admin/articles is admin-only (publish/sync/reindex/etc.).
                     .requestMatchers(pathPattern("/admin/articles/**"))
                     .hasAuthority("admin")

@@ -17,8 +17,11 @@ import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.agent.ArticleEditingAgent
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.domain.EditedArticle
+import org.xbery.artbeams.articles.service.ArticleBlocksService
 import org.xbery.artbeams.articles.service.ArticleHistoryService
 import org.xbery.artbeams.articles.service.ArticleService
+import org.xbery.artbeams.blocks.domain.BlockProblem
+import org.xbery.artbeams.blocks.service.BlockSamples
 import org.xbery.artbeams.categories.domain.Category
 import org.xbery.artbeams.categories.repository.CategoryRepository
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
@@ -26,6 +29,7 @@ import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.error.ForbiddenException
 import org.xbery.artbeams.common.form.SpringHttpServletRequestParams
+import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.google.error.GoogleErrorCode
@@ -42,6 +46,8 @@ import jakarta.servlet.http.HttpServletRequest
 class ArticleAdminController(
     private val articleService: ArticleService,
     private val articleHistoryService: ArticleHistoryService,
+    private val articleBlocksService: ArticleBlocksService,
+    private val blockSamples: BlockSamples,
     private val categoryRepository: CategoryRepository,
     private val articleImageRepository: ArticleImageRepository,
     private val courseRepository: org.xbery.artbeams.courses.repository.CourseRepository,
@@ -118,6 +124,11 @@ class ArticleAdminController(
                     edited = edited.copy(draft = true, externalId = null)
                 }
 
+                val blockErrors = articleBlocksService.findErrors(edited)
+                if (blockErrors.isNotEmpty()) {
+                    return renderEditForm(request, formData.data, formData.validationResult, null, blockErrors)
+                }
+
                 val uploadedFile = edited.file
                 val originalFileName = uploadedFile?.fileName
                 if (uploadedFile != null && !originalFileName.isNullOrEmpty()) {
@@ -165,7 +176,8 @@ class ArticleAdminController(
         request: HttpServletRequest,
         edited: EditedArticle,
         validationResult: ValidationResult,
-        errorMessage: String?
+        errorMessage: String?,
+        blockErrors: List<BlockProblem> = emptyList()
     ): Any {
         val editForm: FormMapping<EditedArticle> = editFormDef.fill(FormData(edited, validationResult))
         // Fetch categories codebook
@@ -183,6 +195,8 @@ class ArticleAdminController(
             request,
             "editForm" to editForm,
             "errorMessage" to errorMessage,
+            "blockErrors" to blockErrors,
+            "blockSamplesJson" to ObjectMappers.DEFAULT_MAPPER.writeValueAsString(blockSamples.samples),
             "categories" to categories,
             "courses" to courses,
             "modules" to modules,
