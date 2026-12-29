@@ -63,10 +63,13 @@ class ArticleServiceImpl(
         logger.info("Restoring version $versionId of the text of article $articleId")
         val version = articleHistoryService.requireVersion(articleId, versionId)
         val edited = articleRepository.requireById(articleId).toEdited(findArticleCategories(articleId))
+        // Reason: a text written in another format would be rendered incorrectly.
+        val editor = version.info.editor ?: edited.editor
         val restored = edited.copy(
             bodyEdited = version.bodyEdited,
-            // Reason: a text written in another format would be rendered incorrectly.
-            editor = version.info.editor ?: edited.editor
+            editor = editor,
+            // Reason: a text with blocks cannot be paired with an external document.
+            externalId = if (editor == BLOCKS_EDITOR) null else edited.externalId
         )
         return storeArticle(restored, ctx, alwaysArchiveText = true)
     }

@@ -131,21 +131,25 @@
         insertBlock(ta, block, alt.length + 4, alt.length + 4 + DEFAULT_IMAGE_URL.length);
     }
 
-    // Returns the end of the block in which the position is, or the same position when it is outside of all blocks.
+    // Returns the end of the block or code in which the position is, or the same position when it is outside of all blocks.
     function endOfOpenBlock(value, pos) {
         var start = 0, isOpen = false, fence = null;
         var lines = value.split('\n');
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i], end = start + line.length;
             var isBeforePosition = start < pos;
-            if (!isBeforePosition && !isOpen) {
+            if (!isBeforePosition && !isOpen && !fence) {
                 return pos;
             }
-            var mark = line.match(/^ {0,3}(`{3,}|~{3,})/);
+            // The same rules as in BlockParser on the server.
+            var opening = line.match(/^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/), closing = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
             if (fence) {
-                if (mark && mark[1].indexOf(fence) === 0) { fence = null; }
-            } else if (mark) {
-                fence = mark[1];
+                if (closing && closing[1].indexOf(fence) === 0) {
+                    fence = null;
+                    if (!isOpen && end >= pos) { return end; }
+                }
+            } else if (opening) {
+                fence = opening[1];
             } else if (/^ {0,3}:::\s*$/.test(line)) {
                 if (isOpen && end >= pos) { return end; }
                 isOpen = false;
@@ -155,7 +159,7 @@
             }
             start = end + 1;
         }
-        return isOpen ? value.length : pos;
+        return isOpen || fence ? value.length : pos;
     }
 
     // Inserts a sample of a block. Selected text becomes the content of the block instead of the sample text.

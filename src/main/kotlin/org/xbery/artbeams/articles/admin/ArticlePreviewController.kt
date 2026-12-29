@@ -17,6 +17,7 @@ import org.xbery.artbeams.blocks.domain.BLOCKS_EDITOR
 import org.xbery.artbeams.blocks.domain.BlockItem
 import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.service.BlockSamples
+import org.xbery.artbeams.comments.domain.Comment
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.json.ObjectMappers
@@ -50,16 +51,17 @@ class ArticlePreviewController(
         @RequestParam slug: String,
         @RequestParam title: String,
         @RequestParam text: String,
-        @RequestParam(required = false) state: OfferState?
+        @RequestParam(required = false) state: OfferState?,
+        @RequestParam(defaultValue = "false") showOnBlog: Boolean
     ): ResponseEntity<String> {
-        if (text.length > MAX_TEXT_LENGTH) return json(PreviewError(TOO_LONG_MESSAGE), ResponseEntity.badRequest())
+        if (ArticleBlocksService.isTooLong(text)) return json(PreviewError(TOO_LONG_MESSAGE), ResponseEntity.badRequest())
         val product = articleBlocksService.findProduct(slug)
         return json(
             Preview(
-                html = renderToString(createPage(request, product, title, text, state)),
+                html = renderToString(createPage(request, product, title, text, state, showOnBlog)),
                 problems = articleBlocksService.validate(text, product),
                 isProductPage = product != null,
-                state = product?.let { state ?: OfferState.of(it) }
+                state = product?.let { shownState(it, state) }
             ),
             ResponseEntity.ok()
         )
@@ -73,10 +75,11 @@ class ArticlePreviewController(
         @RequestParam slug: String,
         @RequestParam title: String,
         @RequestParam text: String,
-        @RequestParam(required = false) state: OfferState?
+        @RequestParam(required = false) state: OfferState?,
+        @RequestParam(defaultValue = "false") showOnBlog: Boolean
     ): Any = tryOrErrorResponse(request) {
-        require(text.length <= MAX_TEXT_LENGTH) { TOO_LONG_MESSAGE }
-        val page = createPage(request, articleBlocksService.findProduct(slug), title, text, state)
+        require(!ArticleBlocksService.isTooLong(text)) { TOO_LONG_MESSAGE }
+        val page = createPage(request, articleBlocksService.findProduct(slug), title, text, state, showOnBlog)
         response.setHeader(ContentSecurityPolicyHeaderWriter.CSP_HEADER_NAME, ContentSecurityPolicyHeaderWriter.publicPolicy(page.model["_cspNonce"]))
         page
     }
@@ -92,10 +95,24 @@ class ArticlePreviewController(
         )
     )
 
-    private fun createPage(request: HttpServletRequest, product: Product?, title: String, text: String, state: OfferState?): ModelAndView {
-        val article = Article.Empty.copy(slug = product?.slug.orEmpty(), title = title, editor = BLOCKS_EDITOR, showOnBlog = false)
+    private fun createPage(
+        request: HttpServletRequest,
+        product: Product?,
+        title: String,
+        text: String,
+        state: OfferState?,
+        showOnBlog: Boolean
+    ): ModelAndView {
+        val article = Article.Empty.copy(slug = product?.slug.orEmpty(), title = title, editor = BLOCKS_EDITOR, showOnBlog = showOnBlog)
         val page = if (product == null) {
-            ModelAndView("article", createModel(request, "article" to article.copy(body = articleBlocksService.toHtml(text, ""))))
+            ModelAndView(
+                "article",
+                createModel(
+                    request,
+                    "article" to article.copy(body = articleBlocksService.toHtml(text, "")),
+                    "comments" to emptyList<Comment>()
+                )
+            )
         } else {
             val faqs = salesPageService.findFaqs(product)
             ModelAndView(
@@ -105,7 +122,7 @@ class ArticlePreviewController(
                     "article" to article,
                     "product" to product,
                     "faqs" to faqs,
-                    "salesPage" to salesPageService.createPage(product, text, faqs.isNotEmpty(), state ?: OfferState.of(product)),
+                    "salesPage" to salesPageService.createPage(product, text, faqs.isNotEmpty(), shownState(product, state)),
                     "subscriptionFormMapping" to SubscriptionForm.definition.fill(FormData(SubscriptionFormData.Empty, ValidationResult.empty))
                 )
             )
@@ -116,6 +133,10 @@ class ArticlePreviewController(
         page.model["_csrf"] = request.getAttribute("_csrf")
         return page
     }
+
+    /** A free product has only one state. */
+    private fun shownState(product: Product, chosen: OfferState?): OfferState =
+        OfferState.of(product).let { if (it == OfferState.FREE) it else chosen ?: it }
 
     private fun json(body: Any, response: ResponseEntity.BodyBuilder): ResponseEntity<String> =
         response.contentType(MediaType.APPLICATION_JSON).body(ObjectMappers.DEFAULT_MAPPER.writeValueAsString(body))
@@ -132,7 +153,6 @@ class ArticlePreviewController(
     )
 
     private companion object {
-        const val MAX_TEXT_LENGTH = ArticleBlocksService.MAX_TEXT_LENGTH
-        const val TOO_LONG_MESSAGE = "The text is too long for the preview, it can have $MAX_TEXT_LENGTH characters."
+        const val TOO_LONG_MESSAGE = "The text is too long for the preview, it can have ${ArticleBlocksService.MAX_TEXT_LENGTH} characters."
     }
 }

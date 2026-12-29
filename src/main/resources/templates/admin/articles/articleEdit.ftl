@@ -246,6 +246,7 @@ ready(function() {
         textarea: editedContentElement,
         slug: document.getElementById('article-slug'),
         title: document.getElementById('article-title'),
+        showOnBlog: document.getElementById('${fields.showOnBlog.elementId}'),
         csrf: {name: "${_csrf.parameterName?js_string}", token: "${_csrf.token?js_string}"},
         onProductPage: function (isProductPage) {
             toolbarElement.classList.toggle('md-toolbar--product', isProductPage);

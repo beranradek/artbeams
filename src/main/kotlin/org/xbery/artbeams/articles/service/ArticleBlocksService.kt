@@ -38,7 +38,7 @@ class ArticleBlocksService(
     /** Returns mistakes because of which the article must not be saved. Articles in other formats have none. */
     fun findErrors(edited: EditedArticle): List<BlockProblem> {
         if (edited.editor != BLOCKS_EDITOR) return emptyList()
-        if (edited.bodyEdited.length > MAX_TEXT_LENGTH) {
+        if (isTooLong(edited.bodyEdited)) {
             return listOf(BlockProblem.error(1, "The text is too long, it can have $MAX_TEXT_LENGTH characters."))
         }
         val externalId = if (edited.externalId.isNullOrBlank()) {
@@ -66,5 +66,8 @@ class ArticleBlocksService(
     companion object {
         // Reason: the time of rendering grows faster than the length of the text. The sleep page has about 8,000 characters.
         const val MAX_TEXT_LENGTH = 100_000
+
+        /** A form sends line ends as two characters, they are counted as one. */
+        fun isTooLong(text: String): Boolean = text.length - text.count { it == '\r' } > MAX_TEXT_LENGTH
     }
 }

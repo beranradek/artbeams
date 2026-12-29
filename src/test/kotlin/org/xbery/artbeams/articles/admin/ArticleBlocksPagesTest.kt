@@ -108,8 +108,17 @@ class ArticleBlocksPagesTest :
             return call(request, session)
         }
 
-        fun preview(text: String, slug: String = "kniha", state: String = ""): JsonNode {
-            val response = send("/admin/articles/preview", mapOf("slug" to slug, "title" to "Titulek <b>", "text" to text, "state" to state))
+        fun preview(text: String, slug: String = "kniha", state: String = "", showOnBlog: String = "false"): JsonNode {
+            val response = send(
+                "/admin/articles/preview",
+                mapOf(
+                    "slug" to slug,
+                    "title" to "Titulek <b>",
+                    "text" to text,
+                    "state" to state,
+                    "showOnBlog" to showOnBlog
+                )
+            )
             response.status shouldBe 200
             return ObjectMappers.DEFAULT_MAPPER.readTree(response.contentAsString)
         }
@@ -165,6 +174,30 @@ class ArticleBlocksPagesTest :
             html shouldNotContain "<script>alert(1)"
             html shouldNotContain "googletagmanager"
             preview.messages() shouldBe listOf("ERROR 2: HTML is not allowed here: <script>", "ERROR 2: HTML is not allowed here: </script>")
+        }
+
+        "article on the blog has the sidebar also in the preview" {
+            preview("Text", slug = "clanek").get("html").asString() shouldNotContain "col-lg-8"
+            preview("Text", slug = "clanek", showOnBlog = "true").get("html").asString() shouldContain "col-lg-8"
+        }
+
+        "free product has only one state" {
+            val preview = preview("::: cta\n:::", slug = "zdarma", state = "COMING_SOON")
+
+            preview.get("state").asString() shouldBe "FREE"
+            preview.get("html").asString() shouldContain "id=\"formular\""
+        }
+
+        "stored HTML of an article has the blocks, of a product only its texts" {
+            val service = context.getBean(ArticleBlocksService::class.java)
+
+            service.toHtml("::: checklist\n- A\n:::", "clanek") shouldContain "b-type-checklist"
+            service.toHtml("::: price\nA {{price}}\n:::", "kniha").trim() shouldBe "<p>A {{price}}</p>"
+        }
+
+        "line ends of a form are counted once" {
+            ArticleBlocksService.isTooLong("a\r\n".repeat(50_000)) shouldBe false
+            ArticleBlocksService.isTooLong("a\n".repeat(50_000) + "a") shouldBe true
         }
 
         "preview warns about data that do not exist" {
@@ -285,6 +318,7 @@ class ArticleBlocksPagesTest :
             mockk<ProductService> {
                 every { findBySlug(any()) } returns null
                 every { findBySlug("kniha") } returns PRODUCT
+                every { findBySlug("zdarma") } returns PRODUCT.copy(slug = "zdarma", priceRegular = Price.ZERO)
             }
         )
 

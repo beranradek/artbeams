@@ -1,6 +1,6 @@
 /**
  * Preview of a text with blocks in the article editor. The server makes the page from the unsaved text by the public templates.
- * Usage: BlocksPreview.init({container, textarea, slug, title, csrf: {name, token}, onProductPage}).update(isShown)
+ * Usage: BlocksPreview.init({container, textarea, slug, title, showOnBlog, csrf: {name, token}, onProductPage}).update(isShown)
  */
 (function () {
     'use strict';
@@ -18,7 +18,7 @@
         var timer = null, isShown = false, width = 1280, state = null, lastRequest = 0, lastSent = null, scrollPosition = 0;
 
         function data() {
-            var values = {slug: options.slug.value, title: options.title.value, text: textarea.value};
+            var values = {slug: options.slug.value, title: options.title.value, text: textarea.value, showOnBlog: options.showOnBlog.checked};
             if (state) {
                 values.state = state;
             }
@@ -177,7 +177,11 @@
             form.remove();
         }
 
-        options.slug.addEventListener('input', function () { update(isShown); });
+        options.slug.addEventListener('input', function () {
+            state = null; // it can be another product
+            update(isShown);
+        });
+        options.showOnBlog.addEventListener('change', function () { update(isShown); });
         options.title.addEventListener('input', function () { update(isShown); });
         window.addEventListener('resize', function () {
             if (isShown) {

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.repository.ArticleRepository
 import org.xbery.artbeams.articles.service.ArticleUpdateService
+import org.xbery.artbeams.blocks.domain.BLOCKS_EDITOR
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import org.xbery.artbeams.common.text.NormalizationHelper
 import org.xbery.artbeams.evernote.domain.Note
@@ -78,6 +79,10 @@ open class EvernoteImporter(
     ): Article? {
         if (article.externalId == null || !isEvernoteIdentifier(article.externalId)) {
             // Article without pairing to note id, or with different identifier than for Evernote
+            return null
+        }
+        if (article.editor == BLOCKS_EDITOR) {
+            // Reason: a note has no blocks, it would replace the text with an ordinary one.
             return null
         }
         val noteOpt =
