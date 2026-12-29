@@ -59,7 +59,7 @@ class AdminNotificationServiceTest :
 
             verify(exactly = 1) { f.products.findById("book") }
             verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
-            body.captured shouldContain "Kniha &lt;span&gt; &amp; další"
+            body.captured shouldContain HtmlUtils.htmlEscape("Kniha <span> & další")
             body.captured shouldNotContain "Kniha <span>"
         }
 
