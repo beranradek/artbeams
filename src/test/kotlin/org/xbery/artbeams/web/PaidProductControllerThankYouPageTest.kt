@@ -22,6 +22,7 @@ import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.service.OrderService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.service.ProductPageService
 import org.xbery.artbeams.products.service.ProductService
 import java.math.BigDecimal
 import java.time.Instant
@@ -92,8 +93,8 @@ class PaidProductControllerThankYouPageTest :
                 every { appConfig.findConfig(any()) } answers { bankConfig[firstArg()] }
                 controller = PaidProductController(
                     mockk(relaxed = true),
-                    articleService,
                     productService,
+                    ProductPageService(articleService, mockk(), mockk { every { getEntries() } returns emptyMap() }),
                     mockk(relaxed = true),
                     mockk(relaxed = true),
                     orderService,

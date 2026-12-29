@@ -73,8 +73,8 @@ class PaidProductControllerCallbackTest :
             val request = mockk<HttpServletRequest>(relaxed = true)
             val controller = PaidProductController(
                 mockk(relaxed = true),
-                mockk(relaxed = true),
                 productService,
+                mockk(relaxed = true),
                 userSubscriptionService,
                 userService,
                 orderService,
