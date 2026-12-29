@@ -12,6 +12,7 @@ import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.prices.domain.Price
+import org.xbery.artbeams.products.repository.ProductRepository
 import org.xbery.artbeams.refunds.domain.RefundRequest
 import org.xbery.artbeams.users.repository.UserRepository
 import java.time.LocalDate
@@ -27,7 +28,8 @@ import java.util.Locale
 class AdminNotificationService(
     private val mailSender: MailgunMailSender,
     private val appConfig: AppConfig,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val productRepository: ProductRepository
 ) {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
@@ -53,12 +55,24 @@ class AdminNotificationService(
             }
             val priceFormatted = totalPrice.format(Locale.of("cs", "CZ"))
 
+            // A lookup failure must not prevent the existing notification from being sent.
+            val productNames = order.items.map { it.productId }.distinct().associateWith { productId ->
+                try {
+                    productRepository.findById(productId)?.title?.takeIf { it.isNotBlank() }
+                } catch (e: Exception) {
+                    logger.warn("Could not load product for order notification: ${e::class.simpleName}")
+                    null
+                }
+            }
             val itemsHtml = order.items.joinToString("") { item ->
                 val itemTotal = Price(item.price.price * item.quantity.toBigDecimal(), item.price.currency)
                 val itemPrice = itemTotal.format(Locale.of("cs", "CZ"))
+                val productId = HtmlUtils.htmlEscape(item.productId)
+                val productName = productNames[item.productId]?.let(HtmlUtils::htmlEscape)
+                val productLabel = productName?.let { "$it<br/><small>Produkt ID: $productId</small>" } ?: "Produkt ID: $productId"
                 """
                 <tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #dee2e6;">Produkt ID: ${item.productId}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #dee2e6;">$productLabel</td>
                     <td style="padding: 8px; border-bottom: 1px solid #dee2e6; text-align: center;">${item.quantity}</td>
                     <td style="padding: 8px; border-bottom: 1px solid #dee2e6; text-align: right;">$itemPrice</td>
                 </tr>
@@ -102,11 +116,11 @@ class AdminNotificationService(
                         <table style="width: 100%; margin-bottom: 15px;">
                             <tr>
                                 <td style="padding: 5px 0; font-weight: bold;">Jméno:</td>
-                                <td style="padding: 5px 0;">$userName</td>
+                                <td style="padding: 5px 0;">${HtmlUtils.htmlEscape(userName)}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 5px 0; font-weight: bold;">Email:</td>
-                                <td style="padding: 5px 0;">$userEmail</td>
+                                <td style="padding: 5px 0;">${HtmlUtils.htmlEscape(userEmail)}</td>
                             </tr>
                         </table>
 

@@ -9,9 +9,17 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.springframework.web.util.HtmlUtils
+import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
+import org.xbery.artbeams.orders.domain.Order
+import org.xbery.artbeams.orders.domain.OrderItem
+import org.xbery.artbeams.orders.domain.OrderState
+import org.xbery.artbeams.prices.domain.Price
+import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.repository.ProductRepository
+import org.xbery.artbeams.users.repository.UserRepository
 import java.time.LocalDate
 
 class AdminNotificationServiceTest :
@@ -30,7 +38,51 @@ class AdminNotificationServiceTest :
                 every { findConfig("admin.notification.email") } returns adminEmail
                 every { findConfig("web.baseUrl") } returns "https://www.example.com"
             }
-            val service = AdminNotificationService(mailSender, appConfig, mockk())
+            val users = mockk<UserRepository> { every { findById(any()) } returns null }
+            val products = mockk<ProductRepository>()
+            val service = AdminNotificationService(mailSender, appConfig, users, products)
+        }
+
+        fun order(vararg productIds: String): Order = Order(
+            common = AssetAttributes.EMPTY,
+            orderNumber = "123",
+            state = OrderState.CONFIRMED,
+            items = productIds.map { OrderItem(AssetAttributes.EMPTY, "order", it, 1, Price.ZERO, null) }
+        )
+
+        "new order notification shows escaped product names and looks up repeated products once" {
+            val f = Fixture()
+            every { f.products.findById("book") } returns Product.Empty.copy(title = "Kniha <span> & další")
+            val body = slot<String>()
+
+            f.service.sendNewOrderNotification(order("book", "book"))
+
+            verify(exactly = 1) { f.products.findById("book") }
+            verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
+            body.captured shouldContain "Kniha &lt;span&gt; &amp; další"
+            body.captured shouldNotContain "Kniha <span>"
+        }
+
+        "new order notification falls back to product ID when the product is missing" {
+            val f = Fixture()
+            every { f.products.findById("missing") } returns null
+            val body = slot<String>()
+
+            f.service.sendNewOrderNotification(order("missing"))
+
+            verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
+            body.captured shouldContain "Produkt ID: missing"
+        }
+
+        "new order notification is still sent if a product lookup fails" {
+            val f = Fixture()
+            every { f.products.findById("unavailable") } throws IllegalStateException("database unavailable")
+            val body = slot<String>()
+
+            f.service.sendNewOrderNotification(order("unavailable"))
+
+            verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
+            body.captured shouldContain "Produkt ID: unavailable"
         }
 
         "summary of failed e-mails contains the day, total and one escaped row for each reason" {
