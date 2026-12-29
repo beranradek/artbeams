@@ -20,10 +20,10 @@ class SalesBlockTypes : BlockTypeProvider {
             .copy(itemCount = 0..1, maxOccurrences = 1),
         sale("audience").copy(itemCount = 2..2),
         sale("contents"),
-        sale("testimonials", BlockParameter.number("limit")),
+        sale(TESTIMONIALS, BlockParameter.number("limit")),
         sale(GUARANTEE),
         sale(PRICE).copy(maxOccurrences = 1),
-        sale("faq").copy(maxOccurrences = 1),
+        sale(FAQ).copy(maxOccurrences = 1),
         sale(CTA)
     )
 
@@ -35,6 +35,8 @@ class SalesBlockTypes : BlockTypeProvider {
         const val HERO = "hero"
         const val GUARANTEE = "guarantee"
         const val PRICE = "price"
+        const val TESTIMONIALS = "testimonials"
+        const val FAQ = "faq"
         const val CTA = "cta"
     }
 }

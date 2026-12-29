@@ -1,0 +1,184 @@
+package org.xbery.artbeams.salespages.controller
+
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.mockk.every
+import io.mockk.mockk
+import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.ui.freemarker.FreeMarkerTemplateUtils
+import org.springframework.web.servlet.ModelAndView
+import org.springframework.web.util.HtmlUtils
+import org.xbery.artbeams.articles.domain.Article
+import org.xbery.artbeams.articles.service.ArticleService
+import org.xbery.artbeams.blocks.service.BlockParser
+import org.xbery.artbeams.blocks.service.BlockRenderer
+import org.xbery.artbeams.blocks.service.BlockTypeRegistry
+import org.xbery.artbeams.blocks.service.GeneralBlockTypes
+import org.xbery.artbeams.blocks.service.StrictMarkdown
+import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
+import org.xbery.artbeams.faq.domain.FaqEntityType
+import org.xbery.artbeams.faq.domain.FaqEntry
+import org.xbery.artbeams.faq.service.FaqService
+import org.xbery.artbeams.localisation.repository.LocalisationRepository
+import org.xbery.artbeams.prices.domain.Price
+import org.xbery.artbeams.products.controller.ProductPageController
+import org.xbery.artbeams.products.domain.Product
+import org.xbery.artbeams.products.service.ProductPageService
+import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.salespages.service.SalesBlockTypes
+import org.xbery.artbeams.salespages.service.SalesPageService
+import org.xbery.artbeams.testimonials.domain.Testimonial
+import org.xbery.artbeams.testimonials.service.TestimonialService
+import java.io.File
+import java.math.BigDecimal
+
+/**
+ * Page of a product made of blocks, rendered by the real templates.
+ * @author Radek Beran
+ */
+class SalesPageTest :
+    StringSpec({
+        val context = AnnotationConfigApplicationContext(FreeMarkerTestConfiguration::class.java)
+        val freeMarker = context.getBean(freemarker.template.Configuration::class.java).apply { outputEncoding = "UTF-8" }
+        afterSpec { context.close() }
+
+        val xlat = FreeMarkerTestConfiguration.defaultLocalisations() + mapOf("website.name" to "Example", "author.name" to "Radek Beran")
+        val product = Product.Empty.copy(
+            common = AssetAttributes.EMPTY.copy(id = "p1"),
+            slug = "kniha",
+            title = "Kniha o spánku",
+            image = "/media/kniha.webp",
+            priceRegular = Price(BigDecimal("490"), "CZK")
+        )
+        val currentWords = checkNotNull(javaClass.getResource("/products/sales-page-words.txt")).readText().lines().filter { it.isNotBlank() }
+
+        fun section(from: String, to: String) = currentWords.subList(currentWords.indexOf(from) + 1, currentWords.indexOf(to))
+
+        fun String.withoutQuotes() = removePrefix("\"").removeSuffix("\"")
+
+        val currentFaqs = section("Nejčastější dotazy", "Proč vám mohu pomoci?").chunked(2).map { (question, answer) ->
+            FaqEntry(AssetAttributes.EMPTY, FaqEntityType.PRODUCT, "p1", question.withoutQuotes(), answer)
+        }
+        val currentTestimonials = section("Co říkají naši čtenáři", "Nejčastější dotazy").chunked(3).map { (_, name, text) ->
+            Testimonial(AssetAttributes.EMPTY, "p1", name, text.withoutQuotes(), "/static/images/testimonial.jpg", true, 0)
+        }
+
+        fun show(text: String, product: Product, faqs: List<FaqEntry> = currentFaqs): String {
+            val article = Article.Empty.copy(slug = "kniha", title = "Kniha", editor = "blocks", bodyEdited = text, showOnBlog = true)
+            val localisations = mockk<LocalisationRepository> { every { getEntries() } returns xlat }
+            val controller = ProductPageController(
+                mockk<ControllerComponents>(relaxed = true),
+                mockk<ProductService> { every { findBySlug("kniha") } returns product },
+                ProductPageService(
+                    mockk<ArticleService> { every { findBySlugPublic("kniha") } returns article },
+                    mockk<FaqService> { every { findByEntity(any(), any()) } returns faqs },
+                    localisations
+                ),
+                SalesPageService(
+                    BlockParser(BlockTypeRegistry(listOf(GeneralBlockTypes(), SalesBlockTypes()))),
+                    BlockRenderer(StrictMarkdown()),
+                    mockk<TestimonialService> { every { findPublished("p1") } returns currentTestimonials }
+                )
+            )
+            val page = controller.productDetail(MockHttpServletRequest(), "kniha") as ModelAndView
+            val model = page.model + mapOf(
+                "_csrf" to mapOf("parameterName" to "_csrf", "token" to "csrf-token", "headerName" to "X-CSRF"),
+                "_cspNonce" to "n",
+                "_url" to "http://localhost/produkt/kniha",
+                "_urlBase" to "http://localhost",
+                "_loggedUser" to null,
+                "xlat" to xlat
+            )
+            return FreeMarkerTemplateUtils.processTemplateIntoString(freeMarker.getTemplate("${page.viewName}.ftl"), model)
+        }
+
+        fun main(html: String) = html.substringAfter("<main").substringAfter(">").substringBefore("</main>")
+
+        fun words(html: String): List<String> = HtmlUtils
+            .htmlUnescape(
+                main(html)
+                    .replace(Regex("<!--.*?-->|<(script|style|svg)\\b.*?</\\1>", RegexOption.DOT_MATCHES_ALL), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .replace(Regex("</(h[1-6]|p|li|a|span|div|section|figcaption)>"), "\n")
+                    .replace(Regex("<[^>]+>"), "")
+            ).lines()
+            .map { it.replace('\u00a0', ' ').trim() }
+            .filter { it.isNotEmpty() }
+
+        val sleepPage = checkNotNull(javaClass.getResource("/salespages/sleep-ebook.md")).readText()
+
+        "prepared text of the sleep page has the same words as the current page" {
+            val notice = "Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!"
+            val expected = currentWords.filterNot { it.startsWith("[") }.map { it.replace("{purchase}", notice) }
+
+            // The name of the author is under the photo, which is now before the heading.
+            val name = "Radek Beran"
+            val heading = expected.indexOf("Proč vám mohu pomoci?")
+            expected[heading + 1] shouldBe name
+            words(show(sleepPage, product)) shouldBe (expected.take(heading) + name + expected[heading] + expected.drop(heading + 2))
+        }
+
+        "main heading is the promise and the inline style is never used" {
+            val html = main(show(sleepPage, product))
+
+            Regex("<h1>(.*?)</h1>").findAll(html).map { it.groupValues[1] }.toList() shouldBe
+                listOf("Zbavte se nekvalitního spánku a získejte zpět svou vitalitu!")
+            html shouldNotContain "style=\""
+            html shouldNotContain "blog-main"
+        }
+
+        "icons used in texts are on the page" {
+            val html = show(sleepPage, product)
+            Regex("href=\"#(icon-[^\"]+)\"")
+                .findAll(main(html))
+                .map { it.groupValues[1] }
+                .filter { "id=\"$it\"" !in html }
+                .toList()
+                .shouldBeEmpty()
+        }
+
+        "purchase button has the price" {
+            val page = "::: offer button=\"Koupit <b>\" buttonPrice=\"true\"\n:::\n::: hero\n# A\n\n### Cena\nBonus\n:::\n::: cta\n:::"
+            val html = show(page, product.copy(availableForSale = true))
+
+            html shouldContain "href=\"/produkt/kniha/objednavka\""
+            words(html) shouldBe listOf("Kniha o spánku", "A", "Cena", "490 Kč", "Bonus", "Koupit <b>", "490 Kč", "Koupit <b>")
+            words(show(page, product)) shouldBe listOf("Kniha o spánku", "A")
+        }
+
+        "free product has one form" {
+            val html = main(show("::: hero\n# A\n:::\n::: cta\n:::", product.copy(priceRegular = Price.ZERO)))
+
+            html.split("id=\"formular\"").size shouldBe 2
+            html shouldContain "<a href=\"#formular\""
+        }
+
+        "photo from media is loaded in the size that is needed" {
+            val html = main(show("::: hero layout=\"background\"\n# A\n:::\n::: images\n![B](/media/b.webp#left \"T\")\n:::", product))
+
+            html shouldContain "/media/kniha.webp?size=800 800w"
+            html shouldContain "src=\"/media/b.webp\""
+            html shouldContain "<figcaption>T</figcaption>"
+        }
+
+        "questions are in data for search engines only when visitors see them" {
+            show("::: faq\n:::", product) shouldContain "\"@type\": \"FAQPage\""
+            show("Text", product) shouldNotContain "\"@type\": \"FAQPage\""
+        }
+
+        "every block has its look" {
+            val html = main(show(File("src/test/resources/salespages/all-blocks.md").readText(), product.copy(availableForSale = true)))
+
+            (GeneralBlockTypes().types + SalesBlockTypes().types)
+                .map { it.name }
+                .minus("offer")
+                .filter { "b-type-$it" !in html }
+                .shouldBeEmpty()
+        }
+    })

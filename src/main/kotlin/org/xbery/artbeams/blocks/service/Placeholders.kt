@@ -11,7 +11,10 @@ object Placeholders {
 
     /** Replaces known placeholders. The values are escaped, so they cannot add HTML. Unknown placeholders stay in the text. */
     fun replace(html: String, values: Map<String, String>): String =
-        PLACEHOLDER.replace(html) { match -> values[match.name()]?.let { HtmlUtils.htmlEscape(it, Charsets.UTF_8.name()) } ?: match.value }
+        replaceInText(html, values.mapValues { HtmlUtils.htmlEscape(it.value, Charsets.UTF_8.name()) })
+
+    /** The same for a plain text that a template escapes later. */
+    fun replaceInText(text: String, values: Map<String, String>): String = PLACEHOLDER.replace(text) { values[it.name()] ?: it.value }
 
     private fun MatchResult.name(): String = groupValues[1].trim()
 }
