@@ -15,6 +15,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="author" content="${xlat['author.name']?no_esc}" />
 
+  <#-- Verification of the owner in Seznam Webmaster, only on the homepage -->
+  <#if seznamVerificationCode??>
+  <meta name="seznam-wmt" content="${seznamVerificationCode}">
+  </#if>
+
   <#-- Preconnect to external domains for faster resource loading -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

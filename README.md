@@ -88,6 +88,9 @@ E-mails use `web.name` from `/admin/config`.
 - IndexNow: saved public articles and products are announced to search engines (Seznam, Bing) in background. Set the environment
   variable `INDEXNOW_KEY` (8 to 128 characters a-z, A-Z, 0-9, dash) to switch it on, e.g. `openssl rand -hex 16`.
   The key file is served as `/{key}.txt`. The key is public by design, `web.baseUrl` must be the public URL.
+- Seznam Webmaster: set `seznam.webmaster.verification` in `/admin/config` to the code generated at https://reporter.seznam.cz/wm
+  (or to the whole meta tag). The homepage then has `<meta name="seznam-wmt" content="<code>">`, without a restart.
+  Only the last generated code is valid. Keep it there, Seznam repeats the check. Without the key there is no tag.
 
 ## Health check
 
