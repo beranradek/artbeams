@@ -147,6 +147,9 @@ encryption, encoding and hashing security utilities; date and text utilities.
 
 Build using `./gradlew clean build`
 
+Tests with a PostgreSQL database in Docker are heavy, so they are skipped by default. Run them after a change of the database, repositories
+or queries: `ARTBEAMS_DB_TESTS=true ./gradlew test` (needs Docker). GitHub always runs them before a merge and before a deploy.
+
 Security constraints in `build.gradle` keep Commons Lang on the build classpath and Okio/OkHttp in
 application configurations at fixed-safe minimum versions; review them when upgrading their parent libraries.
 
@@ -238,7 +241,7 @@ How to run the workflow:
 What the workflow does:
 
 - checks out the full Git history (`fetch-depth: 0`) because Heroku rejects pushes from shallow clones
-- runs `./gradlew build`
+- runs `./gradlew build` with `ARTBEAMS_DB_TESTS=true`, so also tests with a database
 - verifies access to the target Heroku app with `heroku apps:info`
 - deploys with `git push heroku HEAD:main`
 - waits until the release succeeds and the website is healthy with the deployed commit, otherwise the workflow fails.

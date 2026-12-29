@@ -10,7 +10,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import org.testcontainers.DockerClientFactory
 import org.testcontainers.postgresql.PostgreSQLContainer
 import java.io.File
 import java.sql.Connection
@@ -362,10 +361,14 @@ class DatabaseMigrationTest :
     })
 
 /**
- * Skips the test where Docker is not available (build on Heroku, some local machines).
- * On CI the test always runs, so a missing Docker cannot hide a difference of schemas.
+ * Runs tests with a database in Docker only when the environment variable [VARIABLE] is "true". They are heavy, so the default is to skip them.
+ * GitHub CI and the build before a deploy set the variable, the build on Heroku does not. When it is set and Docker is not available,
+ * the tests fail, so a missing Docker cannot hide a mistake.
  */
 class DockerCondition : Condition {
-    override fun evaluate(kclass: KClass<out Spec>): Boolean =
-        System.getenv("GITHUB_ACTIONS") == "true" || DockerClientFactory.instance().isDockerAvailable
+    override fun evaluate(kclass: KClass<out Spec>): Boolean = System.getenv(VARIABLE) == "true"
+
+    companion object {
+        const val VARIABLE = "ARTBEAMS_DB_TESTS"
+    }
 }
