@@ -31,6 +31,7 @@ class ArticleAdminControllerModelTest {
         val controller =
             ArticleAdminController(
                 articleService,
+                mockk(relaxed = true),
                 categoryRepository,
                 articleImageRepository,
                 courseRepository,

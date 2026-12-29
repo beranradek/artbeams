@@ -12,6 +12,7 @@ import org.jooq.impl.Internal
 import org.jooq.impl.QOM.ForeignKeyRule
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.Articles
+import org.xbery.artbeams.jooq.schema.tables.ArticlesArchive
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
 import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
@@ -45,6 +46,7 @@ import org.xbery.artbeams.jooq.schema.tables.UserProduct
 import org.xbery.artbeams.jooq.schema.tables.UserRole
 import org.xbery.artbeams.jooq.schema.tables.Users
 import org.xbery.artbeams.jooq.schema.tables.records.AntispamQuizRecord
+import org.xbery.artbeams.jooq.schema.tables.records.ArticlesArchiveRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ArticlesRecord
 import org.xbery.artbeams.jooq.schema.tables.records.AuthCodeRecord
 import org.xbery.artbeams.jooq.schema.tables.records.BackgroundTasksRecord
@@ -87,6 +89,7 @@ import org.xbery.artbeams.jooq.schema.tables.records.UsersRecord
 
 val CONSTRAINT_2: UniqueKey<AntispamQuizRecord> = Internal.createUniqueKey(AntispamQuiz.ANTISPAM_QUIZ, DSL.name("CONSTRAINT_2"), arrayOf(AntispamQuiz.ANTISPAM_QUIZ.QUESTION), true)
 val CONSTRAINT_B: UniqueKey<ArticlesRecord> = Internal.createUniqueKey(Articles.ARTICLES, DSL.name("CONSTRAINT_B"), arrayOf(Articles.ARTICLES.ID), true)
+val CONSTRAINT_C: UniqueKey<ArticlesArchiveRecord> = Internal.createUniqueKey(ArticlesArchive.ARTICLES_ARCHIVE, DSL.name("CONSTRAINT_C"), arrayOf(ArticlesArchive.ARTICLES_ARCHIVE.ID), true)
 val AUTH_CODE_PKEY: UniqueKey<AuthCodeRecord> = Internal.createUniqueKey(AuthCode.AUTH_CODE, DSL.name("auth_code_pkey"), arrayOf(AuthCode.AUTH_CODE.CODE, AuthCode.AUTH_CODE.PURPOSE, AuthCode.AUTH_CODE.USER_ID), true)
 val CONSTRAINT_7A: UniqueKey<BackgroundTasksRecord> = Internal.createUniqueKey(BackgroundTasks.BACKGROUND_TASKS, DSL.name("CONSTRAINT_7A"), arrayOf(BackgroundTasks.BACKGROUND_TASKS.ID), true)
 val CONSTRAINT_7A5: UniqueKey<BackgroundTasksRecord> = Internal.createUniqueKey(BackgroundTasks.BACKGROUND_TASKS, DSL.name("CONSTRAINT_7A5"), arrayOf(BackgroundTasks.BACKGROUND_TASKS.KIND, BackgroundTasks.BACKGROUND_TASKS.TASK_KEY), true)
@@ -112,7 +115,7 @@ val CONSTRAINT_7A1: UniqueKey<NewsSubscriptionRecord> = Internal.createUniqueKey
 val CONSTRAINT_7: UniqueKey<OrderItemsRecord> = Internal.createUniqueKey(OrderItems.ORDER_ITEMS, DSL.name("CONSTRAINT_7"), arrayOf(OrderItems.ORDER_ITEMS.ID), true)
 val CONSTRAINT_C3: UniqueKey<OrdersRecord> = Internal.createUniqueKey(Orders.ORDERS, DSL.name("CONSTRAINT_C3"), arrayOf(Orders.ORDERS.ID), true)
 val CONSTRAINT_E5: UniqueKey<ProductCourseRecord> = Internal.createUniqueKey(ProductCourse.PRODUCT_COURSE, DSL.name("CONSTRAINT_E5"), arrayOf(ProductCourse.PRODUCT_COURSE.PRODUCT_ID, ProductCourse.PRODUCT_COURSE.COURSE_ID), true)
-val CONSTRAINT_C: UniqueKey<ProductsRecord> = Internal.createUniqueKey(Products.PRODUCTS, DSL.name("CONSTRAINT_C"), arrayOf(Products.PRODUCTS.ID), true)
+val CONSTRAINT_C4: UniqueKey<ProductsRecord> = Internal.createUniqueKey(Products.PRODUCTS, DSL.name("CONSTRAINT_C4"), arrayOf(Products.PRODUCTS.ID), true)
 val CONSTRAINT_18: UniqueKey<RefundRequestsRecord> = Internal.createUniqueKey(RefundRequests.REFUND_REQUESTS, DSL.name("CONSTRAINT_18"), arrayOf(RefundRequests.REFUND_REQUESTS.ID), true)
 val CONSTRAINT_6: UniqueKey<RolesRecord> = Internal.createUniqueKey(Roles.ROLES, DSL.name("CONSTRAINT_6"), arrayOf(Roles.ROLES.ID), true)
 val CONSTRAINT_1B: UniqueKey<SearchIndexRecord> = Internal.createUniqueKey(SearchIndex.SEARCH_INDEX, DSL.name("CONSTRAINT_1B"), arrayOf(SearchIndex.SEARCH_INDEX.ID), true)
@@ -136,11 +139,11 @@ val CONSTRAINT_E9: ForeignKey<EmailWorkflowRunsRecord, EmailWorkflowsRecord> = I
 val CONSTRAINT_455: ForeignKey<EmailWorkflowStepsRecord, EmailWorkflowsRecord> = Internal.createForeignKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_455"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.WORKFLOW_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_D, arrayOf(EmailWorkflows.EMAIL_WORKFLOWS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)
 val CONSTRAINT_4559: ForeignKey<EmailWorkflowStepsRecord, EmailTemplatesRecord> = Internal.createForeignKey(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS, DSL.name("CONSTRAINT_4559"), arrayOf(EmailWorkflowSteps.EMAIL_WORKFLOW_STEPS.EMAIL_TEMPLATE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_1, arrayOf(EmailTemplates.EMAIL_TEMPLATES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val ORDER_FK: ForeignKey<OrderItemsRecord, OrdersRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("order_fk"), arrayOf(OrderItems.ORDER_ITEMS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
-val ORDERED_PRODUCT_FK: ForeignKey<OrderItemsRecord, ProductsRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("ordered_product_fk"), arrayOf(OrderItems.ORDER_ITEMS.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val ORDERED_PRODUCT_FK: ForeignKey<OrderItemsRecord, ProductsRecord> = Internal.createForeignKey(OrderItems.ORDER_ITEMS, DSL.name("ordered_product_fk"), arrayOf(OrderItems.ORDER_ITEMS.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C4, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_ORDER_FK: ForeignKey<RefundRequestsRecord, OrdersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_order_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.ORDER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C3, arrayOf(Orders.ORDERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val REFUND_REQUEST_USER_FK: ForeignKey<RefundRequestsRecord, UsersRecord> = Internal.createForeignKey(RefundRequests.REFUND_REQUESTS, DSL.name("refund_request_user_fk"), arrayOf(RefundRequests.REFUND_REQUESTS.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val USER_ACTIVITY_LOG_USER_FK: ForeignKey<UserActivityLogRecord, UsersRecord> = Internal.createForeignKey(UserActivityLog.USER_ACTIVITY_LOG, DSL.name("user_activity_log_user_fk"), arrayOf(UserActivityLog.USER_ACTIVITY_LOG.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
-val PRODUCT_FK: ForeignKey<UserProductRecord, ProductsRecord> = Internal.createForeignKey(UserProduct.USER_PRODUCT, DSL.name("product_fk"), arrayOf(UserProduct.USER_PRODUCT.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
+val PRODUCT_FK: ForeignKey<UserProductRecord, ProductsRecord> = Internal.createForeignKey(UserProduct.USER_PRODUCT, DSL.name("product_fk"), arrayOf(UserProduct.USER_PRODUCT.PRODUCT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C4, arrayOf(Products.PRODUCTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val USER_FK: ForeignKey<UserProductRecord, UsersRecord> = Internal.createForeignKey(UserProduct.USER_PRODUCT, DSL.name("user_fk"), arrayOf(UserProduct.USER_PRODUCT.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val FK_ROLE_ID: ForeignKey<UserRoleRecord, RolesRecord> = Internal.createForeignKey(UserRole.USER_ROLE, DSL.name("fk_role_id"), arrayOf(UserRole.USER_ROLE.ROLE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6, arrayOf(Roles.ROLES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val FK_USER_ID: ForeignKey<UserRoleRecord, UsersRecord> = Internal.createForeignKey(UserRole.USER_ROLE, DSL.name("fk_user_id"), arrayOf(UserRole.USER_ROLE.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)

@@ -8,6 +8,7 @@ package org.xbery.artbeams.jooq.schema.tables.references
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
+import org.xbery.artbeams.jooq.schema.tables.ArticlesArchive
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
 import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
@@ -57,6 +58,11 @@ val ARTICLE_CATEGORY: ArticleCategory = ArticleCategory.ARTICLE_CATEGORY
  * The table <code>articles</code>.
  */
 val ARTICLES: Articles = Articles.ARTICLES
+
+/**
+ * The table <code>articles_archive</code>.
+ */
+val ARTICLES_ARCHIVE: ArticlesArchive = ArticlesArchive.ARTICLES_ARCHIVE
 
 /**
  * The table <code>auth_code</code>.

@@ -50,6 +50,9 @@ INSERT INTO config (entry_key, entry_value) VALUES ('admin.notification.email', 
 -- Optional verification code of Seznam Webmaster (public, content of the seznam-wmt meta tag on the homepage)
 -- INSERT INTO config (entry_key, entry_value) VALUES ('seznam.webmaster.verification', 'FILL IN CODE');
 
+-- Optional minimal age of an article text to be archived when a new text replaces it, default 1d. Examples: 12h, 0s (each change)
+-- INSERT INTO config (entry_key, entry_value) VALUES ('article.archive.minTextAge', '1d');
+
 -- System prompt for the article editing agent (in Czech)
 -- This prompt instructs the AI on how to assist with article editing
 INSERT INTO config (entry_key, entry_value)

@@ -35,7 +35,7 @@ import org.jooq.impl.TableImpl
 import org.xbery.artbeams.common.persistence.jooq.converter.InstantConverter
 import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_PRODUCTS_SLUG
-import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C
+import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_C4
 import org.xbery.artbeams.jooq.schema.keys.ORDERED_PRODUCT_FK
 import org.xbery.artbeams.jooq.schema.keys.PRODUCT_FK
 import org.xbery.artbeams.jooq.schema.tables.OrderItems.OrderItemsPath
@@ -203,7 +203,7 @@ open class Products(
     }
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_PRODUCTS_SLUG)
-    override fun getPrimaryKey(): UniqueKey<ProductsRecord> = CONSTRAINT_C
+    override fun getPrimaryKey(): UniqueKey<ProductsRecord> = CONSTRAINT_C4
 
     private lateinit var _orderItems: OrderItemsPath
 

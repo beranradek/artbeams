@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
+import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.evernote.service.EvernoteImporter
@@ -24,7 +25,7 @@ open class EvernoteImportController(
     @GetMapping("/import")
     fun evernoteImport(request: HttpServletRequest): Any {
         val model = try {
-            val articles = evernoteImporter.importArticles()
+            val articles = evernoteImporter.importArticles(common.getLoggedUser(request)?.id ?: AssetAttributes.EMPTY_ID)
             createModel(request, Pair("updatedArticles", articles))
         } catch (ex: Exception) {
             createModel(request, Pair("updatedArticles", listOf<Article>()), Pair("errorMessage", ex.toString()))

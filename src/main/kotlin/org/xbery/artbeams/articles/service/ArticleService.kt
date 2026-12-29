@@ -19,13 +19,20 @@ interface ArticleService {
     fun saveArticle(edited: EditedArticle, ctx: OperationCtx): Article?
 
     /**
+     * Replaces the text of the article by its archived version, as a normal save of the article does.
+     * The current text is always archived, also when it is new.
+     */
+    fun restoreArticleText(articleId: String, versionId: String, ctx: OperationCtx): Article?
+
+    /**
      * Loads edited article.
      *
      * @param id article id
      * @param updateWithExternalData true if article with possible external identifier should be updated with external data during the loading
+     * @param ctx context with the user who becomes the author of a text updated with external data
      * @throws UnauthorizedException if user is not authorized to access Google documents or authorization has expired
      */
-    fun findEditedArticle(id: String, updateWithExternalData: Boolean): EditedArticle
+    fun findEditedArticle(id: String, updateWithExternalData: Boolean, ctx: OperationCtx): EditedArticle
 
     fun findBySlug(slug: String): Article?
 

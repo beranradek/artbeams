@@ -24,6 +24,10 @@ class TestDatabase : AutoCloseable {
     private val postgres = PostgreSQLContainer("postgres:17").apply { start() }
     private val dataSource = DriverManagerDataSource(postgres.jdbcUrl, postgres.username, postgres.password)
 
+    /** URL for a direct connection, with credentials. */
+    val connectionUrl: String = postgres.jdbcUrl +
+        (if ('?' in postgres.jdbcUrl) "&" else "?") + "user=${postgres.username}&password=${postgres.password}"
+
     val dsl: DSLContext = DefaultDSLContext(DataSourceConnectionProvider(TransactionAwareDataSourceProxy(dataSource)), SQLDialect.POSTGRES)
     private val transactionManager: TransactionManager = DataSourceTransactionManager(dataSource)
     val transactions = TransactionTemplate(transactionManager as DataSourceTransactionManager)

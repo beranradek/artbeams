@@ -1,8 +1,13 @@
 <#import "/adminLayout.ftl" as layout>
 <#import "/forms.ftl" as forms>
+<#import "/adminComponents.ftl" as c>
 <@layout.page>
 <#if errorMessage??>
   <div class="alert alert-danger" role="alert">${errorMessage}</div>
+</#if>
+
+<#if infoMessage??>
+  <div class="alert alert-info" role="status">${infoMessage}</div>
 </#if>
 
 <#assign fields = editForm.fields>
@@ -36,7 +41,12 @@
   <div class="row">
     <div class="col-sm-6">
         <button type="submit" name="save" accesskey="s" class="btn btn-secondary btn-sm align-right">Save</button>
-        <div class="align-left"><label for="markdown-content">Article body</label></div>
+        <div class="align-left d-flex align-items-center gap-2">
+          <label for="markdown-content">Article body</label>
+          <#if hasHistory!false>
+            <a href="/admin/articles/${fields.id.value}/history" id="article-history-link" class="admin-icon-btn" title="History of the text" aria-label="History of the text"><@c.icon "history"/></a>
+          </#if>
+        </div>
         <div id="markdown-toolbar" class="md-toolbar" role="toolbar" aria-label="Markdown formatting"></div>
         <textarea name="${fields.bodyEdited.name}" id="markdown-content" class="md-toolbar-textarea" rows="32">${fields.bodyEdited.value!}</textarea>
         <button type="submit" name="save" accesskey="s" class="btn btn-secondary btn-sm align-right">Save</button>
@@ -207,6 +217,17 @@ ready(function() {
     }
     updateToolbarVisibility();
 });
+
+var historyLink = document.getElementById('article-history-link');
+if (historyLink && editedContentElement) {
+    historyLink.addEventListener('click', function (ev) {
+        var inputs = Array.prototype.slice.call(editedContentElement.form.querySelectorAll('input[type="text"], textarea'));
+        var changed = inputs.some(function (input) { return input.value !== input.defaultValue; });
+        if (changed && !window.confirm('The article has changes that are not saved. Leave the editor without saving?')) {
+            ev.preventDefault();
+        }
+    });
+}
 
 var oldVal = "";
 function onMarkdownChange() {

@@ -10,6 +10,7 @@ import org.jooq.impl.DSL
 import org.jooq.impl.Internal
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
+import org.xbery.artbeams.jooq.schema.tables.ArticlesArchive
 import org.xbery.artbeams.jooq.schema.tables.AuthCode
 import org.xbery.artbeams.jooq.schema.tables.BackgroundTasks
 import org.xbery.artbeams.jooq.schema.tables.Categories
@@ -43,6 +44,7 @@ import org.xbery.artbeams.jooq.schema.tables.Users
 
 val IDX_ARTICLE_CATEGORY_ARTICLE_ID: Index = Internal.createIndex(DSL.name("idx_article_category_article_id"), ArticleCategory.ARTICLE_CATEGORY, arrayOf(ArticleCategory.ARTICLE_CATEGORY.ARTICLE_ID), false)
 val IDX_ARTICLE_CATEGORY_CATEGORY_ID: Index = Internal.createIndex(DSL.name("idx_article_category_category_id"), ArticleCategory.ARTICLE_CATEGORY, arrayOf(ArticleCategory.ARTICLE_CATEGORY.CATEGORY_ID), false)
+val IDX_ARTICLES_ARCHIVE_ARTICLE: Index = Internal.createIndex(DSL.name("idx_articles_archive_article"), ArticlesArchive.ARTICLES_ARCHIVE, arrayOf(ArticlesArchive.ARTICLES_ARCHIVE.ARTICLE_ID, ArticlesArchive.ARTICLES_ARCHIVE.VALID_TO.desc()), false)
 val IDX_ARTICLES_CREATED: Index = Internal.createIndex(DSL.name("idx_articles_created"), Articles.ARTICLES, arrayOf(Articles.ARTICLES.CREATED.desc()), false)
 val IDX_ARTICLES_CREATED_BY: Index = Internal.createIndex(DSL.name("idx_articles_created_by"), Articles.ARTICLES, arrayOf(Articles.ARTICLES.CREATED_BY), false)
 val IDX_ARTICLES_DRAFT: Index = Internal.createIndex(DSL.name("idx_articles_draft"), Articles.ARTICLES, arrayOf(Articles.ARTICLES.DRAFT), false)
