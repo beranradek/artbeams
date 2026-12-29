@@ -47,12 +47,12 @@ class UserAccessServiceImpl(
     )
 
     override fun getUserAccessReport(request: HttpServletRequest): UserAccessReport {
-        val userAgent = request.getHeader(HttpHeaders.USER_AGENT)
+        val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
         return createUserAccessReport(userAgent)
     }
 
     override fun saveUserAccess(entityKey: EntityKey, request: HttpServletRequest): UserAccessReport {
-        val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
+        val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
         val report = createUserAccessReport(userAgent)
         if (!report.crawler) {
             registerUserAccess(entityKey, request.remoteAddr, userAgent)
@@ -119,6 +119,8 @@ class UserAccessServiceImpl(
     }
 
     private fun createUserAccessReport(userAgent: String): UserAccessReport {
+        // Reason: every browser sends the header, a client without it is a script.
+        if (userAgent.isBlank()) return UserAccessReport(crawler = true, mobileDevice = false)
         val capabilities: Capabilities = parser.parse(userAgent)
         val crawler: Boolean = parseBooleanField(capabilities, BrowsCapField.IS_CRAWLER)
         val mobileDevice: Boolean = parseBooleanField(capabilities, BrowsCapField.IS_MOBILE_DEVICE)

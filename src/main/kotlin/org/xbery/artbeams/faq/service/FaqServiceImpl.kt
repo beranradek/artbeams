@@ -92,6 +92,8 @@ class FaqServiceImpl(
         )
     }
 
+    // Reason: the parameters do not contain the entity, and the cache is small and changes only in the administration.
+    @CacheEvict(value = [FaqEntry.CACHE_NAME], allEntries = true)
     override fun update(ctx: OperationCtx, id: String, question: String, answer: String, sortOrder: Int): FaqEntry {
         val existing = faqEntryRepository.requireById(id)
         val userId = ctx.loggedUser?.id ?: "SYSTEM"
@@ -103,21 +105,9 @@ class FaqServiceImpl(
                 answer = answer.trim(),
                 sortOrder = sortOrder
             )
-        val stored = faqEntryRepository.update(updated)
-        // Cache eviction needs entity context, do it explicitly.
-        evictEntityCache(existing.entityType, existing.entityId)
-        return stored
+        return faqEntryRepository.update(updated)
     }
 
-    override fun delete(ctx: OperationCtx, id: String): Boolean {
-        val existing = faqEntryRepository.findById(id) ?: return false
-        val deleted = faqEntryRepository.deleteById(id)
-        evictEntityCache(existing.entityType, existing.entityId)
-        return deleted
-    }
-
-    @CacheEvict(value = [FaqEntry.CACHE_NAME], key = "#entityType.name() + ':' + #entityId")
-    fun evictEntityCache(entityType: FaqEntityType, entityId: String) {
-        // Intentionally empty: annotation-driven eviction only.
-    }
+    @CacheEvict(value = [FaqEntry.CACHE_NAME], allEntries = true)
+    override fun delete(ctx: OperationCtx, id: String): Boolean = faqEntryRepository.deleteById(id)
 }

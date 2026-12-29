@@ -41,7 +41,7 @@ class CommentController(
         } else {
             val edited: EditedComment = formData.data
             val ipAddress: String = request.remoteAddr
-            val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT)
+            val userAgent: String = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
             val recaptchaResult = recaptchaService.verifyRecaptcha(request)
             if (!recaptchaResult.success) {
                 logger.warn("Captcha token was incorrect, score=${recaptchaResult.score}, for comment of entity ${edited.entityId}")
