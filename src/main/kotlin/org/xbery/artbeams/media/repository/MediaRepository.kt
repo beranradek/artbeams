@@ -283,6 +283,17 @@ class MediaRepository(
         findData(conn, selectedId)?.let { selected.withData(it) }
     }
 
+    /** Returns those of given names that exist. */
+    open fun findExistingNames(filenames: Set<String>): Set<String> {
+        if (filenames.isEmpty()) return emptySet()
+        return dataSource.connection.use { conn ->
+            conn.prepareStatement("SELECT DISTINCT filename FROM media WHERE filename = ANY(?)").use { ps ->
+                ps.setArray(1, conn.createArrayOf("text", filenames.toTypedArray()))
+                ps.executeQuery().use { rs -> buildSet { while (rs.next()) add(rs.getString("filename")) } }
+            }
+        }
+    }
+
     private fun findData(conn: Connection, id: String): ByteArray? = conn.prepareStatement("SELECT data FROM media WHERE id = ?").use { ps ->
         ps.setString(1, id)
         ps.executeQuery().use { rs -> if (rs.next()) rs.getBytes("data") else null }

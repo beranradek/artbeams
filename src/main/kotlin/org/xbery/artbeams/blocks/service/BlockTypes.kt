@@ -31,20 +31,32 @@ class BlockTypeRegistry(
 class GeneralBlockTypes : BlockTypeProvider {
     override val types: List<BlockType> = listOf(
         TEXT,
-        layout("band", BlockParameter.image("image"), BlockParameter.choice("height", "s", "m"), BlockParameter.focus()),
-        layout("images", BlockParameter.choice("layout", "row", "wide")).copy(imageCount = 1..4),
-        layout("cards", BlockParameter.choice("layout", "grid", "list")).copy(itemCount = 1..12),
-        layout("checklist", BlockParameter.choice("columns", "1", "2")),
-        layout("facts").copy(itemCount = 3..4),
-        layout("author", BlockParameter.image("photo")),
-        layout("promise", BlockParameter.image("photo"))
+        layout(
+            "band",
+            "Photo from edge to edge with a short text over it",
+            BlockParameter.image("image"),
+            BlockParameter.choice("height", "s", "m"),
+            BlockParameter.focus()
+        ),
+        layout("images", "1 to 4 photos next to each other", BlockParameter.choice("layout", "row", "wide")).copy(imageCount = 1..4),
+        layout("cards", "Cards with a heading, an icon and a text", BlockParameter.choice("layout", "grid", "list")).copy(itemCount = 1..12),
+        layout("checklist", "List with check marks", BlockParameter.choice("columns", "1", "2")),
+        layout("facts", "Strip of 3 or 4 short facts").copy(itemCount = 3..4),
+        layout("author", "Text about the author with a photo", BlockParameter.image("photo")),
+        layout("promise", "Personal promise with a photo", BlockParameter.image("photo"))
     )
 
-    private fun layout(name: String, vararg parameters: BlockParameter) =
-        BlockType(name, BlockGroup.LAYOUT, BlockPlacement.EVERYWHERE, parameters.toList())
+    private fun layout(name: String, description: String, vararg parameters: BlockParameter) =
+        BlockType(name, BlockGroup.LAYOUT, BlockPlacement.EVERYWHERE, description, parameters.toList())
 
     companion object {
         /** Also a text outside of all blocks. */
-        val TEXT = BlockType("text", BlockGroup.CONTENT, BlockPlacement.EVERYWHERE, listOf(BlockParameter.choice("lead", "true", "false")))
+        val TEXT = BlockType(
+            "text",
+            BlockGroup.CONTENT,
+            BlockPlacement.EVERYWHERE,
+            "Ordinary text, with lead=\"true\" in larger letters",
+            listOf(BlockParameter.choice("lead", "true", "false"))
+        )
     }
 }

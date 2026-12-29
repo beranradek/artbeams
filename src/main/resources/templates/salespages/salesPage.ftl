@@ -2,7 +2,7 @@
 <#import "/newWebLayout.ftl" as layout>
 <#import "/blocks/blocks.ftl" as blocks>
 <#import "/salespages/salesBlocks.ftl" as salesBlocks>
-<@layout.page pageStyles="/static/css/blocks.css?v1" fullWidth=true>
+<@layout.page fullWidth=true>
 <div class="blocks sales-page">
   <#list salesPage.sections as block>
     <@blocks.show block=block authorName=xlat['author.name']!"">

@@ -18,14 +18,20 @@ class BlockRenderer(
     /**
      * @param blocks blocks that will be shown, the background of sections alternates in their order
      * @param placeholders values of placeholders; empty when placeholders are an ordinary text
+     * @param isToneAlternating false when all sections are white, only the author can choose another background
      */
-    fun render(blocks: List<Block>, linkDefinitions: String, placeholders: Map<String, String> = emptyMap()): List<BlockView> {
+    fun render(
+        blocks: List<Block>,
+        linkDefinitions: String,
+        placeholders: Map<String, String> = emptyMap(),
+        isToneAlternating: Boolean = true
+    ): List<BlockView> {
         var isTint = true
         return blocks.map { block ->
             val tone = if (block.type.name in WITHOUT_TONE) {
                 null
             } else {
-                (block.parameter("tone") ?: if (isTint) WHITE else TINT).also { isTint = it == TINT }
+                (block.parameter("tone") ?: if (isTint || !isToneAlternating) WHITE else TINT).also { isTint = it == TINT }
             }
             BlockView(
                 type = block.type.name,

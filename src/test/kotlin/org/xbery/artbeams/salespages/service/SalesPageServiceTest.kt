@@ -11,6 +11,7 @@ import org.xbery.artbeams.blocks.service.BlockRenderer
 import org.xbery.artbeams.blocks.service.BlockTypeRegistry
 import org.xbery.artbeams.blocks.service.GeneralBlockTypes
 import org.xbery.artbeams.blocks.service.StrictMarkdown
+import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.salespages.domain.OfferState
@@ -26,7 +27,8 @@ class SalesPageServiceTest :
         val service = SalesPageService(
             BlockParser(BlockTypeRegistry(listOf(GeneralBlockTypes(), SalesBlockTypes()))),
             BlockRenderer(StrictMarkdown()),
-            testimonialService
+            testimonialService,
+            mockk<FaqService> { every { findByEntity(any(), any()) } returns emptyList() }
         )
         val product = Product.Empty.copy(title = "Kniha <A>", priceRegular = Price(BigDecimal("1490.0000"), "CZK"), availableForSale = true)
 
@@ -95,6 +97,12 @@ class SalesPageServiceTest :
                 it.notice shouldContain "<strong>Brzy</strong>"
             }
             service.createPage(product, text, false, OfferState.COMING_SOON).offer.state shouldBe OfferState.COMING_SOON
+        }
+
+        "stored HTML has all texts without data of the product and without the notice" {
+            val html = service.toSimpleHtml("::: offer\nBrzy\n:::\n::: hero\n# A {{price}}\n### Box *x*\nB\n:::\n<b>C</b>")
+
+            html.replace("\n", "") shouldBe "<h1>A {{price}}</h1><h3>Box <em>x</em></h3><p>B</p><p>&lt;b&gt;C&lt;/b&gt;</p>"
         }
 
         "text with mistakes is shown" {

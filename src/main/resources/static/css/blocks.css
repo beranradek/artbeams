@@ -774,3 +774,23 @@
     transform: translateY(18px);
   }
 }
+
+/* Blocks inside of an ordinary article. The article has its own white box with padding and a narrow column. */
+.blocks--article {
+  --b-space: 2rem;
+  --b-gutter: 0;
+
+  background: #fff;
+}
+
+.blocks--article .b-section--white {
+  padding-block: 1rem;
+}
+
+.blocks--article .b-section--tint,
+.blocks--article .b-band {
+  --b-gutter: 1.25rem;
+
+  margin-block: 1rem;
+  border-radius: var(--b-radius);
+}

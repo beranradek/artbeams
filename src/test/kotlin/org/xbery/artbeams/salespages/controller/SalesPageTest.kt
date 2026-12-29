@@ -83,7 +83,8 @@ class SalesPageTest :
                 SalesPageService(
                     BlockParser(BlockTypeRegistry(listOf(GeneralBlockTypes(), SalesBlockTypes()))),
                     BlockRenderer(StrictMarkdown()),
-                    mockk<TestimonialService> { every { findPublished("p1") } returns currentTestimonials }
+                    mockk<TestimonialService> { every { findPublished("p1") } returns currentTestimonials },
+                    mockk()
                 )
             )
             val page = controller.productDetail(MockHttpServletRequest(), "kniha") as ModelAndView

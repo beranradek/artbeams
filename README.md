@@ -21,6 +21,7 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * Simple client zone for customers to view their purchased products.
 * History of article texts: the previous text is archived before a change, administrators can compare it with the current text and
   restore it. See [docs/ARTICLE_TEXT_HISTORY.md](docs/ARTICLE_TEXT_HISTORY.md).
+* Articles and pages of products made of blocks, written in Markdown with a preview. See [docs/BLOCKS.md](docs/BLOCKS.md).
 * Google Doc integration - syncing article content with Google Doc content.
   Application is authorized to access content editor's Google documents via Google OAuth2.
 * Evernote integration using simple developer token 

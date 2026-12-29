@@ -2,9 +2,14 @@ package org.xbery.artbeams.salespages.service
 
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.blocks.domain.Block
+import org.xbery.artbeams.blocks.domain.BlockDocument
+import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.service.BlockParser
 import org.xbery.artbeams.blocks.service.BlockRenderer
 import org.xbery.artbeams.blocks.service.Placeholders
+import org.xbery.artbeams.faq.domain.FaqEntityType
+import org.xbery.artbeams.faq.domain.FaqEntry
+import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.salespages.domain.Offer
 import org.xbery.artbeams.salespages.domain.OfferState
@@ -19,7 +24,8 @@ import org.xbery.artbeams.testimonials.service.TestimonialService
 class SalesPageService(
     private val blockParser: BlockParser,
     private val blockRenderer: BlockRenderer,
-    private val testimonialService: TestimonialService
+    private val testimonialService: TestimonialService,
+    private val faqService: FaqService
 ) {
     /**
      * @param text text of the page, Markdown with blocks
@@ -43,6 +49,33 @@ class SalesPageService(
             testimonials = testimonials,
             formSection = if (state == OfferState.FREE) findFormSection(blocks) else null
         )
+    }
+
+    /** Returns warnings about blocks that visitors will not see, because the product has no data for them. */
+    fun findMissingData(product: Product, document: BlockDocument): List<BlockProblem> = document.blocks.mapNotNull { block ->
+        val message = when (block.type.name) {
+            SalesBlockTypes.TESTIMONIALS if testimonialService.findPublished(product.id).isEmpty() -> "The product has no published testimonials."
+            SalesBlockTypes.FAQ if findFaqs(product).isEmpty() -> "The product has no questions and answers."
+            SalesBlockTypes.GUARANTEE if (product.returnPeriodDays ?: 0) <= 0 -> "The product has no return period."
+            else -> null
+        }
+        message?.let { BlockProblem.warning(block.line, "Block \"${block.type.name}\" is not shown. $it") }
+    }
+
+    fun findFaqs(product: Product): List<FaqEntry> = faqService.findByEntity(FaqEntityType.PRODUCT, product.id)
+
+    /**
+     * Returns simple HTML of the texts, for places that need only the text of the article.
+     * Reason: data of the product stay as placeholders, a stored price would be old after its change.
+     */
+    fun toSimpleHtml(text: String): String {
+        val document = blockParser.parse(text)
+        val blocks = document.blocks.filter { it.type.name != SalesBlockTypes.OFFER }
+        return blockRenderer
+            .render(blocks, document.linkDefinitions)
+            .flatMap { block -> listOf(block.html) + block.items.map { "<h3>${it.title}</h3>\n${it.html}" } }
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
     }
 
     /** A section without its data would be only a heading, or it would promise something that is not true. */

@@ -240,6 +240,11 @@ ${websiteJsonLd?no_esc}
     <link href="${pageStyles}" type="text/css" rel="stylesheet">
   </#if>
 
+  <#-- Text with blocks can be on any page that shows an article -->
+  <#if ((article.editor)!"") == "blocks">
+    <link href="/static/css/blocks.css?v1" type="text/css" rel="stylesheet">
+  </#if>
+
   <#if pageStyles2?has_content>
     <link href="${pageStyles2}?v=2" type="text/css" rel="stylesheet">
   </#if>

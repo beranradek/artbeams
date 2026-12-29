@@ -111,10 +111,7 @@ abstract class BaseController(
     fun ajaxResponse(modelAndView: ModelAndView): ResponseEntity<String> {
         val headers = HttpHeaders()
         headers.contentType = MediaType.APPLICATION_JSON
-        val tplContent = processTemplateIntoString(
-            common.freemarkerConfig.getTemplate("${modelAndView.viewName}.ftl"),
-            modelAndView.model
-        )
+        val tplContent = renderToString(modelAndView)
         val body = ObjectMappers.DEFAULT_MAPPER.writeValueAsString(AjaxResponseBody(htmlContent = tplContent))
         return ResponseEntity(body, headers, HttpStatus.OK)
     }
@@ -209,11 +206,10 @@ abstract class BaseController(
 
     fun requestToOperationCtx(request: HttpServletRequest): OperationCtx = common.getOperationCtx(request)
 
-    private fun processTemplateIntoString(template: freemarker.template.Template, model: Any): String = FreeMarkerTemplateUtils
-        .processTemplateIntoString(
-            template,
-            model
-        )
+    protected fun renderToString(modelAndView: ModelAndView): String = FreeMarkerTemplateUtils.processTemplateIntoString(
+        common.freemarkerConfig.getTemplate("${modelAndView.viewName}.ftl"),
+        modelAndView.model
+    )
 
     companion object {
         val newsSubscriptionFormDef: FormMapping<NewsSubscriptionFormData> = NewsSubscriptionForm.definition

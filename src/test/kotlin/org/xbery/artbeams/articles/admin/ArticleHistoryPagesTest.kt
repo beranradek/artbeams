@@ -252,6 +252,8 @@ class ArticleHistoryPagesTest :
             ArticleAdminController(
                 services.articleService,
                 services.historyService,
+                services.articleBlocksService,
+                mockk { every { samples } returns emptyList() },
                 mockk { every { findCategories() } returns emptyList() },
                 mockk(),
                 mockk { every { findAll() } returns emptyList() },
