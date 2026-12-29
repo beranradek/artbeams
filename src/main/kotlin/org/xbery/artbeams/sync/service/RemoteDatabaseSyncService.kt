@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.service.ArticleUpdateService
+import org.xbery.artbeams.categories.domain.Category
+import org.xbery.artbeams.categories.service.CategoryServiceImpl
 import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLES
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLE_CATEGORY
@@ -56,7 +58,10 @@ class RemoteDatabaseSyncService(
      *
      * @param userId user who started the sync
      */
-    @CacheEvict(value = [Article.CACHE_NAME], allEntries = true)
+    @CacheEvict(
+        value = [Article.CACHE_NAME, Category.CacheName, CategoryServiceImpl.ARTICLE_CATEGORIES_CACHE_NAME],
+        allEntries = true
+    )
     fun syncFromRemoteDatabase(userId: String): SyncResult {
         val connectionString = appConfig.findConfig("remote.db.connection")
         require(!connectionString.isNullOrBlank()) { "Remote database connection is not configured (remote.db.connection)" }

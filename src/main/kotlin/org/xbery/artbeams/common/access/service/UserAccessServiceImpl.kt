@@ -19,6 +19,7 @@ import org.xbery.artbeams.common.access.domain.UserAccessReport
 import org.xbery.artbeams.common.access.repository.EntityAccessCountRepository
 import org.xbery.artbeams.common.access.repository.UserAccessRepository
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
+import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.common.parser.Parsers
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
@@ -55,7 +56,7 @@ class UserAccessServiceImpl(
         val userAgent = request.getHeader(HttpHeaders.USER_AGENT).orEmpty()
         val report = createUserAccessReport(userAgent)
         if (!report.crawler) {
-            registerUserAccess(entityKey, request.remoteAddr, userAgent)
+            registerUserAccess(entityKey, request.remoteAddr, request.storedUserAgent().orEmpty())
         }
         return report
     }

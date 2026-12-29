@@ -195,7 +195,8 @@ abstract class BaseController(
         ) + request.contextPath
     }
 
-    protected fun getReferrerUrl(request: HttpServletRequest): String = request.getHeader(HttpHeaders.REFERER)
+    /** Returns the page from which the request came, or the homepage when the client does not send it. */
+    protected fun getReferrerUrl(request: HttpServletRequest): String = request.getHeader(HttpHeaders.REFERER) ?: "/"
 
     protected fun redirectToReferrerWitParam(
         request: HttpServletRequest,

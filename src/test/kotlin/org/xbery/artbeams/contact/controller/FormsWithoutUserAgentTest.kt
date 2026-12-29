@@ -1,9 +1,13 @@
 package org.xbery.artbeams.contact.controller
 
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.springframework.http.ResponseEntity
 import org.springframework.mock.web.MockHttpServletRequest
 import org.xbery.artbeams.comments.controller.CommentController
 import org.xbery.artbeams.comments.service.CommentService
@@ -11,32 +15,48 @@ import org.xbery.artbeams.common.antispam.recaptcha.domain.RecaptchaResult
 import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.contact.service.ContactService
 
-/** A message of a visitor is accepted also from a client that does not send the User-Agent header. */
+/** A message of a visitor is accepted also from a client that does not send the User-Agent and Referer headers. */
 class FormsWithoutUserAgentTest :
     StringSpec({
         val recaptcha = mockk<RecaptchaService> { every { verifyRecaptcha(any()) } returns RecaptchaResult(true, 1.0) }
+        val contactService = mockk<ContactService>(relaxed = true)
+        val commentService = mockk<CommentService>(relaxed = true)
 
-        fun request(vararg fields: Pair<String, String>) = MockHttpServletRequest("POST", "/").apply {
-            fields.forEach { (name, value) -> addParameter(name, value) }
-        }
+        fun sendContact(headers: Map<String, String> = emptyMap()) =
+            ContactController(mockk(relaxed = true), contactService, recaptcha).contactRequest(request("contact", "message", headers))
+
+        fun sendComment(headers: Map<String, String> = emptyMap()) =
+            CommentController(commentService, recaptcha, mockk(relaxed = true)).save(request("comment", "comment", headers))
 
         "contact form" {
-            val service = mockk<ContactService>(relaxed = true)
+            sendContact().shouldRedirectTo("/")
 
-            ContactController(mockk(relaxed = true), service, recaptcha).contactRequest(
-                request("contact-email" to "jana@example.com", "contact-name" to "Jana", "contact-message" to "Dobrý den")
-            )
-
-            verify(exactly = 1) { service.sendContactRequest(any(), any(), "", any()) }
+            verify(exactly = 1) { contactService.sendContactRequest(any(), any(), "", any()) }
         }
 
         "comment" {
-            val service = mockk<CommentService>(relaxed = true)
+            sendComment().shouldRedirectTo("/")
 
-            CommentController(service, recaptcha, mockk(relaxed = true)).save(
-                request("comment-entityId" to "a1", "comment-email" to "jana@example.com", "comment-userName" to "Jana", "comment-comment" to "Děkuji")
-            )
-
-            verify(exactly = 1) { service.saveComment(any(), any(), "", any()) }
+            verify(exactly = 1) { commentService.saveComment(any(), any(), "", any()) }
         }
-    })
+
+        "headers of a browser are used, the long identification is shortened to the size of the database column" {
+            sendComment(mapOf("User-Agent" to "a".repeat(250), "Referer" to "/clanek")).shouldRedirectTo("/clanek")
+
+            verify(exactly = 1) { commentService.saveComment(any(), any(), "a".repeat(200), any()) }
+        }
+    }) {
+    companion object {
+        private fun request(form: String, textField: String, headers: Map<String, String>) = MockHttpServletRequest("POST", "/").apply {
+            mapOf("id" to "0", "entityId" to "a1", "email" to "jana@example.com", "name" to "Jana", "userName" to "Jana", textField to "Děkuji")
+                .forEach { (name, value) -> addParameter("$form-$name", value) }
+            headers.forEach { (name, value) -> addHeader(name, value) }
+        }
+
+        private fun Any.shouldRedirectTo(url: String) {
+            val response = shouldBeInstanceOf<ResponseEntity<String>>()
+            response.statusCode.value() shouldBe 200
+            response.body.orEmpty() shouldContain "\"redirectUri\" : \"$url\""
+        }
+    }
+}
