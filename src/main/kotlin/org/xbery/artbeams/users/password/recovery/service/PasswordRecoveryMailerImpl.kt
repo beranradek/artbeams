@@ -4,7 +4,6 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.mailer.service.TemplateMailer
 import org.xbery.artbeams.common.security.SecureTokens
-import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.users.password.controller.PasswordSetupController
 import org.xbery.artbeams.users.password.recovery.model.PasswordRecoveryMailData
@@ -17,8 +16,7 @@ import org.xbery.artbeams.users.password.recovery.model.PasswordRecoveryMailData
 @Service
 class PasswordRecoveryMailerImpl(
     private val templateMailer: TemplateMailer,
-    private val emailTemplateMailer: EmailTemplateMailer,
-    private val appConfig: AppConfig
+    private val emailTemplateMailer: EmailTemplateMailer
 ) : PasswordRecoveryMailer {
 
     private val logger = LoggerFactory.getLogger(this::class.java)
@@ -28,9 +26,7 @@ class PasswordRecoveryMailerImpl(
         val authToken = data.authToken
         val tokenUrl = templateMailer.buildWebLink(PasswordSetupController.PASSWORD_SETUP_PATH, mapOf(SecureTokens.TOKEN_PARAM_NAME to authToken))
         val tplVars = mapOf(
-            "tokenUrl" to tokenUrl,
-            "webName" to (appConfig.findConfig("web.name") ?: ""),
-            "senderName" to (appConfig.findConfig("mailer.sender.name") ?: "")
+            "tokenUrl" to tokenUrl
         )
         logger.info("Sending password recovery email, template parameters prepared.")
         emailTemplateMailer.send("password-recovery", data.email, tplVars)

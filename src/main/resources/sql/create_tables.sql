@@ -421,7 +421,7 @@ CREATE TABLE antispam_quiz (
 CREATE TABLE auth_code (
     code VARCHAR(255) NOT NULL,
     purpose VARCHAR(60) NOT NULL,
-    user_id VARCHAR(60) NOT NULL,
+    user_id VARCHAR(254) NOT NULL,
     created timestamp NOT NULL,
     valid_to timestamp NOT NULL,
     used timestamp
@@ -461,7 +461,7 @@ CREATE TABLE consents (
     id VARCHAR(40) NOT NULL PRIMARY KEY,
     valid_from timestamp NOT NULL,
     valid_to timestamp NOT NULL,
-    login VARCHAR(64) NOT NULL,
+    login VARCHAR(254) NOT NULL,
     consent_type VARCHAR(20) NOT NULL,
     origin_product_id VARCHAR(40)
 );

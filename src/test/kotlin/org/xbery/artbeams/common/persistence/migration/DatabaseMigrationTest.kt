@@ -156,7 +156,13 @@ class DatabaseMigrationTest :
             query("before_flyway", "SELECT id FROM search_index WHERE search_vector @@ plainto_tsquery('simple', 'sleep')")
                 .shouldContainExactly("s1")
             query("before_flyway", "SELECT template_key FROM email_templates ORDER BY template_key")
-                .shouldContainExactly("member-section-access", "order-refunded", "password-recovery", "password-setup")
+                .shouldContainExactly(
+                    "member-section-access",
+                    "order-refunded",
+                    "password-recovery",
+                    "password-setup",
+                    "release-notification-confirmation"
+                )
             query("before_flyway", "SELECT available_for_sale || ' ' || return_period_days FROM products")
                 .shouldContainExactly("false 30")
 

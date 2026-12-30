@@ -17,8 +17,6 @@ class MemberSectionMailerImplTest :
             every { templateMailer.buildWebLink("/password-recovery", emptyMap()) } returns "https://web.test/password-recovery"
             every { templateMailer.buildWebLink("/clenska-sekce", emptyMap()) } returns "https://web.test/clenska-sekce"
             every { appConfig.findConfig("member.section.path") } returns null
-            every { appConfig.findConfig("web.name") } returns "Web"
-            every { appConfig.findConfig("mailer.sender.name") } returns null
 
             MemberSectionMailerImpl(templateMailer, mailer, appConfig).sendMemberSectionLoginMail("jana@example.com")
 
@@ -28,9 +26,7 @@ class MemberSectionMailerImplTest :
                     "jana@example.com",
                     mapOf(
                         "memberLoginUrl" to "https://web.test/clenska-sekce",
-                        "forgottenPasswordUrl" to "https://web.test/password-recovery",
-                        "webName" to "Web",
-                        "senderName" to ""
+                        "forgottenPasswordUrl" to "https://web.test/password-recovery"
                     )
                 )
             }

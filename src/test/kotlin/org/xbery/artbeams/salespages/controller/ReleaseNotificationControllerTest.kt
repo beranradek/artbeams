@@ -10,6 +10,8 @@ import io.mockk.verify
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.http.ResponseEntity
 import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.ui.freemarker.FreeMarkerTemplateUtils
+import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.blocks.service.BlockParser
@@ -21,16 +23,16 @@ import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
 import org.xbery.artbeams.common.json.ObjectMappers
-import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.salespages.service.ReleaseNotificationService
 import org.xbery.artbeams.salespages.service.SalesBlockTypes
 import org.xbery.artbeams.salespages.service.SalesPageService
 import java.math.BigDecimal
 
 /**
- * Form for a message about the release, with the real template.
+ * Form for a message about the release and the confirmation of the address, with the real templates.
  * @author Radek Beran
  */
 class ReleaseNotificationControllerTest :
@@ -41,14 +43,32 @@ class ReleaseNotificationControllerTest :
         val comingSoon = Product.Empty.copy(slug = "kniha", priceRegular = Price(BigDecimal("490"), "CZK"), waitlistMailingGroupId = "123")
         val text = "::: offer notifyButton=\"Dejte mi vědět\" notifyDone=\"Děkuji. Ozvu se.\"\n## Brzy\n:::"
 
+        fun state(page: Any) = (page as ModelAndView).model["state"]
+
+        fun render(page: Any): String = FreeMarkerTemplateUtils.processTemplateIntoString(
+            context.getBean(freemarker.template.Configuration::class.java).getTemplate((page as ModelAndView).viewName + ".ftl"),
+            page.model + mapOf(
+                "xlat" to FreeMarkerTestConfiguration.defaultLocalisations(),
+                "_csrf" to mapOf("parameterName" to "_csrf", "token" to "csrf"),
+                "_cspNonce" to "nonce"
+            )
+        )
+
         class Fixture(
             product: Product = comingSoon,
             editor: String = "blocks",
             isHuman: Boolean = true
         ) {
-            val mailingApi = mockk<MailingApi> { every { subscribeToGroup(any(), any(), any(), any()) } returns mockk() }
+            val service = mockk<ReleaseNotificationService> {
+                every { request(any(), any(), any()) } returns true
+                every { isValid(any(), any()) } answers { secondArg<String>() == "good" }
+                every { confirm(any(), any(), any(), any()) } answers { secondArg<String>() == "good" }
+            }
             val controller = ReleaseNotificationController(
-                mockk<ProductService> { every { findBySlug("kniha") } returns product },
+                mockk<ProductService> {
+                    every { findBySlug("kniha") } returns product
+                    every { requireBySlug("kniha") } returns product
+                },
                 mockk<ArticleService> {
                     every { findBySlugPublic("kniha") } returns Article.Empty.copy(slug = "kniha", editor = editor, bodyEdited = text)
                 },
@@ -64,7 +84,7 @@ class ReleaseNotificationControllerTest :
                         every { score } returns 0.5
                     }
                 },
-                mailingApi,
+                service,
                 mockk<ControllerComponents>(relaxed = true) {
                     every { freemarkerConfig } returns context.getBean(freemarker.template.Configuration::class.java)
                     every { localisationRepository.getEntries() } returns FreeMarkerTestConfiguration.defaultLocalisations()
@@ -79,10 +99,18 @@ class ReleaseNotificationControllerTest :
                 return ObjectMappers.DEFAULT_MAPPER.readValue(response.body as String, Map::class.java)
             }
 
-            fun verifySent(count: Int) = verify(exactly = count) { mailingApi.subscribeToGroup("ctenar@example.com", null, "123", any()) }
+            fun open(token: String) = controller.showConfirmation(confirmationRequest("GET"), "kniha", token)
+
+            fun confirm(token: String) = controller.confirm(confirmationRequest("POST"), "kniha", token)
+
+            fun verifySent(count: Int) = verify(exactly = count) { service.request(any(), "ctenar@example.com", any()) }
+
+            fun verifyConfirmed(count: Int) = verify(exactly = count) { service.confirm(any(), "good", "123", any()) }
+
+            private fun confirmationRequest(method: String) = MockHttpServletRequest(method, "/produkt/kniha/upozornit/potvrdit")
         }
 
-        "address is added to the mailing group and the visitor sees only the final message" {
+        "e-mail is requested and the visitor sees only the final message" {
             val fixture = Fixture()
             val html = fixture.send("ctenar@example.com")["htmlContent"] as String
 
@@ -109,14 +137,15 @@ class ReleaseNotificationControllerTest :
             }
         }
 
-        "failure of the mailing service is told to the visitor" {
+        "failure and too many requests are told to the visitor" {
             val fixture = Fixture()
-            every { fixture.mailingApi.subscribeToGroup(any(), any(), any(), any()) } throws IllegalStateException("down")
+            every { fixture.service.request(any(), any(), any()) } throws IllegalStateException("down") andThen false
 
-            val html = fixture.send("ctenar@example.com")["htmlContent"] as String
-
-            html shouldContain "form-processing.error"
-            html shouldContain "value=\"ctenar@example.com\""
+            repeat(2) {
+                val html = fixture.send("ctenar@example.com")["htmlContent"] as String
+                html shouldContain "form-processing.error"
+                html shouldContain "value=\"ctenar@example.com\""
+            }
         }
 
         "page without the form accepts no address" {
@@ -128,6 +157,51 @@ class ReleaseNotificationControllerTest :
             ).forEach {
                 it.send("ctenar@example.com")["redirectUri"] shouldBe "/produkt/kniha"
                 it.verifySent(0)
+                it.open("good") shouldBe "redirect:/produkt/kniha"
+                it.confirm("good") shouldBe "redirect:/produkt/kniha"
+                it.verifyConfirmed(0)
+            }
+        }
+
+        "opened link only shows a button, the button confirms the address" {
+            val fixture = Fixture()
+
+            fixture.open("good").let {
+                state(it) shouldBe "QUESTION"
+                val html = render(it)
+                html shouldContain "action=\"/produkt/kniha/upozornit/potvrdit\" method=\"post\""
+                html shouldContain "name=\"token\" value=\"good\""
+                html shouldContain "name=\"_csrf\" value=\"csrf\""
+            }
+            fixture.verifyConfirmed(0)
+
+            fixture.confirm("good").let {
+                state(it) shouldBe "DONE"
+                render(it) shouldNotContain "<form"
+            }
+            fixture.verifyConfirmed(1)
+        }
+
+        "wrong link shows a neutral page without the form" {
+            val fixture = Fixture()
+
+            listOf(fixture.open("\"><b>"), fixture.confirm("\"><b>"), fixture.open("")).forEach {
+                state(it) shouldBe "INVALID"
+                render(it).let { html ->
+                    html shouldContain "Odkaz už neplatí."
+                    html shouldNotContain "<form"
+                    html shouldNotContain "<b>"
+                }
+            }
+        }
+
+        "failure of the mailing service leaves the button on the page" {
+            val fixture = Fixture()
+            every { fixture.service.confirm(any(), any(), any(), any()) } throws IllegalStateException("down")
+
+            fixture.confirm("good").let {
+                state(it) shouldBe "FAILED"
+                render(it) shouldContain "<button type=\"submit\""
             }
         }
     })

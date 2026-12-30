@@ -8,6 +8,7 @@ import org.xbery.artbeams.common.repository.AbstractRecordFetcher
 import org.xbery.artbeams.common.repository.AbstractRecordStorage
 import org.xbery.artbeams.jooq.schema.tables.records.AuthCodeRecord
 import org.xbery.artbeams.jooq.schema.tables.references.AUTH_CODE
+import java.time.Instant
 
 /**
  * Implementation of [AuthorizationCodeRepository] that uses JOOQ.
@@ -32,6 +33,15 @@ class SqlAuthorizationCodeRepository(
     }
 
     override fun deleteByUserId(userId: String): Int = deleteBy(AUTH_CODE.USER_ID, userId)
+
+    override fun countCreatedSince(purpose: String, userId: String, since: Instant): Int =
+        dsl.fetchCount(table, AUTH_CODE.PURPOSE.eq(purpose), AUTH_CODE.USER_ID.eq(userId), AUTH_CODE.CREATED.ge(since))
+
+    override fun deleteCode(code: String, purpose: String, userId: String): Int =
+        dsl.deleteFrom(table).where(AUTH_CODE.CODE.eq(code), AUTH_CODE.PURPOSE.eq(purpose), AUTH_CODE.USER_ID.eq(userId)).execute()
+
+    override fun deleteExpired(purposePrefix: String, time: Instant): Int =
+        dsl.deleteFrom(table).where(AUTH_CODE.PURPOSE.startsWith(purposePrefix), AUTH_CODE.VALID_TO.lt(time)).execute()
 
     override fun findByCodePurposeAndUserId(code: String, purpose: String, userId: String): AuthorizationCode? =
         dsl

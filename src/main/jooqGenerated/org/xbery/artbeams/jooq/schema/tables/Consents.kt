@@ -94,7 +94,7 @@ open class Consents(
     /**
      * The column <code>consents.login</code>.
      */
-    val LOGIN: TableField<ConsentsRecord, String?> = createField(DSL.name("login"), SQLDataType.VARCHAR(64).nullable(false), this, "")
+    val LOGIN: TableField<ConsentsRecord, String?> = createField(DSL.name("login"), SQLDataType.VARCHAR(254).nullable(false), this, "")
 
     /**
      * The column <code>consents.consent_type</code>.

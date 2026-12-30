@@ -130,3 +130,12 @@ INSERT INTO localisation (entry_key, entry_value) VALUES ('constraints.Comment.m
 -- Consent-related error messages:
 INSERT INTO localisation (entry_key, entry_value) VALUES ('error.consent-required.message', 'Pro stažení produktu je třeba potvrzení souhlasu. Prosím zkontrolujte Váš profil nebo emailovou schránku a potvrďte požadované souhlasy.');
 INSERT INTO localisation (entry_key, entry_value) VALUES ('error.consent-required.title', 'Nebyl potvrzen souhlas s podmínkami.');
+
+INSERT INTO localisation (entry_key, entry_value) VALUES
+('release-notification.confirmation.title', 'Potvrzení e-mailu'),
+('release-notification.confirmation.question', 'Chcete dostat zprávu, až e-book vyjde?'),
+('release-notification.confirmation.button', 'Potvrdit souhlas'),
+('release-notification.confirmation.done', 'Děkuji. Ozvu se, jakmile bude e-book připravený.'),
+('release-notification.confirmation.invalid', 'Odkaz už neplatí. Zadejte prosím svůj e-mail na stránce e-booku znovu.')
+-- Reason: Flyway migrations already created these texts.
+ON CONFLICT (entry_key) DO NOTHING;

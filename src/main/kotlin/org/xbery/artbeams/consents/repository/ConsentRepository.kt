@@ -3,6 +3,8 @@ package org.xbery.artbeams.consents.repository
 import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.Table
+import org.jooq.impl.DSL.field
+import org.jooq.impl.DSL.value
 import org.springframework.stereotype.Repository
 import org.xbery.artbeams.common.overview.Pagination
 import org.xbery.artbeams.common.overview.ResultPage
@@ -73,6 +75,13 @@ class ConsentRepository(
         .and(CONSENTS.VALID_TO.gt(timestamp))
         .orderBy(CONSENTS.VALID_FROM.desc())
         .fetch(mapper)
+
+    /**
+     * Other calls for the same login wait until the end of the current transaction.
+     */
+    fun lockLogin(login: String) {
+        dsl.select(field("pg_advisory_xact_lock(hashtext({0}))", value("consents:$login"))).execute()
+    }
 
     /**
      * Replaces login (email) in all consents of the given login, e.g. to pseudonymize history of consents

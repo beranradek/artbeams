@@ -105,7 +105,7 @@ class SalesPageServiceTest :
             service
                 .createPage(comingSoon, text.replace(Regex(" notifyDone=\"[^\"]*\""), ""), false)
                 .offer.notification
-                ?.done shouldBe "Děkuji."
+                ?.done shouldBe "Děkuji. Poslal jsem vám e-mail. Klikněte prosím na odkaz v něm."
 
             listOf(
                 comingSoon.copy(waitlistMailingGroupId = null) to text,

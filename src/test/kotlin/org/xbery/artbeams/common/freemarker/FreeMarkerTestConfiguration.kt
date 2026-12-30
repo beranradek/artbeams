@@ -30,7 +30,7 @@ open class FreeMarkerTestConfiguration {
     }
 
     companion object {
-        private val LOCALISATION_INSERT = Regex("""INSERT INTO localisation .* VALUES \('([^']+)', '([^']*)'\);""")
+        private val LOCALISATION_INSERT = Regex("""\('([^']+)', '([^']*)'\)""")
 
         /** Localisations that are delivered with the application. */
         fun defaultLocalisations(): Map<String, String> =

@@ -28,9 +28,15 @@ An article with the slug of a product is the page of this product. It can also u
 
 - `{{price}}`, `{{priceRegular}}`, `{{returnDays}}` and `{{productTitle}}` show current data of the product.
 - The page has one state: for sale, coming soon, or free. It decides about the button, notice or form.
-- `offer notifyButton="..."` changes the notice before the release to a form for an e-mail address. The text of `offer` is the heading
-  and text of the form, `notifyDone` is the message after it was sent. The address goes only to the MailerLite group of the product
-  ("Waitlist mailing group id"). Without the group, only the text is shown.
+- `offer notifyButton="..."` changes the notice before the release to a form for an e-mail address. The text of `offer` is the heading and
+  text of the form, `notifyDone` is the message after it was sent, it must ask the visitor to open our e-mail. The visitor confirms the
+  address by a link in our e-mail (template `release-notification-confirmation`), only then it goes to the MailerLite group of the product
+  ("Waitlist mailing group id"). Without the group, only the text is shown. Texts of the confirmation page: localisations
+  `release-notification.confirmation.*`. The confirmation is also recorded in `consents` (news, origin is the product).
+- The e-mail takes the sender from the configuration: `mailer.sender.name`, `mailer.sender.address` (empty after the installation),
+  `web.name`, `web.baseUrl`. All e-mail templates can use them, see the help on the page of e-mail templates.
+- The link is valid 2 days (`auth_code`), the next night job deletes the address. Limits: 3 e-mails a day to one address for one product,
+  20 requests an hour from one IP address.
 - This form is on the page once: in the last `cta`, or in `hero`. Other places have a button that leads to it.
 - `testimonials` and `faq` show data edited at the product. Without data they are not shown.
 - The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.

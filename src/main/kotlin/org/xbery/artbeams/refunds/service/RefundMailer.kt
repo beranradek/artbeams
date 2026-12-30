@@ -3,7 +3,6 @@ package org.xbery.artbeams.refunds.service
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
-import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.users.service.UserService
@@ -12,8 +11,7 @@ import org.xbery.artbeams.users.service.UserService
 @Service
 class RefundMailer(
     private val userService: UserService,
-    private val emailTemplateMailer: EmailTemplateMailer,
-    private val appConfig: AppConfig
+    private val emailTemplateMailer: EmailTemplateMailer
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -26,9 +24,7 @@ class RefundMailer(
                 TEMPLATE_KEY,
                 recipient,
                 mapOf(
-                    "orderNumber" to order.orderNumber,
-                    "webName" to (appConfig.findConfig("web.name") ?: ""),
-                    "senderName" to (appConfig.findConfig("mailer.sender.name") ?: "")
+                    "orderNumber" to order.orderNumber
                 )
             )
             logger.info("Sent refund e-mail for order {}", order.id)

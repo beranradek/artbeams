@@ -115,7 +115,7 @@ class EmailSeriesProcessingTest :
                     EmailSeriesStartHandler(trigger, EmailSeriesFailureSummaryScheduler(tasks), events),
                     EmailSeriesDeliveryHandler(
                         deliveries,
-                        EmailTemplateMailer(EmailTemplateRepository(db.dsl), mailSender),
+                        EmailTemplateMailer(EmailTemplateRepository(db.dsl), mailSender, mockk { every { values() } returns emptyMap() }),
                         mockk<ConsentService> { every { hasValidConsent(any(), any()) } returns true },
                         mockk { every { buildWebLink(any(), any()) } returns "https://example.com/u" },
                         EmailSeriesFailureSummaryScheduler(tasks),

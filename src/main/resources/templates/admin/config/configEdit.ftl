@@ -24,7 +24,7 @@
   <div class="form-group row">
     <label for="${fields.entryValue.elementId}" class="col-sm-2 col-form-label">Entry Value</label>
     <div class="col-sm-6">
-      <textarea name="${fields.entryValue.name}" id="${fields.entryValue.elementId}" rows="4" class="form-control" required>${fields.entryValue.value!}</textarea>
+      <textarea name="${fields.entryValue.name}" id="${fields.entryValue.elementId}" rows="4" class="form-control">${fields.entryValue.value!}</textarea>
       <#if fields.entryValue.validationMessages?has_content>
         <div class="text-danger">${fields.entryValue.validationMessages?join(", ")}</div>
       </#if>

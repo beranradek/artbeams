@@ -87,7 +87,7 @@ open class AuthCode(
     /**
      * The column <code>auth_code.user_id</code>.
      */
-    val USER_ID: TableField<AuthCodeRecord, String?> = createField(DSL.name("user_id"), SQLDataType.VARCHAR(60).nullable(false), this, "")
+    val USER_ID: TableField<AuthCodeRecord, String?> = createField(DSL.name("user_id"), SQLDataType.VARCHAR(254).nullable(false), this, "")
 
     /**
      * The column <code>auth_code.created</code>.

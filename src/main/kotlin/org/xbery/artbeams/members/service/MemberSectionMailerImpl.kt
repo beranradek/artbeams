@@ -26,9 +26,7 @@ class MemberSectionMailerImpl(
 
         val tplVars = mapOf(
             "memberLoginUrl" to memberLoginUrl,
-            "forgottenPasswordUrl" to forgottenPasswordUrl,
-            "webName" to (appConfig.findConfig("web.name") ?: ""),
-            "senderName" to (appConfig.findConfig("mailer.sender.name") ?: "")
+            "forgottenPasswordUrl" to forgottenPasswordUrl
         )
         emailTemplateMailer.send("member-section-access", username, tplVars)
     }
