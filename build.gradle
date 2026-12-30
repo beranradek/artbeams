@@ -87,6 +87,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation("org.springframework.boot:spring-boot-starter-validation")
 
+    // MCP server for AI agents, see docs/MCP.md
+    // OAuth 2.1 authorization server and resource server for access of agents (without autoconfiguration of Spring Boot)
+    implementation("org.springframework.security:spring-security-oauth2-authorization-server")
+    // Check of active content (scripts) in HTML written by agents
+    implementation("org.jsoup:jsoup:$jsoupVersion")
+
     // Database and repository libraries
     // JOOQ
     // Configuration described at https://www.baeldung.com/spring-boot-support-for-jooq
@@ -226,7 +232,7 @@ jooq {
                                 // for which converter is applied in generated code.
                                 // Use the pipe to separate several expressions.
                                 // Must match some used columns!
-                                includeExpression = ".*._time.*|created|modified|completed|finished|confirmed|valid_from|valid_to|used|consent|downloaded|.*background_tasks\\..*"
+                                includeExpression = ".*._time.*|created|modified|completed|finished|confirmed|valid_from|valid_to|used|consent|downloaded|.*background_tasks\\..*|.*agent_authorizations\\..*"
                                 // Reason: columns of type time (send_time) also match the expression above, but cannot be an Instant.
                                 includeTypes = "timestamp.*"
                             }

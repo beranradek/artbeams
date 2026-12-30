@@ -36,11 +36,13 @@ import org.xbery.artbeams.jooq.schema.DefaultSchema
 import org.xbery.artbeams.jooq.schema.indexes.IDX_USERS_CREATED_BY
 import org.xbery.artbeams.jooq.schema.indexes.IDX_USERS_EMAIL
 import org.xbery.artbeams.jooq.schema.indexes.IDX_USERS_LOGIN
+import org.xbery.artbeams.jooq.schema.keys.AGENT_AUTHORIZATIONS_USER_FK
 import org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A
 import org.xbery.artbeams.jooq.schema.keys.FK_USER_ID
 import org.xbery.artbeams.jooq.schema.keys.REFUND_REQUEST_USER_FK
 import org.xbery.artbeams.jooq.schema.keys.USER_ACTIVITY_LOG_USER_FK
 import org.xbery.artbeams.jooq.schema.keys.USER_FK
+import org.xbery.artbeams.jooq.schema.tables.AgentAuthorizations.AgentAuthorizationsPath
 import org.xbery.artbeams.jooq.schema.tables.RefundRequests.RefundRequestsPath
 import org.xbery.artbeams.jooq.schema.tables.UserActivityLog.UserActivityLogPath
 import org.xbery.artbeams.jooq.schema.tables.UserProduct.UserProductPath
@@ -169,6 +171,22 @@ open class Users(
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
     override fun getIndexes(): List<Index> = listOf(IDX_USERS_CREATED_BY, IDX_USERS_EMAIL, IDX_USERS_LOGIN)
     override fun getPrimaryKey(): UniqueKey<UsersRecord> = CONSTRAINT_6A
+
+    private lateinit var _agentAuthorizations: AgentAuthorizationsPath
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>agent_authorizations</code> table
+     */
+    fun agentAuthorizations(): AgentAuthorizationsPath {
+        if (!this::_agentAuthorizations.isInitialized)
+            _agentAuthorizations = AgentAuthorizationsPath(this, null, AGENT_AUTHORIZATIONS_USER_FK.inverseKey)
+
+        return _agentAuthorizations;
+    }
+
+    val agentAuthorizations: AgentAuthorizationsPath
+        get(): AgentAuthorizationsPath = agentAuthorizations()
 
     private lateinit var _userRole: UserRolePath
 

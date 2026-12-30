@@ -10,6 +10,8 @@ import org.jooq.Catalog
 import org.jooq.Table
 import org.jooq.impl.DSL
 import org.jooq.impl.SchemaImpl
+import org.xbery.artbeams.jooq.schema.tables.AgentAuthorizations
+import org.xbery.artbeams.jooq.schema.tables.AgentClients
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
@@ -61,6 +63,16 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
          */
         val DEFAULT_SCHEMA: DefaultSchema = DefaultSchema()
     }
+
+    /**
+     * The table <code>agent_authorizations</code>.
+     */
+    val AGENT_AUTHORIZATIONS: AgentAuthorizations get() = AgentAuthorizations.AGENT_AUTHORIZATIONS
+
+    /**
+     * The table <code>agent_clients</code>.
+     */
+    val AGENT_CLIENTS: AgentClients get() = AgentClients.AGENT_CLIENTS
 
     /**
      * The table <code>antispam_quiz</code>.
@@ -250,6 +262,8 @@ open class DefaultSchema : SchemaImpl(DSL.name(""), DefaultCatalog.DEFAULT_CATAL
     override fun getCatalog(): Catalog = DefaultCatalog.DEFAULT_CATALOG
 
     override fun getTables(): List<Table<*>> = listOf(
+        AgentAuthorizations.AGENT_AUTHORIZATIONS,
+        AgentClients.AGENT_CLIENTS,
         AntispamQuiz.ANTISPAM_QUIZ,
         ArticleCategory.ARTICLE_CATEGORY,
         Articles.ARTICLES,

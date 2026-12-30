@@ -24,6 +24,7 @@ class UserActivityLogMapper : RecordMapper<UserActivityLogRecord, UserActivityLo
         entityId = rec.entityId,
         ipAddress = rec.ipAddress,
         userAgent = rec.userAgent,
-        details = rec.details
+        details = rec.details,
+        impersonator = rec.impersonator
     )
 }

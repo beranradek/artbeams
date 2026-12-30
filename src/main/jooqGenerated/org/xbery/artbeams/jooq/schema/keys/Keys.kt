@@ -10,6 +10,8 @@ import org.jooq.UniqueKey
 import org.jooq.impl.DSL
 import org.jooq.impl.Internal
 import org.jooq.impl.QOM.ForeignKeyRule
+import org.xbery.artbeams.jooq.schema.tables.AgentAuthorizations
+import org.xbery.artbeams.jooq.schema.tables.AgentClients
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.ArticlesArchive
@@ -46,6 +48,8 @@ import org.xbery.artbeams.jooq.schema.tables.UserActivityLog
 import org.xbery.artbeams.jooq.schema.tables.UserProduct
 import org.xbery.artbeams.jooq.schema.tables.UserRole
 import org.xbery.artbeams.jooq.schema.tables.Users
+import org.xbery.artbeams.jooq.schema.tables.records.AgentAuthorizationsRecord
+import org.xbery.artbeams.jooq.schema.tables.records.AgentClientsRecord
 import org.xbery.artbeams.jooq.schema.tables.records.AntispamQuizRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ArticlesArchiveRecord
 import org.xbery.artbeams.jooq.schema.tables.records.ArticlesRecord
@@ -89,6 +93,8 @@ import org.xbery.artbeams.jooq.schema.tables.records.UsersRecord
 // UNIQUE and PRIMARY KEY definitions
 // -------------------------------------------------------------------------
 
+val CONSTRAINT_48C: UniqueKey<AgentAuthorizationsRecord> = Internal.createUniqueKey(AgentAuthorizations.AGENT_AUTHORIZATIONS, DSL.name("CONSTRAINT_48C"), arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.ID), true)
+val CONSTRAINT_1C: UniqueKey<AgentClientsRecord> = Internal.createUniqueKey(AgentClients.AGENT_CLIENTS, DSL.name("CONSTRAINT_1C"), arrayOf(AgentClients.AGENT_CLIENTS.ID), true)
 val CONSTRAINT_2: UniqueKey<AntispamQuizRecord> = Internal.createUniqueKey(AntispamQuiz.ANTISPAM_QUIZ, DSL.name("CONSTRAINT_2"), arrayOf(AntispamQuiz.ANTISPAM_QUIZ.QUESTION), true)
 val CONSTRAINT_B: UniqueKey<ArticlesRecord> = Internal.createUniqueKey(Articles.ARTICLES, DSL.name("CONSTRAINT_B"), arrayOf(Articles.ARTICLES.ID), true)
 val CONSTRAINT_C: UniqueKey<ArticlesArchiveRecord> = Internal.createUniqueKey(ArticlesArchive.ARTICLES_ARCHIVE, DSL.name("CONSTRAINT_C"), arrayOf(ArticlesArchive.ARTICLES_ARCHIVE.ID), true)
@@ -133,6 +139,7 @@ val CONSTRAINT_6A: UniqueKey<UsersRecord> = Internal.createUniqueKey(Users.USERS
 // FOREIGN KEY definitions
 // -------------------------------------------------------------------------
 
+val AGENT_AUTHORIZATIONS_USER_FK: ForeignKey<AgentAuthorizationsRecord, UsersRecord> = Internal.createForeignKey(AgentAuthorizations.AGENT_AUTHORIZATIONS, DSL.name("agent_authorizations_user_fk"), arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.USER_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_6A, arrayOf(Users.USERS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val PARENT_ID_FK: ForeignKey<CommentsRecord, CommentsRecord> = Internal.createForeignKey(Comments.COMMENTS, DSL.name("parent_id_fk"), arrayOf(Comments.COMMENTS.PARENT_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_DC, arrayOf(Comments.COMMENTS.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val FK_COURSE_MODULES_COURSE_ID: ForeignKey<CourseModulesRecord, CoursesRecord> = Internal.createForeignKey(CourseModules.COURSE_MODULES, DSL.name("fk_course_modules_course_id"), arrayOf(CourseModules.COURSE_MODULES.COURSE_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_3, arrayOf(Courses.COURSES.ID), true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION)
 val CONSTRAINT_A2: ForeignKey<EmailWorkflowDeliveriesRecord, EmailWorkflowRunsRecord> = Internal.createForeignKey(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES, DSL.name("CONSTRAINT_A2"), arrayOf(EmailWorkflowDeliveries.EMAIL_WORKFLOW_DELIVERIES.RUN_ID), org.xbery.artbeams.jooq.schema.keys.CONSTRAINT_E, arrayOf(EmailWorkflowRuns.EMAIL_WORKFLOW_RUNS.ID), true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION)

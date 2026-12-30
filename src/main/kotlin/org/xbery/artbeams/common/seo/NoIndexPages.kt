@@ -23,6 +23,7 @@ object NoIndexPages {
         "/news",
         "/comments",
         "/api",
+        "/oauth2",
         HealthController.PATH,
         ADMIN_SECTION_PATH,
         MEMBER_SECTION_PATH,

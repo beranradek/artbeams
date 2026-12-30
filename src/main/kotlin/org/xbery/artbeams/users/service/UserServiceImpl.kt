@@ -11,6 +11,7 @@ import org.xbery.artbeams.common.context.OperationCtx
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
+import org.xbery.artbeams.mcp.access.service.AgentAccessService
 import org.xbery.artbeams.users.domain.CommonRoles
 import org.xbery.artbeams.users.domain.EditedUser
 import org.xbery.artbeams.users.domain.MyProfile
@@ -30,6 +31,7 @@ class UserServiceImpl(
     private val consentService: ConsentService,
     private val userActivityLogService: org.xbery.artbeams.activitylog.service.UserActivityLogService,
     private val accountDataEraser: AccountDataEraser,
+    private val agentAccessService: AgentAccessService,
     private val transactionTemplate: TransactionTemplate
 ) : UserService {
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
@@ -47,6 +49,7 @@ class UserServiceImpl(
             val userToUpdate = user.updatedWith(edited, rolesCodebook, userId)
             val updated = userRepository.update(userToUpdate)
             updateRoles(userToUpdate.id, userToUpdate.roles)
+            revokeAgentsAfterPasswordChange(user, userToUpdate)
             updated.copy(roles = userToUpdate.roles)
         }
     }
@@ -56,7 +59,7 @@ class UserServiceImpl(
         val user = if (login != null) userRepository.findByLogin(login) else null
         return if (user != null) {
             val userToUpdate = user.updatedWith(profile, user.id)
-            userRepository.update(userToUpdate)
+            userRepository.update(userToUpdate).also { revokeAgentsAfterPasswordChange(user, userToUpdate) }
         } else {
             null
         }
@@ -80,6 +83,7 @@ class UserServiceImpl(
         }
 
         val updatedUser = userRepository.update(userToUpdate.copy(roles = userRoles))
+        revokeAgentsAfterPasswordChange(user, userToUpdate)
         logger.info("Password for user ${userToUpdate.id} was set")
         return updatedUser
     }
@@ -123,6 +127,11 @@ class UserServiceImpl(
         }
     }
 
+    // Reason: a user changes the password also when somebody else had access to the account.
+    private fun revokeAgentsAfterPasswordChange(user: User, updated: User) {
+        if (user.password != updated.password) agentAccessService.revokeAll(user.id)
+    }
+
     private fun updateRoles(userId: String, roles: List<Role>) {
         roleRepository.updateRolesOfUser(userId, roles)
     }
@@ -148,6 +157,7 @@ class UserServiceImpl(
             // Revoke consents before the login in them is pseudonymized
             consentService.revokeConsent(user.login, ConsentType.NEWS)
             accountDataEraser.eraseFromDatabase(userId, user.login, user.email, pseudonym)
+            agentAccessService.revokeAll(userId)
 
             // Log account deletion (without personal data)
             userActivityLogService.logActivity(

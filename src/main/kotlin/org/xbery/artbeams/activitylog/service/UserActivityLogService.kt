@@ -33,6 +33,7 @@ interface UserActivityLogService {
 
     /**
      * Logs a user activity.
+     * @param impersonator who did it in the name of the user, null when it was the user
      */
     fun logActivity(
         userId: String,
@@ -41,6 +42,7 @@ interface UserActivityLogService {
         entityId: String? = null,
         ipAddress: String? = null,
         userAgent: String? = null,
-        details: String? = null
+        details: String? = null,
+        impersonator: String? = null
     ): UserActivityLog
 }

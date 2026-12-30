@@ -53,6 +53,10 @@ open class UserActivityLogRecord() : UpdatableRecordImpl<UserActivityLogRecord>(
         set(value): Unit = set(8, value)
         get(): String? = get(8) as String?
 
+    open var impersonator: String?
+        set(value): Unit = set(9, value)
+        get(): String? = get(9) as String?
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -62,7 +66,7 @@ open class UserActivityLogRecord() : UpdatableRecordImpl<UserActivityLogRecord>(
     /**
      * Create a detached, initialised UserActivityLogRecord
      */
-    constructor(id: String? = null, userId: String? = null, actionType: String? = null, actionTime: Instant? = null, entityType: String? = null, entityId: String? = null, ipAddress: String? = null, userAgent: String? = null, details: String? = null): this() {
+    constructor(id: String? = null, userId: String? = null, actionType: String? = null, actionTime: Instant? = null, entityType: String? = null, entityId: String? = null, ipAddress: String? = null, userAgent: String? = null, details: String? = null, impersonator: String? = null): this() {
         this.id = id
         this.userId = userId
         this.actionType = actionType
@@ -72,6 +76,7 @@ open class UserActivityLogRecord() : UpdatableRecordImpl<UserActivityLogRecord>(
         this.ipAddress = ipAddress
         this.userAgent = userAgent
         this.details = details
+        this.impersonator = impersonator
         resetTouchedOnNotNull()
     }
 }

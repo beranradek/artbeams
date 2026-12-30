@@ -88,3 +88,25 @@ indexnow.endpoints: https://search.seznam.cz/indexnow,https://www.bing.com/index
 # - values of a database row in errors of PostgreSQL ("Failing row contains (...)", "Key (login)=(...)").
 logging.pattern.console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40logger{39} : \
   %replace(%replace(%replace(%m%n%wEx){'([?&](state|secret|token)=)[^&\\s]+', '$1***'}){'([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+[.])', '$1***@$2'}){'(Failing row contains [(]|Key [(][^)]*[)]=).*', '$1***'}%nopex"
+
+# MCP server for AI agents of editors, see docs/MCP.md
+# ----------------------------------------------------
+# Switched off: the application has no code of the server in the memory, no URLs and no logins for agents.
+mcp.enabled: ${MCP_ENABLED:false}
+# Public address of this application without a path, for example https://www.example.com
+mcp.base-url: ${MCP_BASE_URL:}
+# How long an access token of an agent is valid and how long an unused access can be renewed
+mcp.access-token-validity: PT15M
+mcp.refresh-token-validity: P14D
+# Hosts with descriptions of client applications (Client ID Metadata Documents). Claude Code uses claude.ai.
+mcp.client-metadata-hosts: ${MCP_CLIENT_METADATA_HOSTS:claude.ai}
+# Hosts of web clients to which users can be sent back. Applications on the user's own computer are always allowed.
+mcp.redirect-hosts: ${MCP_REDIRECT_HOSTS:claude.ai,claude.com}
+# Limits for one user, common for all agents of the user
+mcp.limits.calls-per-minute: 120
+mcp.limits.changes-per-minute: 20
+mcp.limits.changes-per-hour: 200
+mcp.limits.uploads-per-hour: 30
+mcp.limits.uploads-per-day: 100
+mcp.limits.upload-megabytes-per-hour: 50
+mcp.limits.upload-megabytes-per-day: 200

@@ -83,6 +83,11 @@ class SecurityConfig(
                     .hasAuthority("admin")
             }.authorizeHttpRequests { request ->
                 request
+                    // Everybody who can connect an AI agent can also end its access (own agents only, see AgentAccessService).
+                    .requestMatchers(pathPattern("/admin/agents"), pathPattern("/admin/agents/*/revoke"))
+                    .hasAnyAuthority("admin", "redactor")
+            }.authorizeHttpRequests { request ->
+                request
                     .requestMatchers(pathPattern("/admin/**"))
                     .hasAuthority("admin")
             }.authorizeHttpRequests { request ->

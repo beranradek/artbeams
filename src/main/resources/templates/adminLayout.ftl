@@ -167,6 +167,9 @@
               <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
                 <li><span class="dropdown-item-text text-muted small">Signed in as <strong>${_loggedUser.login}</strong></span></li>
                 <li><a class="dropdown-item" href="/admin/users/${_loggedUser.id}/edit"><@c.icon "pencil"/> My profile</a></li>
+                <#if _isMcpEnabled!false>
+                <li><a class="dropdown-item" href="/admin/agents"><@c.icon "external"/> Connected AI agents</a></li>
+                </#if>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="/logout"><@c.icon "log-out"/> Log out</a></li>
               </ul>
