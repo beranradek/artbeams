@@ -7,10 +7,17 @@ import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.hamcrest.Matchers.startsWith
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.test.web.client.MockRestServiceServer
+import org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam
+import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
+import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.ui.freemarker.FreeMarkerTemplateUtils
+import org.springframework.web.client.RestTemplate
 import org.springframework.web.servlet.ModelAndView
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleService
@@ -59,7 +66,13 @@ class ReleaseNotificationControllerTest :
             product: Product = comingSoon,
             editor: String = "blocks",
             isHuman: Boolean = true,
-            texts: Map<String, String> = emptyMap()
+            texts: Map<String, String> = emptyMap(),
+            recaptchaService: RecaptchaService = mockk {
+                every { verifyRecaptcha(any()) } returns mockk {
+                    every { success } returns isHuman
+                    every { score } returns 0.5
+                }
+            }
         ) {
             val service = mockk<ReleaseNotificationService> {
                 every { request(any(), any(), any()) } returns true
@@ -82,12 +95,7 @@ class ReleaseNotificationControllerTest :
                     mockk(),
                     mockk()
                 ),
-                mockk<RecaptchaService> {
-                    every { verifyRecaptcha(any()) } returns mockk {
-                        every { success } returns isHuman
-                        every { score } returns 0.5
-                    }
-                },
+                recaptchaService,
                 service,
                 mockk<ControllerComponents>(relaxed = true) {
                     every { freemarkerConfig } returns context.getBean(freemarker.template.Configuration::class.java)
@@ -95,9 +103,10 @@ class ReleaseNotificationControllerTest :
                 }
             )
 
-            fun send(email: String): Map<*, *> {
+            fun send(email: String, captchaToken: String? = null): Map<*, *> {
                 val request = MockHttpServletRequest("POST", "/produkt/kniha/upozornit").apply {
                     addParameter("releaseNotification-email", email)
+                    captchaToken?.let { addParameter("g-recaptcha-response", it) }
                 }
                 val response = controller.subscribe(request, "kniha") as ResponseEntity<*>
                 return ObjectMappers.DEFAULT_MAPPER.readValue(response.body as String, Map::class.java)
@@ -139,6 +148,30 @@ class ReleaseNotificationControllerTest :
                 it.send("ctenar@example.com")["htmlContent"] as String shouldContain "captcha.invalid"
                 it.verifySent(0)
             }
+        }
+
+        "captcha token is verified by Google, a request without a valid one is refused" {
+            val restTemplate = RestTemplate()
+            val google = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build()
+            listOf(
+                "wrong" to """{"success": false, "error-codes": ["invalid-input-response"]}""",
+                "good" to """{"success": true, "score": 0.9, "action": "submit"}"""
+            ).forEach { (token, answer) ->
+                google
+                    .expect(requestTo(startsWith("https://www.google.com/recaptcha/api/siteverify")))
+                    .andExpect(queryParam("secret", "key"))
+                    .andExpect(queryParam("response", token))
+                    .andRespond(withSuccess(answer, MediaType.APPLICATION_JSON))
+            }
+            val fixture = Fixture(recaptchaService = RecaptchaService(mockk { every { getSecretKey() } returns "key" }, restTemplate))
+
+            listOf(null, "wrong").forEach { token ->
+                fixture.send("ctenar@example.com", token)["htmlContent"] as String shouldContain "captcha.invalid"
+            }
+            fixture.verifySent(0)
+            fixture.send("ctenar@example.com", "good")["htmlContent"] as String shouldContain "Děkuji. Ozvu se."
+            fixture.verifySent(1)
+            google.verify()
         }
 
         "failure and too many requests are told to the visitor" {
