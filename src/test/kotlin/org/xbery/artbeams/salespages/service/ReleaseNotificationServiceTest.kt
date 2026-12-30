@@ -265,6 +265,7 @@ class ReleaseNotificationServiceTest :
 
             val migration = File("src/main/resources/db/migration/V13__release_notification_confirmation.sql").readText()
             db.dsl.execute(migration)
+            db.dsl.execute(File("src/main/resources/db/migration/V18__email_formatting.sql").readText())
             val repository = EmailTemplateRepository(db.dsl)
 
             fun render(name: String, address: String): String {
@@ -278,15 +279,15 @@ class ReleaseNotificationServiceTest :
             }
             val html = render("Jan", "Street 1")
             html shouldContain "(Jan, Street 1) v souladu"
-            html shouldContain "<p>Jan<br>Street 1</p>"
+            html shouldContain "S pozdravem<br>Jan<br>Street 1</p>"
             html shouldContain "href=\"https://web/privacy\""
             render("Jan", "").let {
                 it shouldContain "(Jan) v souladu"
-                it shouldContain "<p>Jan</p>"
+                it shouldContain "S pozdravem<br>Jan</p>"
             }
             render("", "").let {
                 it shouldNotContain "("
-                it shouldNotContain "<p></p>"
+                it shouldContain "S pozdravem</p>"
                 it shouldNotContain "{{"
             }
             html shouldContain "href=\"https://web/${f.tokens.single()}\""
@@ -297,9 +298,12 @@ class ReleaseNotificationServiceTest :
                 File("src/main/resources/sql/insert_localisation.sql").readText()
             val consent = File("src/main/resources/db/migration/V14__release_notification_consent.sql").readText()
             val refused = File("src/main/resources/db/migration/V15__release_notification_refused.sql").readText()
-            (migration + consent + refused).lines().filter { it.startsWith("('") }.also { it.size shouldBe 8 }.forEach {
-                newInstallation shouldContain it.removeSuffix(",")
-            }
+            // Texts of e-mails are compared in DefaultEmailTemplatesTest.
+            (migration + consent + refused)
+                .lines()
+                .filter { it.startsWith("('") && !it.startsWith("('email-") }
+                .also { it.size shouldBe 7 }
+                .forEach { newInstallation shouldContain it.removeSuffix(",") }
         }
 
         "only expired requests for release notification are deleted" {
