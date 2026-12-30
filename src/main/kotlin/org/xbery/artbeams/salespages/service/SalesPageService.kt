@@ -150,7 +150,7 @@ class SalesPageService(
         .firstOrNull { it >= 0 }
 
     private companion object {
-        const val DEFAULT_NOTIFY_DONE = "Děkuji."
+        const val DEFAULT_NOTIFY_DONE = "Děkuji. Poslal jsem vám e-mail. Klikněte prosím na odkaz v něm."
         val FORM_PLACES = listOf(SalesBlockTypes.CTA, SalesBlockTypes.PRICE, SalesBlockTypes.HERO)
     }
 }

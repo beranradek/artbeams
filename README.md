@@ -68,7 +68,7 @@ These are set at the product in `/admin/products`:
   the order page redirects to the product page and JSON-LD says `OutOfStock`. Free products are always available.
 - "Return period (days)" (`products.return_period_days`) - return policy in JSON-LD, empty or 0 means no returns.
 - "Waitlist mailing group id" (`products.waitlist_mailing_group_id`) - MailerLite group for the form "let me know when it is released" on a page
-  made of blocks (see `docs/BLOCKS.md`). Empty means no form.
+  made of blocks (see `docs/BLOCKS.md`). It gets only addresses confirmed by the link in our e-mail. Empty means no form.
 
 ## Name and title of the website
 

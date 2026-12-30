@@ -64,6 +64,7 @@
       <input type="text" name="${fields.waitlistMailingGroupId.name}" value="${fields.waitlistMailingGroupId.value!}"
         id="${fields.waitlistMailingGroupId.elementId}" size="80" maxlength="128" class="form-control"/>
       <small class="form-text text-muted">MailerLite group for the form "let me know when it is released".
+        It gets only addresses confirmed by the link in our e-mail (e-mail template release-notification-confirmation).
         The form is only on a page made of blocks, before the sale starts. Empty: no form.</small>
     </div>
   </div>
