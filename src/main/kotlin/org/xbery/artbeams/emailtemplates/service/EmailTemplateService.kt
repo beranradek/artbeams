@@ -31,8 +31,11 @@ class EmailTemplateService(
         return repository.update(existing.copy(common = existing.common.updatedWith(actorId), subject = subject.trim(), bodyHtml = bodyHtml))
     }
 
-    private fun requireValidContent(subject: String, bodyHtml: String) =
+    private fun requireValidContent(subject: String, bodyHtml: String) {
         require(subject.isNotBlank() && subject.length <= MAX_SUBJECT_LENGTH && bodyHtml.isNotBlank()) { "Subject and body are required" }
+        // Reason: a line break in a subject could add another header to the e-mail.
+        require(subject.trim().none(Char::isISOControl)) { "The subject must be one line without control characters" }
+    }
 
     companion object {
         const val MAX_SUBJECT_LENGTH = 500

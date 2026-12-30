@@ -44,7 +44,7 @@ class EmailTemplateToolsTest :
         }
 
         "templates with a login or confirmation link are not for agents" {
-            listOf("tokenUrl", "confirmationUrl").forEach { link ->
+            listOf("tokenUrl", "confirmationUrl", "memberLoginUrl", "forgottenPasswordUrl").forEach { link ->
                 withClue(link) {
                     val service = service("<a href=\"{{$link}}\">x</a>")
                     shouldThrow<ToolInputException> { call(service, "email_template_update", "id" to "t1", "subject" to "New") }

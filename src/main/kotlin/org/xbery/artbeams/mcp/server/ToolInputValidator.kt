@@ -44,11 +44,15 @@ internal object ToolInputValidator {
 
             "pattern" -> "must match $rule".takeUnless { Regex(rule as String).matches(value as String) }
 
-            "enum" -> "must be one of ${(rule as List<*>).joinToString(", ")}".takeIf { value !in rule as List<*> }
+            "enum" -> "must be one of ${(rule as List<*>).joinToString(", ")}".takeIf { value !in rule }
 
             "minimum" -> "must be at least $rule".takeIf { toDecimal(value) < toDecimal(rule) }
 
             "maximum" -> "can be at most $rule".takeIf { toDecimal(value) > toDecimal(rule) }
+
+            // Reason: a number such as 1e-99999999 is short, but work with its decimal places takes minutes and much memory.
+            // Only decimal places are compared, so the rule must be a power of ten.
+            "multipleOf" -> "must be a multiple of $rule".takeIf { toDecimal(value).stripTrailingZeros().scale() > toDecimal(rule).scale() }
 
             "minItems" -> "must have at least $rule items".takeIf { (value as List<*>).size < rule as Int }
 

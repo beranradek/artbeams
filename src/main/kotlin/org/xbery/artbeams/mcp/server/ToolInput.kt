@@ -69,6 +69,7 @@ class ToolInput(
             put("description", description)
             put("minimum", 0)
             put("maximum", MAX_PRICE)
+            put("multipleOf", PRICE_STEP)
         }
     )
 
@@ -125,6 +126,7 @@ class ToolInput(
         const val MAX_ITEMS = 50
         private const val MAX_TIME_LENGTH = 40
         private const val MAX_PRICE = 1_000_000
+        private val PRICE_STEP = BigDecimal("0.01")
     }
 }
 

@@ -201,14 +201,14 @@ Basic dyno has 512 MB RAM and 1 shared vCPU. Without tuning, the process used ab
 "Memory quota exceeded". The buildpack sets only `-Xmx300m`, but the JVM uses much more memory than the heap.
 `Procfile` passes `$JAVA_OPTS` to the JVM, so the limits are set as a Heroku config variable (no code change):
 
-`heroku config:set -a <app-name> JAVA_OPTS="-XX:+UseSerialGC -Xmx256m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:NativeMemoryTracking=summary"`
+`heroku config:set -a <app-name> JAVA_OPTS="-XX:+UseSerialGC -Xmx256m -XX:MaxMetaspaceSize=144m -XX:ReservedCodeCacheSize=64m -XX:NativeMemoryTracking=summary"`
 
 Memory budget (approximate, the sum must stay under 512 MB):
 
 | Area | Limit | Why |
 | --- | --- | --- |
 | Java heap | `-Xmx256m` (buildpack default 300m) | Objects of the app. Lower than 300m to leave room for the areas below. |
-| Metaspace | `-XX:MaxMetaspaceSize=128m` | Loaded classes (Spring, JOOQ, Kotlin, libraries). Unlimited by default. 128m is enough, OutOfMemoryError means raise it. |
+| Metaspace | `-XX:MaxMetaspaceSize=144m` | Loaded classes (Spring, JOOQ, Kotlin, libraries). Unlimited by default. The app with the MCP server needs up to 125 MB, OutOfMemoryError means raise it. |
 | JIT code cache | `-XX:ReservedCodeCacheSize=64m` | Compiled native code. Default is 240m. 64m is enough for this app size. |
 | Thread stacks | `-Xss512k` (buildpack) | About 0.5 MB per thread (Tomcat, DB pool, schedulers). |
 | GC structures | `-XX:+UseSerialGC` | See below. |
