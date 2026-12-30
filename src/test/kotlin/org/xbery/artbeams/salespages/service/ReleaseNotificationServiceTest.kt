@@ -171,6 +171,18 @@ class ReleaseNotificationServiceTest :
             f.consents().size shouldBe 1
         }
 
+        "used link does not work after unsubscribing also when there was an earlier consent" {
+            val f = Fixture()
+            f.consentService.giveConsent(email, ConsentType.NEWS, product.id)
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consents().size shouldBe 2
+            f.consentService.revokeConsent(email, ConsentType.NEWS)
+
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.verifySubscribed(1)
+        }
+
         "address that cannot get e-mails gets no consent" {
             val f = Fixture()
             every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } returns ConfirmedSubscriptionResult.REFUSED

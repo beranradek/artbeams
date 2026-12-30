@@ -89,7 +89,7 @@ class ReleaseNotificationService(
 
             ConfirmedSubscriptionResult.SUBSCRIBED -> Unit
         }
-        consentService.giveConsentOnce(email, ConsentType.NEWS, product.id)
+        consentService.giveConsentOnce(email, ConsentType.NEWS, product.id, code.created)
         logger.info("Visitor was added to the release notification of product ${product.slug}")
         return ReleaseNotificationResult.DONE
     }
