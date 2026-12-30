@@ -83,15 +83,11 @@
     <@b.content block.html "b-intro"/>
     <#if isCarousel>
       <#-- All testimonials are in a row that can be scrolled also without the script blocks.js. -->
-      <div class="b-carousel" data-carousel="${block.parameters.interval!"15"}">
+      <div class="b-carousel b-carousel--${block.parameters.perPage!"2"}" data-carousel="${block.parameters.interval!"15"}">
         <div class="b-carousel__track" tabindex="0" role="group" aria-label="Hodnocení čtenářů">
           <#list shown as testimonial><@testimonialCard testimonial/></#list>
         </div>
-        <div class="b-carousel__dots">
-          <#list shown as testimonial>
-            <button type="button" aria-label="Přejít na hodnocení ${testimonial?counter} z ${shown?size}"></button>
-          </#list>
-        </div>
+        <div class="b-carousel__dots"></div>
       </div>
     <#else>
       <div class="b-testimonials__list">
@@ -118,7 +114,7 @@
     <@b.content block.html "b-intro"/>
     <#list faqs as entry>
       <details class="b-faq__entry">
-        <summary><span>"${entry.question}"</span><@b.icon "chevron-down"/></summary>
+        <summary><span>${entry.question}</span><@b.icon "chevron-down"/></summary>
         <p>${entry.answer}</p>
       </details>
     </#list>

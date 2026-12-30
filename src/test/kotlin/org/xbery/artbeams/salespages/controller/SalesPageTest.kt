@@ -116,7 +116,12 @@ class SalesPageTest :
 
         "prepared text of the sleep page has the same words as the current page" {
             val notice = "Připravuji pro Vás nový e-book. Už brzy. Prozatím děkuji za strpení. Máte se na co těšit!"
-            val expected = currentWords.filterNot { it.startsWith("[") }.map { it.replace("{purchase}", notice) }
+            // The questions had quotation marks from the old template, they are not in the data.
+            val quotedQuestions = currentFaqs.map { "\"${it.question}\"" }
+            val expected = currentWords
+                .filterNot { it.startsWith("[") }
+                .map { it.replace("{purchase}", notice) }
+                .map { if (it in quotedQuestions) it.withoutQuotes() else it }
 
             // The name of the author is under the photo, which is now before the heading.
             val name = "Radek Beran"
@@ -238,7 +243,8 @@ class SalesPageTest :
             html shouldContain "data-carousel=\"15\""
             currentTestimonials.forEach { html shouldContain HtmlUtils.htmlEscape(it.authorName, "UTF-8") }
             html.split("class=\"b-testimonial\"").size shouldBe currentTestimonials.size + 1
-            html shouldContain "Přejít na hodnocení 1 z ${currentTestimonials.size}"
+            html shouldContain "b-carousel--2"
+            main(show("::: testimonials perPage=\"1\"\n:::", product)) shouldContain "b-carousel--1"
 
             main(show("::: testimonials interval=\"20\" limit=\"2\"\n:::", product)).let {
                 it shouldContain "data-carousel=\"20\""
@@ -271,6 +277,11 @@ class SalesPageTest :
 
             html shouldContain "<div class=\"b-form__consent\"><p>Jen e-mail</p></div>"
             html shouldNotContain "Stisknutím tlačítka"
+        }
+
+        "questions have no added quotation marks" {
+            val question = currentFaqs.first().question
+            main(show("::: faq\n:::", product)) shouldContain "<summary><span>${HtmlUtils.htmlEscape(question, "UTF-8")}</span>"
         }
 
         "questions are in data for search engines only when visitors see them" {
