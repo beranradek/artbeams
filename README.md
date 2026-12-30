@@ -252,4 +252,4 @@ What the workflow does:
 - verifies access to the target Heroku app with `heroku apps:info`
 - deploys with `git push heroku HEAD:main`
 - waits until the release succeeds and the website is healthy with the deployed commit, otherwise the workflow fails.
-  The URL is in the optional repository variable `HEALTH_CHECK_URL` (default `https://www.vysnenezdravi.cz/health`)
+  The URL is in the optional repository variable `HEALTH_CHECK_URL` (for example `https://www.mypage.com/health`)

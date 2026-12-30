@@ -1,6 +1,6 @@
 # PageSpeed Insights Mobile Report Analysis
 ## Report Date: 2025-11-22 08:53:03 UTC
-## Report URL: https://pagespeed.web.dev/analysis/https-www-vysnenezdravi-cz/a2aiy9qe9v?form_factor=mobile
+## Report URL: https://pagespeed.web.dev/analysis/.../a2aiy9qe9v?form_factor=mobile
 
 ### 📊 Current Production State (BEFORE Our Optimizations)
 
@@ -87,7 +87,7 @@ $ grep 'media="print"' src/main/resources/templates/newWebLayout.ftl | wc -l
 2  # ✅ Font Awesome and Bootstrap Icons deferred
 ```
 
-**Git commit**: `fead744` - "Implement PageSpeed mobile optimizations for vysnenezdravi.cz"
+**Git commit**: `fead744` - "Implement PageSpeed mobile optimizations"
 **Branch**: `claude/pagespeed-mobile-analysis-01EthvKT2hRcCiSN6DfyVcSM`
 
 ### ✅ Verification Checklist

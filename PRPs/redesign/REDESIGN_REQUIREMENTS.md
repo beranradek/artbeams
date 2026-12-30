@@ -2,8 +2,7 @@
 
 These requirements are written both in Czech and English language mixed. But the target code should be in English as common, texts on the web are in Czech (or translated in FreeMarker templates).
 
-I created new design (components and styles) for my artbeams project / web, using the Lovable service and the result is in repo c:\dev\vysnenezdravi-lovable, 
-and online for preview at URL https://preview--dreamy-vysnene-visions-landing.lovable.app/. 
+I created new design (components and styles) for my artbeams project / web, using the Lovable service. 
 Read the repo and fetch the URL and create comprehensive plan in REDESIGN_PLAN.md in artbeams project root, 
 plan that describes how to lead and fully implement redesign. 
 I like the clear component structure, but my web is not using React and for my development skill, simplicity and easy maintainability, 
