@@ -154,6 +154,8 @@ Build using `./gradlew clean build`
 
 Tests with a PostgreSQL database in Docker are heavy, so they are skipped by default. Run them after a change of the database, repositories
 or queries: `ARTBEAMS_DB_TESTS=true ./gradlew test` (needs Docker). GitHub always runs them before a merge and before a deploy.
+Keep them few: only for flows that can lose money, data or access rights, or that depend on transactions and locks. Mock the repository
+in other tests.
 
 Security constraints in `build.gradle` keep Commons Lang on the build classpath and Okio/OkHttp in
 application configurations at fixed-safe minimum versions; review them when upgrading their parent libraries.

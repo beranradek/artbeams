@@ -197,7 +197,7 @@ the bank account, amount and variable symbol. If not, add a system template `ord
 - `EmailWorkflowServiceTest`: validation of time zone, days, send time with minutes.
 - `EmailSeriesDeliveryHandlerTest`: unsubscribe URL and headers, footer added, outside window postponed,
   consent missing, failure.
-- `EmailSeriesProcessingTest` (PostgreSQL in Docker): two workers, late result, retries, daily summary, refund.
+- `EmailSeriesProcessingTest` (PostgreSQL in Docker): two workers, late result, retries, daily summary, unsubscribe, refund.
 - `EmailWorkflowUnsubscribeServiceTest` and controller test: GET does not change state, POST cancels, unknown token.
 - `RefundRequestServiceTest`: series cancelled, refund e-mail sent, e-mail failure does not fail refund.
 - `OrderServiceImplPaymentTest`: member branch e-mail (member section access), mailing group subscription,

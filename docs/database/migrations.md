@@ -7,13 +7,14 @@ on deploy. Do not run SQL by hand on production.
 | --- | --- |
 | Migrations | `src/main/resources/db/migration/V<number>__<description>.sql` |
 | Authoritative full schema (state after all migrations) | `src/main/resources/sql/create_tables.sql` |
-| Test that both are the same | `DatabaseMigrationTest` (needs Docker and `ARTBEAMS_DB_TESTS=true`) |
+| Test that both are the same and jOOQ classes have their columns | `DatabaseMigrationTest` (needs Docker and `ARTBEAMS_DB_TESTS=true`) |
 | Applied migrations | table `flyway_schema_history` in each database |
 | Archive of manual scripts from the time before Flyway | `docs/database/legacy-migrations` |
 
 `create_tables.sql` is for reading and for jOOQ code generation (`./gradlew jooqCodegen` parses the file, no database is needed).
 It never creates a real database. The test migrates an empty PostgreSQL, loads `create_tables.sql` to another one and compares
-`pg_dump` of both, so a forgotten change in either place fails the build.
+`pg_dump` of both, so a forgotten change in either place fails the build. It also compares tables and columns of the
+generated jOOQ classes with the migrated database, so a column change without `./gradlew jooqCodegen` fails the build.
 
 ## Add a migration
 
@@ -23,6 +24,8 @@ It never creates a real database. The test migrates an empty PostgreSQL, loads `
    Put PostgreSQL features that jOOQ cannot parse between `-- [jooq ignore start]` and `-- [jooq ignore stop]`.
 3. Run `./gradlew jooqCodegen` and commit the generated classes.
 4. Run `ARTBEAMS_DB_TESTS=true ./gradlew test --tests '*DatabaseMigrationTest'`.
+5. A migration that moves or deletes data: test it on a local database with such data before the merge. Do not keep a permanent test of
+   one migration, it is heavy and has no use after the deploy.
 
 ## Rules
 
