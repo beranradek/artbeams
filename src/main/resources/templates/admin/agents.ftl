@@ -4,7 +4,11 @@
 
 <@c.pageHeader title="Connected AI agents" count="${agents?size}" countLabel="Agents with access" />
 
+<#if serverProblem?has_content>
+<div class="alert alert-warning" role="alert">Agents cannot connect. ${serverProblem}</div>
+<#else>
 <p>These applications can work in the administration in the name of the user. Address of the server for a new connection: <code>${serverUrl}</code></p>
+</#if>
 
 <@c.table>
   <thead>

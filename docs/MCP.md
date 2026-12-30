@@ -2,24 +2,27 @@
 
 An AI agent (for example Claude Code) can do the work of an editor in the administration, in the name of a logged-in user and with the
 permissions of this user. The server is a part of the application, endpoint `/mcp` (Model Context Protocol, Streamable HTTP).
-**It is switched off by default.**
+**It is on in production** (profile `prod`) and needs no settings. In the local profile and in tests it is off.
 
-## Switch it on
+## Settings
+
+- **Address:** the server uses the address of the website from the configuration `web.baseUrl` (`/admin/config`), with `https` and `www`,
+  as the website itself redirects. The Host header of a request is never used. After a change of `web.baseUrl` restart the application.
+- **Check after a deploy:** the log has the line `MCP server for AI agents is on: https://www.<address>/mcp`. With a wrong address the
+  website works, the endpoints of the server answer 404, and the log and `/admin/agents` say why.
+- **Switch it off:** `heroku config:set -a <app-name> MCP_ENABLED=false`. Agents lose the access at once.
+  Back on: `heroku config:unset -a <app-name> MCP_ENABLED`.
 
 | Setting | Environment variable | Meaning |
 | --- | --- | --- |
-| `mcp.enabled` | `MCP_ENABLED` | `true` switches the server on. Off: no endpoints, no beans of the server. |
-| `mcp.base-url` | `MCP_BASE_URL` | Public address without a path, for example `https://www.example.com`. HTTPS is required, except `http://localhost`. |
+| `mcp.enabled` | `MCP_ENABLED` | Default `true` in production, otherwise `false`. Off: no endpoints, no beans of the server. |
+| `mcp.base-url` | `MCP_BASE_URL` | Only if agents must use another address than `web.baseUrl`. Without a path, HTTPS (except `http://localhost`). |
 | `mcp.client-metadata-hosts` | `MCP_CLIENT_METADATA_HOSTS` | Hosts with descriptions of client applications. Default `claude.ai` (Claude Code). Empty: clients register themselves. |
 | `mcp.redirect-hosts` | `MCP_REDIRECT_HOSTS` | Hosts of web clients. Default `claude.ai,claude.com`. An application on the user's computer is always allowed. |
 | `mcp.access-token-validity` | | Access token, 15 minutes. |
 | `mcp.refresh-token-validity` | | An agent that is not used loses the access after 14 days. |
 | `mcp.max-access-validity` | | The user must allow the access again after 90 days. |
 | `mcp.limits.*` | | Limits for one user, see below. |
-
-On Heroku: `heroku config:set -a <app-name> MCP_ENABLED=true MCP_BASE_URL=https://<address>`
-
-To switch it off again: `heroku config:unset -a <app-name> MCP_ENABLED`. Agents lose the access at once.
 
 ## Connect Claude Code
 
@@ -52,8 +55,11 @@ There is no tool for deleting. Orders, users, categories, configuration, payment
 
 ### What is public at once
 
-A save works as in the web administration: **a change of a public article, product, course or text of the website is public at once.**
-New articles are drafts and new e-mail workflows are not active, unless the agent asks for something else.
+**Articles: never.** An agent works only with drafts. It can read a public article (administrator only), but cannot change or publish it.
+A person publishes the article in the administration.
+
+**Products, courses and texts of the website: at once**, as in the web administration. New e-mail workflows are not active, unless the agent asks
+for something else.
 Only articles have a history (see [ARTICLE_TEXT_HISTORY.md](ARTICLE_TEXT_HISTORY.md)), so other changes cannot be taken back in the administration.
 
 ## Limits
@@ -90,9 +96,11 @@ No technical protection finds them all. The server marks texts as data, and limi
   Keys `recaptcha.*` cannot be changed.
 - Data of customers in e-mail templates (`{{email}}`) cannot become a part of an address. Templates with a login or confirmation link
   (`{{tokenUrl}}`, `{{confirmationUrl}}`) can be changed only in the administration.
-- The administration has a Content Security Policy, so a script written in a text does not run there.
+- The administration has a Content Security Policy: only scripts with the nonce of the request run. The preview in the article editor creates
+  HTML in the browser, where the check of the server cannot see it, so this policy is the protection there. Do not remove it or change it to
+  report-only without another protection of the preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
 
-What stays possible: a misled agent can save a wrong text, price or link to another website, and activate an e-mail workflow. Therefore:
+What stays possible: a misled agent can save a wrong price, text of the website or link to another website, and activate an e-mail workflow. Therefore:
 
 - Let the agent ask before each change (do not allow all its tools without a question), and allow only the scopes that you need.
 - Do not let the same agent read unknown websites or e-mails and change the administration.
@@ -117,7 +125,7 @@ Measured with the JVM settings from the [README](../README.md#jvm-memory-setting
 - **Metaspace has a limit of 128 MB** (`-XX:MaxMetaspaceSize=128m`). The application needs about 112 MB without the server and about 118 MB with
   the server in use, so about 10 MB are left.
 
-What to watch in the first days after the server is switched on:
+What to watch in the first days after a deploy with the server:
 
 - `OutOfMemoryError: Metaspace` in the log. Then raise the limit to 144 MB, or switch the server off.
 - Errors R14 (`heroku logs -a <app-name> | grep -e R14 -e "Process running mem"`).
@@ -127,5 +135,6 @@ What to watch in the first days after the server is switched on:
 - Code: package `org.xbery.artbeams.mcp`: `oauth` and `access` (login of agents), `server` (protocol, limits, permissions, audit), `tools`.
 - A new tool: add it to a group in `tools`, with the matching request in `AdminRequests`, and to the list in `McpToolPermissionsTest`.
 - Protocol revisions: 2026-07-28, 2025-11-25, 2025-06-18 and 2025-03-26 (`McpProtocol`).
-- Local use: `mcp.enabled: true` and `mcp.base-url: http://localhost:8080` in `application-local.yml`.
+- Local use: `mcp.enabled: true` in `application-local.yml`, and `http://localhost:8080` as `web.baseUrl` in the configuration (`/admin/config`)
+  or as `mcp.base-url`.
 - Tests with a database: `ARTBEAMS_DB_TESTS=true ./gradlew test --tests 'org.xbery.artbeams.mcp.*'`

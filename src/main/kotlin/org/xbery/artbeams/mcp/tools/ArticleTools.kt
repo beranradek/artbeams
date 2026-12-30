@@ -109,7 +109,7 @@ class ArticleTools(
         ChangeTool(
             "article_create",
             "Create an article",
-            "Creates an article. It is a draft unless draft is false. With draft false it is public at once (from valid_from).",
+            "Creates an article. It is always a draft, a user publishes it in the administration.",
             McpScope.ARTICLES_WRITE,
             AdminRequests.ARTICLE_SAVE,
             ToolInput { attributes(isNew = true) }
@@ -119,7 +119,8 @@ class ArticleTools(
         ChangeTool(
             "article_update",
             "Change an article",
-            "Changes the given attributes, others stay. A change of a public article is public at once. The former text is kept in the history " +
+            "Changes the given attributes of a draft, others stay. A public article cannot be changed, only a user can do it: create a new draft " +
+                "with the proposed text under another slug. The former text is kept in the history " +
                 "(article_history_list) if it is at least 1 day old. Read the article by article_get first. body replaces the whole text.",
             McpScope.ARTICLES_WRITE,
             AdminRequests.ARTICLE_SAVE,
@@ -158,8 +159,7 @@ class ArticleTools(
         string("image", "File name of the main image from the media gallery.", MAX_TITLE_LENGTH, nullable = true)
         string("keywords", "Keywords separated by commas.", MAX_KEYWORDS_LENGTH)
         strings("category_ids", "Ids of all categories of the article.", ToolInput.MAX_ID_LENGTH)
-        boolean("show_on_blog", "Whether a public article is in the lists on the blog. Default true.")
-        boolean("draft", "false publishes the article at once. A redactor can save only drafts. Default true.")
+        boolean("show_on_blog", "Whether the article is in the lists on the blog after it is published. Default true.")
         time("valid_from", "Start of the publication.")
         time("valid_to", "End of the publication.", nullable = true)
         string("course_id", "Id of the course to which the article belongs. It is then only for members.", ToolInput.MAX_ID_LENGTH, nullable = true)
@@ -207,11 +207,13 @@ class ArticleTools(
 
     private fun update(call: ToolCall): ChangeResult {
         val current = articleEditorService.requireArticle(call.arguments.requireString("id"), isAdmin(call))
+        requireDraft(current.draft)
         val modified = current.common.modified.truncatedTo(ChronoUnit.MILLIS)
         if (call.arguments.optionalTime("expected_modified", null)?.truncatedTo(ChronoUnit.MILLIS) != modified) {
             throw ToolInputException("The article was changed after you read it. Read it again by article_get and repeat the change.")
         }
         val edited = articleEditorService.findEdited(current.id, updateWithExternalData = true, isAdmin(call), call.ctx)
+        requireDraft(edited.draft)
         if (call.arguments.has("body") && edited.bodyEdited != current.bodyEdited) {
             // Reason: a save also writes the text to the paired document, so it would replace a newer text there.
             throw ToolInputException(
@@ -220,6 +222,16 @@ class ArticleTools(
             )
         }
         return save(edited, toHtml(edited), call, ActionType.CONTENT_UPDATED)
+    }
+
+    /** Reason: a text of an agent must be read by a user before it is public. */
+    private fun requireDraft(isDraft: Boolean) {
+        if (!isDraft) {
+            throw ToolInputException(
+                "The article is public, agents can change only drafts. Create a new draft with the proposed text by article_create, " +
+                    "or ask the user to do the change in the administration."
+            )
+        }
     }
 
     private fun save(current: EditedArticle, currentHtml: String, call: ToolCall, action: ActionType): ChangeResult {
@@ -282,7 +294,7 @@ class ArticleTools(
             validTo = optionalTime("valid_to", current.validTo?.toInstant())?.let(Date::from),
             keywords = text("keywords", current.keywords),
             showOnBlog = boolean("show_on_blog", current.showOnBlog),
-            draft = boolean("draft", current.draft),
+            draft = true,
             courseId = optional("course_id", current.courseId),
             moduleId = optional("module_id", current.moduleId),
             categories = strings("category_ids", current.categories)

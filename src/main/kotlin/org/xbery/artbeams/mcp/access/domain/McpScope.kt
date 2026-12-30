@@ -9,7 +9,7 @@ enum class McpScope(
     val description: String
 ) {
     ARTICLES_READ("articles:read", "Read articles and the history of their texts"),
-    ARTICLES_WRITE("articles:write", "Create and change articles"),
+    ARTICLES_WRITE("articles:write", "Create and change drafts of articles"),
     MEDIA_READ("media:read", "See the list of files in the media gallery"),
     MEDIA_WRITE("media:write", "Upload images and files"),
     LOCALISATIONS_READ("localisations:read", "Read localisations (texts of the website)"),

@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.Order
 import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.server.authorization.token.Delegating
 import org.springframework.security.oauth2.server.authorization.token.OAuth2AccessTokenGenerator
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern
@@ -50,14 +52,16 @@ import java.time.Clock
 @EnableConfigurationProperties(McpProperties::class)
 class McpSecurityConfig(
     private val properties: McpProperties,
+    private val address: McpAddress,
     private val clock: Clock
 ) {
     /** Endpoint for agents: only a valid access token, no session and no cookies. */
     @Bean
     @Order(2)
     fun mcpSecurityFilterChain(http: HttpSecurity, tokenIntrospector: AgentTokenIntrospector): SecurityFilterChain {
+        if (!address.isAvailable) return notFound(http, "${McpProperties.ENDPOINT}/**", "$RESOURCE_METADATA_PATH/**")
         val unauthorized = BearerTokenAuthenticationEntryPoint().apply {
-            setResourceMetadataParameterResolver { properties.issuer + RESOURCE_METADATA_PATH + McpProperties.ENDPOINT }
+            setResourceMetadataParameterResolver { address.issuer + RESOURCE_METADATA_PATH + McpProperties.ENDPOINT }
         }
         return http
             .securityMatcher(
@@ -86,8 +90,8 @@ class McpSecurityConfig(
                     .protectedResourceMetadata { metadata ->
                         metadata.protectedResourceMetadataCustomizer { builder ->
                             builder
-                                .resource(properties.resource)
-                                .authorizationServer(properties.issuer)
+                                .resource(address.resource)
+                                .authorizationServer(address.issuer)
                                 .scopes { it.addAll(McpScope.VALUES) }
                                 .tlsClientCertificateBoundAccessTokens(false)
                                 .resourceName("Artbeams CMS")
@@ -106,9 +110,10 @@ class McpSecurityConfig(
         redirectUriPolicy: RedirectUriPolicy,
         responseHandler: AuthorizationResponseHandler
     ): SecurityFilterChain {
-        val settings = AuthorizationServerSettings.builder().issuer(properties.issuer).build()
+        if (!address.isAvailable) return notFound(http, "/oauth2/**", "/.well-known/oauth-authorization-server/**")
+        val settings = AuthorizationServerSettings.builder().issuer(address.issuer).build()
         val authorizationServer = OAuth2AuthorizationServerConfigurer()
-        val requestValidator = AuthorizationRequestValidator(redirectUriPolicy, properties.resource)
+        val requestValidator = AuthorizationRequestValidator(redirectUriPolicy, address.resource)
         return http
             .securityMatcher(OrRequestMatcher(authorizationServer.endpointsMatcher, pathPattern("/oauth2/**")))
             .with(authorizationServer) { server ->
@@ -156,10 +161,22 @@ class McpSecurityConfig(
                 )
                 handling.accessDeniedPage("/accessDenied")
             }.addFilterBefore(
-                TokenEndpointFilter(settings.tokenEndpoint, properties.resource),
+                TokenEndpointFilter(settings.tokenEndpoint, address.resource),
                 AbstractPreAuthenticatedProcessingFilter::class.java
             ).build()
     }
+
+    /** All requests are answered as if the server did not exist. */
+    private fun notFound(http: HttpSecurity, vararg paths: String): SecurityFilterChain = http
+        .securityMatcher(OrRequestMatcher(paths.map { pathPattern(it) }))
+        .authorizeHttpRequests { it.anyRequest().denyAll() }
+        .csrf { it.disable() }
+        .requestCache { it.disable() }
+        .exceptionHandling { handling ->
+            handling
+                .authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.NOT_FOUND))
+                .accessDeniedHandler { _, response, _ -> response.sendError(HttpStatus.NOT_FOUND.value()) }
+        }.build()
 
     private fun describeServer(metadata: OAuth2AuthorizationServerMetadata.Builder) {
         val onlyPublicClients: (MutableList<String>) -> Unit = {
@@ -167,7 +184,7 @@ class McpSecurityConfig(
             it.add(ClientAuthenticationMethod.NONE.value)
         }
         metadata
-            .clientRegistrationEndpoint(properties.issuer + ClientRegistrationController.PATH)
+            .clientRegistrationEndpoint(address.issuer + ClientRegistrationController.PATH)
             .scopes { it.addAll(McpScope.VALUES) }
             .grantTypes {
                 it.clear()

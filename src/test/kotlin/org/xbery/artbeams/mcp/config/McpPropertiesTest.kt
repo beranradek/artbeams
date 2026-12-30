@@ -1,7 +1,5 @@
 package org.xbery.artbeams.mcp.config
 
-import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -12,15 +10,6 @@ import java.io.File
 
 class McpPropertiesTest :
     StringSpec({
-        "the address must be safe when the server is on" {
-            McpProperties(enabled = true, baseUrl = "https://www.example.com/").resource shouldBe "https://www.example.com/mcp"
-            McpProperties(enabled = true, baseUrl = "http://localhost:8080").issuer shouldBe "http://localhost:8080"
-            McpProperties().enabled shouldBe false
-            listOf("", "http://www.example.com", "https://www.example.com/blog", "www.example.com", "https://www.example.com?x=1").forEach {
-                withClue(it) { shouldThrow<IllegalArgumentException> { McpProperties(enabled = true, baseUrl = it) } }
-            }
-        }
-
         "without the setting only the service that ends access and its repository exist" {
             listOf(null, "false").forEach { value ->
                 val context = AnnotationConfigApplicationContext()
@@ -36,8 +25,9 @@ class McpPropertiesTest :
             }
         }
 
-        "the server is off in the delivered settings" {
-            File("src/main/resources/application.yml").readLines().filter { it.startsWith("mcp.enabled") } shouldBe
-                listOf("mcp.enabled: \${MCP_ENABLED:false}")
+        "the server is on in production with a switch, and off elsewhere" {
+            fun setting(file: String) = File("src/main/resources/$file").readLines().filter { it.startsWith("mcp.enabled") }
+            setting("application-prod.yml") shouldBe listOf("mcp.enabled: \${MCP_ENABLED:true}")
+            setting("application.yml") shouldBe listOf("mcp.enabled: \${MCP_ENABLED:false}")
         }
     })

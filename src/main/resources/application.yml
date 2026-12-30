@@ -91,9 +91,10 @@ logging.pattern.console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p [%15.15t] %-40.40
 
 # MCP server for AI agents of editors, see docs/MCP.md
 # ----------------------------------------------------
+# It is on in production (application-prod.yml) and off here for the local application and tests.
 # Switched off: the application has no code of the server in the memory, no URLs and no logins for agents.
 mcp.enabled: ${MCP_ENABLED:false}
-# Public address of this application without a path, for example https://www.example.com
+# Address of this application without a path. Empty: the host from the configuration entry web.baseUrl, with https and www.
 mcp.base-url: ${MCP_BASE_URL:}
 # How long an access token of an agent is valid and how long an unused access can be renewed
 mcp.access-token-validity: PT15M

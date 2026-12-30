@@ -7,3 +7,6 @@ spring.freemarker.cache: true
 openai.enabled: true
 
 # admin.allowed-ip: 89.177.133.190
+
+# MCP server for AI agents of editors, see docs/MCP.md. MCP_ENABLED=false switches it off.
+mcp.enabled: ${MCP_ENABLED:true}

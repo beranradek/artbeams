@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RestController
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
+import org.xbery.artbeams.mcp.config.McpAddress
 import org.xbery.artbeams.mcp.config.McpProperties
 import org.xbery.artbeams.mcp.oauth.AgentPrincipal
 import org.xbery.artbeams.mcp.oauth.AgentTokenIntrospector
@@ -25,7 +26,7 @@ import jakarta.servlet.http.HttpServletRequest
 @RestController
 @ConditionalOnMcp
 class McpController(
-    private val properties: McpProperties,
+    private val address: McpAddress,
     private val protocol: McpProtocol,
     private val pendingUploads: PendingUploads,
     private val agents: AgentTokenIntrospector,
@@ -39,7 +40,7 @@ class McpController(
     fun handle(request: HttpServletRequest): ResponseEntity<String> {
         // Reason: protection against DNS rebinding, required by the MCP specification. Usual MCP clients send no Origin.
         val origin = request.getHeader(HttpHeaders.ORIGIN)
-        if (origin != null && origin != properties.issuer) return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+        if (origin != null && origin != address.issuer) return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
 
         // Reason: a request without a known length is read as a large one.
         val isLarge = request.contentLengthLong !in 0..SMALL_REQUEST_SIZE

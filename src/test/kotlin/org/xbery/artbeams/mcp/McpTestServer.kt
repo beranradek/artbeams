@@ -37,6 +37,7 @@ import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.common.markdown.MarkdownConverter
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.config.SecurityConfig
+import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.courses.repository.CourseRepository
 import org.xbery.artbeams.courses.service.CourseService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateService
@@ -306,6 +307,9 @@ class McpTestServer(
                 mockk { every { findCategories() } returns emptyList() }
             )
         }
+
+        @Bean
+        open fun appConfig(): AppConfig = services.appConfig
 
         @Bean
         open fun articleService() = services.articleService

@@ -7,6 +7,7 @@ import org.xbery.artbeams.common.file.FileNames
 import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.mcp.access.domain.McpScope
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
+import org.xbery.artbeams.mcp.config.McpAddress
 import org.xbery.artbeams.mcp.config.McpProperties
 import org.xbery.artbeams.mcp.server.AdminRequests
 import org.xbery.artbeams.mcp.server.ChangeResult
@@ -42,7 +43,7 @@ class MediaTools(
     private val mediaRepository: MediaRepository,
     private val rateLimiter: McpRateLimiter,
     private val pendingUploads: PendingUploads,
-    private val properties: McpProperties
+    private val address: McpAddress
 ) : McpToolGroup {
     private val conversion = Semaphore(1)
 
@@ -138,12 +139,12 @@ class MediaTools(
     private fun announce(filename: String, call: ToolCall): ChangeResult {
         UploadedFilePolicy.requireName(filename)
         val token = pendingUploads.add(PendingUpload(call.agent.accessId, call.arguments.values))
-        val address = properties.issuer + McpProperties.UPLOAD_ENDPOINT
         return ChangeResult(
             changed = null,
             data = mapOf(
                 "next_step" to "Send the file by this command within ${PendingUploads.VALIDITY.toMinutes()} minutes. The token is valid only once.",
-                "command" to "curl -sS -T FILE_PATH -H \"${McpController.UPLOAD_TOKEN_HEADER}: $token\" $address"
+                "command" to
+                    "curl -sS -T FILE_PATH -H \"${McpController.UPLOAD_TOKEN_HEADER}: $token\" ${address.issuer}${McpProperties.UPLOAD_ENDPOINT}"
             )
         )
     }

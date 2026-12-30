@@ -38,7 +38,7 @@ Evernote API for Evernote integration, Google reCaptcha and more.
   background (10 attempts in 24 hours) and can be repeated in the order detail.
   See [docs/payments/POST_PAYMENT_STEPS.md](docs/payments/POST_PAYMENT_STEPS.md).
 * MCP server for AI agents of editors (Claude Code and others): articles, media, products, courses, e-mails and texts of the website, in the name
-  of a logged-in user and with the same permissions. Switched off by default. See [docs/MCP.md](docs/MCP.md).
+  of a logged-in user and with the same permissions. On in production, `MCP_ENABLED=false` switches it off. See [docs/MCP.md](docs/MCP.md).
 * Administration of background tasks (`/admin/background-tasks`): list with filters, restart of failed and cancellation of waiting tasks.
   See [docs/BACKGROUND_TASKS.md](docs/BACKGROUND_TASKS.md#administration).
 * MailerLite webhook integration for real-time subscriber status synchronization.

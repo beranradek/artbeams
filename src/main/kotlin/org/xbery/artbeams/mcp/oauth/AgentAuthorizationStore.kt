@@ -20,6 +20,7 @@ import org.xbery.artbeams.mcp.access.domain.AgentAuthorization
 import org.xbery.artbeams.mcp.access.domain.AgentAuthorizationRequest
 import org.xbery.artbeams.mcp.access.repository.AgentAuthorizationRepository
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
+import org.xbery.artbeams.mcp.config.McpAddress
 import org.xbery.artbeams.mcp.config.McpProperties
 import java.security.Principal
 import java.time.Clock
@@ -37,6 +38,7 @@ class AgentAuthorizationStore(
     private val authorizationRepository: AgentAuthorizationRepository,
     private val clientRepository: AgentRegisteredClientRepository,
     private val properties: McpProperties,
+    private val address: McpAddress,
     private val clock: Clock
 ) : OAuth2AuthorizationService {
     private val logger = LoggerFactory.getLogger(this::class.java)
@@ -82,14 +84,14 @@ class AgentAuthorizationStore(
     /** Access that the user or an administrator did not end. */
     fun findActive(id: String): AgentAuthorization? = authorizationRepository
         .findById(id)
-        ?.takeIf { it.active && it.expires.isAfter(clock.instant()) && it.resource == properties.resource }
+        ?.takeIf { it.active && it.expires.isAfter(clock.instant()) && it.resource == address.resource }
 
     /** Access for a valid access token issued for this MCP server. */
     fun findByValidAccessToken(token: String): AgentAuthorization? = authorizationRepository
         .findByAccessTokenHash(TokenHashes.hash(token))
         ?.takeIf {
             it.accessTokenExpires?.isAfter(clock.instant()) == true && it.expires.isAfter(clock.instant()) &&
-                it.resource == properties.resource
+                it.resource == address.resource
         }
 
     private fun rejectReplacedToken(token: String, hash: String): AgentAuthorization? {
@@ -116,7 +118,7 @@ class AgentAuthorizationStore(
                 principalName = authorization.principalName,
                 clientId = client.clientId,
                 clientName = client.clientName,
-                resource = properties.resource,
+                resource = address.resource,
                 scopes = emptySet(),
                 request = AgentAuthorizationRequest(
                     authorizationUri = request.authorizationUri,

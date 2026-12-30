@@ -19,7 +19,7 @@ import org.xbery.artbeams.activitylog.domain.EntityType
 import org.xbery.artbeams.activitylog.service.UserActivityLogService
 import org.xbery.artbeams.common.http.storedUserAgent
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
-import org.xbery.artbeams.mcp.config.McpProperties
+import org.xbery.artbeams.mcp.config.McpAddress
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 
@@ -31,7 +31,7 @@ import jakarta.servlet.http.HttpServletResponse
 @Component
 @ConditionalOnMcp
 class AuthorizationResponseHandler(
-    private val properties: McpProperties,
+    private val address: McpAddress,
     private val clientRepository: AgentRegisteredClientRepository,
     private val activityLogService: UserActivityLogService
 ) : AuthenticationSuccessHandler,
@@ -78,7 +78,7 @@ class AuthorizationResponseHandler(
 
     private fun redirect(response: HttpServletResponse, redirectUri: String, vararg parameters: Pair<String, String?>) {
         val builder = UriComponentsBuilder.fromUriString(redirectUri)
-        (parameters.toList() + (ISSUER to properties.issuer)).forEach { (name, value) ->
+        (parameters.toList() + (ISSUER to address.issuer)).forEach { (name, value) ->
             if (!value.isNullOrEmpty()) builder.queryParam(name, UriUtils.encode(value, Charsets.UTF_8))
         }
         response.sendRedirect(builder.build(true).toUriString())

@@ -15,4 +15,3 @@ spring.datasource.password:
 
 # MCP server for AI agents, see docs/MCP.md
 #mcp.enabled: true
-#mcp.base-url: http://localhost:8080

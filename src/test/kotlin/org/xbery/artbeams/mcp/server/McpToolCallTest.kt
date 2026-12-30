@@ -66,6 +66,14 @@ class McpToolCallTest :
             return server.callTool(admin.access, "article_update", "id" to id, "expected_modified" to modified, *arguments)
         }
 
+        fun createDraft(text: String, slug: String = "sales-page"): String = server.articles.createArticle(text, slug).also {
+            server.database.dsl
+                .update(ARTICLES)
+                .set(ARTICLES.DRAFT, true)
+                .where(ARTICLES.ID.eq(it))
+                .execute()
+        }
+
         fun agentRecords() = server.database.dsl
             .selectFrom(USER_ACTIVITY_LOG)
             .where(USER_ACTIVITY_LOG.IMPERSONATOR.isNotNull)
@@ -99,13 +107,13 @@ class McpToolCallTest :
         }
 
         "a text replaced by an agent is in the history by the same rules as in the web editor" {
-            val id = server.articles.createArticle("Text of the user")
+            val id = createDraft("Text of the user")
             update(id, "body" to "First text of the agent").isError shouldBe false
             server.articles.archivedTexts(id).shouldBeEmpty()
 
             server.articles.clock.now = server.articles.clock.now
                 .minus(Duration.ofDays(3))
-            val older = server.articles.createArticle("Old text of the user", "older")
+            val older = createDraft("Old text of the user", "older")
             server.articles.clock.now = server.articles.clock.now
                 .plus(Duration.ofDays(3))
             update(older, "body" to "Text of the agent").isError shouldBe false
@@ -128,7 +136,7 @@ class McpToolCallTest :
         }
 
         "an update keeps other attributes" {
-            val id = server.articles.createArticle("Text")
+            val id = createDraft("Text")
             server.articles.articleService.saveArticle(
                 server.articles.edited(id).copy(keywords = "a, b", perex = "Perex", showOnBlog = true),
                 ArticleTestServices.ctx("editor")
@@ -143,7 +151,7 @@ class McpToolCallTest :
         }
 
         "a change by somebody else is not overwritten" {
-            val id = server.articles.createArticle("Text")
+            val id = createDraft("Text")
             val answer = server.callTool(
                 admin.access,
                 "article_update",
@@ -177,13 +185,13 @@ class McpToolCallTest :
             create("body" to "x <script>alert(1)</script>").data.path("error").stringValue() shouldContain "<script>"
             create("body" to "text {onclick=\"alert(1)\"}", "editor" to "markdown").isError shouldBe true
             val script = "<script>own()</script>"
-            val id = server.articles.createArticle("Text $script")
+            val id = createDraft("Text $script")
             update(id, "body" to "New text $script").isError shouldBe false
             server.articles.currentText(id) shouldBe "New text $script"
         }
 
         "a change saved before a failure of the paired document is recorded" {
-            val id = server.articles.createArticle("Text")
+            val id = createDraft("Text")
             server.database.dsl
                 .update(ARTICLES)
                 .set(ARTICLES.EXTERNAL_ID, "google-doc")
@@ -222,8 +230,26 @@ class McpToolCallTest :
                 .path("records")
                 .size() shouldBe 0
 
-            val answer = server.callTool(redactor.access, "article_create", "title" to "T", "slug" to "draft", "draft" to false)
+            val answer = server.callTool(redactor.access, "article_create", "title" to "T", "slug" to "draft")
             answer.data.path("draft").booleanValue() shouldBe true
+        }
+
+        "an agent of an administrator can read a public article, but not change or publish anything" {
+            val public = server.articles.createArticle("Public text")
+            server.callTool(admin.access, "article_get", "id" to public).data.toString() shouldContain "Public text"
+            val answer = update(public, "body" to "Text of the agent")
+            answer.isError shouldBe true
+            answer.data.path("error").stringValue() shouldContain "only drafts"
+            server.articles.currentText(public) shouldBe "Public text"
+
+            val draft = createDraft("Draft", "draft")
+            update(draft, "draft" to false).data.path("error").stringValue() shouldContain "draft is not known"
+            create("draft" to false).isError shouldBe true
+            update(draft, "body" to "Text of the agent").isError shouldBe false
+            server.articles.articleRepository
+                .requireById(draft)
+                .draft shouldBe true
+            agentRecords().single().entityId shouldBe draft
         }
 
         "wrong arguments are explained and unknown tools refused" {

@@ -11,7 +11,7 @@ import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.error.requireAuthenticated
 import org.xbery.artbeams.mcp.access.service.AgentAccessService
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
-import org.xbery.artbeams.mcp.config.McpProperties
+import org.xbery.artbeams.mcp.config.McpAddress
 import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.repository.UserRepository
 import jakarta.servlet.http.HttpServletRequest
@@ -26,7 +26,7 @@ import jakarta.servlet.http.HttpServletRequest
 class AgentAccessAdminController(
     private val agentAccessService: AgentAccessService,
     private val userRepository: UserRepository,
-    private val properties: McpProperties,
+    private val address: McpAddress,
     common: ControllerComponents
 ) : BaseController(common) {
     @GetMapping
@@ -36,7 +36,8 @@ class AgentAccessAdminController(
             request,
             "agents" to agents,
             "logins" to userRepository.findLoginsByIds(agents.map { it.userId }.toSet()),
-            "serverUrl" to properties.resource
+            "serverUrl" to address.resource,
+            "serverProblem" to if (address.isAvailable) "" else McpAddress.PROBLEM
         )
         ModelAndView("admin/agents", model)
     }
