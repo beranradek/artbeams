@@ -26,6 +26,7 @@ import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.salespages.service.ReleaseNotificationResult
 import org.xbery.artbeams.salespages.service.ReleaseNotificationService
 import org.xbery.artbeams.salespages.service.SalesBlockTypes
 import org.xbery.artbeams.salespages.service.SalesPageService
@@ -63,7 +64,9 @@ class ReleaseNotificationControllerTest :
             val service = mockk<ReleaseNotificationService> {
                 every { request(any(), any(), any()) } returns true
                 every { isValid(any(), any()) } answers { secondArg<String>() == "good" }
-                every { confirm(any(), any(), any(), any()) } answers { secondArg<String>() == "good" }
+                every { confirm(any(), any(), any(), any()) } answers {
+                    if (secondArg<String>() == "good") ReleaseNotificationResult.DONE else ReleaseNotificationResult.INVALID
+                }
             }
             val controller = ReleaseNotificationController(
                 mockk<ProductService> {
@@ -201,6 +204,19 @@ class ReleaseNotificationControllerTest :
                     html shouldNotContain "<form"
                     html shouldNotContain "<b>"
                 }
+            }
+        }
+
+        "address that cannot get e-mails is explained without the button" {
+            val fixture = Fixture()
+            every { fixture.service.confirm(any(), any(), any(), any()) } returns ReleaseNotificationResult.REFUSED
+
+            fixture.confirm("good").let {
+                state(it) shouldBe "REFUSED"
+                val html = render(it)
+                html shouldContain "bohužel nemohu psát"
+                html shouldContain "href=\"/produkt/kniha\""
+                html shouldNotContain "<form"
             }
         }
 

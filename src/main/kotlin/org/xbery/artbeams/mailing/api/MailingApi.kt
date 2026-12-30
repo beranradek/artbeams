@@ -37,4 +37,10 @@ interface MailingApi {
      * This ensures automation workflows are triggered even on resubscription attempts.
      */
     fun resubscribeToGroup(email: String, name: String, subscriberGroupId: String, ipAddress: String?): MailerLiteSubscriptionResponse
+
+    /**
+     * Subscribes a person who has just confirmed the address by a secret link in our e-mail. Somebody who unsubscribed before is active again.
+     * Do not use it without such a proof, anybody could then subscribe a foreign address again.
+     */
+    fun subscribeWithConfirmedConsent(email: String, subscriberGroupId: String, ipAddress: String?): ConfirmedSubscriptionResult
 }

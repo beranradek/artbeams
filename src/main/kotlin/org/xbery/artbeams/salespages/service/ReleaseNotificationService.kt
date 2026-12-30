@@ -13,6 +13,7 @@ import org.xbery.artbeams.common.security.SecureTokens
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
+import org.xbery.artbeams.mailing.api.ConfirmedSubscriptionResult
 import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.products.domain.Product
 import java.time.Clock
@@ -70,14 +71,21 @@ class ReleaseNotificationService(
 
     /**
      * Adds the confirmed address to the mailing group and records the consent with news. A repeated confirmation does no harm.
-     * @return false when the link is not valid
+     * Somebody who unsubscribed before is subscribed again.
      */
-    fun confirm(product: Product, token: String, mailingGroupId: String, ipAddress: String): Boolean {
-        val email = findEmail(product, token) ?: return false
-        mailingApi.subscribeToGroup(email, null, mailingGroupId, ipAddress)
+    fun confirm(product: Product, token: String, mailingGroupId: String, ipAddress: String): ReleaseNotificationResult {
+        val email = findEmail(product, token) ?: return ReleaseNotificationResult.INVALID
+        when (mailingApi.subscribeWithConfirmedConsent(email, mailingGroupId, ipAddress)) {
+            ConfirmedSubscriptionResult.REFUSED -> return ReleaseNotificationResult.REFUSED
+
+            // Reason: earlier consents ended when the person unsubscribed, the application may not know about it.
+            ConfirmedSubscriptionResult.RESUBSCRIBED -> consentService.revokeConsent(email, ConsentType.NEWS)
+
+            ConfirmedSubscriptionResult.SUBSCRIBED -> Unit
+        }
         consentService.giveConsentOnce(email, ConsentType.NEWS, product.id)
         logger.info("Visitor was added to the release notification of product ${product.slug}")
-        return true
+        return ReleaseNotificationResult.DONE
     }
 
     /** Addresses that nobody confirmed do not stay in the application. */
