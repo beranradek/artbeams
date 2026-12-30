@@ -307,21 +307,21 @@ class AdminNotificationService(
                             </tr>
                             <tr>
                                 <td style="padding: 5px 0; font-weight: bold;">Jméno:</td>
-                                <td style="padding: 5px 0;">${comment.userName}</td>
+                                <td style="padding: 5px 0;">${HtmlUtils.htmlEscape(comment.userName)}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 5px 0; font-weight: bold;">Email:</td>
-                                <td style="padding: 5px 0;">${comment.email}</td>
+                                <td style="padding: 5px 0;">${HtmlUtils.htmlEscape(comment.email)}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 5px 0; font-weight: bold;">IP adresa:</td>
-                                <td style="padding: 5px 0;">${comment.ip}</td>
+                                <td style="padding: 5px 0;">${HtmlUtils.htmlEscape(comment.ip)}</td>
                             </tr>
                         </table>
 
                         <h3 style="margin-top: 20px; color: #495057;">Obsah komentáře</h3>
                         <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; border-left: 3px solid #6c757d;">
-                            <p style="margin: 0; white-space: pre-wrap;">${comment.comment}</p>
+                            <p style="margin: 0; white-space: pre-wrap;">${HtmlUtils.htmlEscape(comment.comment)}</p>
                         </div>
                     </div>
 
