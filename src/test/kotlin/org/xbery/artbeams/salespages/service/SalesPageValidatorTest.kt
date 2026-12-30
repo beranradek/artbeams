@@ -45,6 +45,24 @@ class SalesPageValidatorTest :
             ).forEach { (text, expected) -> errors(text).first() shouldContain expected }
         }
 
+        "texts that visitors will not see are only warnings" {
+            fun first(text: String) = warnings("$text\n::: offer\nA\n:::\n::: cta\n:::")
+            val facts = "::: facts layout=\"hero\"\n### A\n### B\nText\n### C\n:::"
+
+            first(facts) shouldBe listOf(
+                "1: The page has no block hero, so the facts stay on their place.",
+                "4: Facts in one line show only their headings, this text is left out."
+            )
+            first("::: hero\n# A\n:::\n$facts\n${facts.replace("Text\n", "")}") shouldBe listOf(
+                "7: Facts in one line show only their headings, this text is left out.",
+                "10: Only the first facts are in the block hero, these stay on their place."
+            )
+            first("::: hero\n# A\n:::\n::: facts layout=\"hero\"\n## Nadpis\n### A\n### B\n### C\n:::").single() shouldContain
+                "4: Facts in the block hero"
+            first("::: images\n## Nadpis\n![A](/media/a.jpg)\n:::").shouldBeEmpty()
+            first("::: images\n![A](/media/a.jpg)\nText\n:::").single() shouldContain "shows a text only above the images"
+        }
+
         "incomplete texts are only warnings" {
             val page = "::: offer\nA\n:::\n::: hero\nText\n:::\n::: text\n# Nadpis\n[Doplňte text]\n:::\n::: guarantee\nVrácení do 30 dnů\n:::"
 
@@ -101,6 +119,6 @@ class SalesPageValidatorTest :
 
         "text in a set of images is not shown, the author gets a warning" {
             warnings("::: offer\n:::\n::: cta\n:::\n::: images\n![A](/media/a.jpg)\nText\n:::").single() shouldContain
-                "5: Block \"images\" shows only"
+                "5: Block \"images\" shows a text only above the images"
         }
     })

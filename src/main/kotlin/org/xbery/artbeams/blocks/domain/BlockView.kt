@@ -9,6 +9,7 @@ const val BLOCKS_EDITOR = "blocks"
  * @param tone background of the section, null for blocks that have their own
  * @param parameters only correct parameters
  * @param html text of the block without items
+ * @param imagesIntro text above the images of a block that is a set of images
  */
 data class BlockView(
     val type: String,
@@ -16,7 +17,8 @@ data class BlockView(
     val parameters: Map<String, String>,
     val html: String,
     val items: List<BlockItemView>,
-    val images: List<MarkdownImage>
+    val images: List<MarkdownImage>,
+    val imagesIntro: String = ""
 )
 
 /** @param title HTML of the title without an element around it */

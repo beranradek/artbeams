@@ -7,6 +7,7 @@ import org.xbery.artbeams.blocks.domain.BlockPlacement
 import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.domain.MarkdownPart
 import org.xbery.artbeams.blocks.service.BlockValidator
+import org.xbery.artbeams.blocks.service.GeneralBlockTypes
 import org.xbery.artbeams.blocks.service.StrictMarkdown
 
 /**
@@ -20,13 +21,29 @@ class SalesPageValidator(
 ) {
     fun validate(document: BlockDocument): List<BlockProblem> {
         val general = blockValidator.validate(document, BlockPlacement.PRODUCT_PAGE, SalesPlaceholders.NAMES)
-        return (general + validateMissing(document.blocks) + document.blocks.flatMap(::validateHeadings) + document.blocks.flatMap(::validateData))
-            .sortedBy { it.line }
+        return (
+            general + validateMissing(document.blocks) + validateFactsInHero(document.blocks) + document.blocks.flatMap(::validateHeadings) +
+                document.blocks.flatMap(::validateData)
+        ).sortedBy { it.line }
     }
 
     private fun validateMissing(blocks: List<Block>): List<BlockProblem> = RECOMMENDED
         .filterKeys { name -> blocks.none { it.type.name == name } }
         .map { (name, reason) -> BlockProblem.warning(1, "The page has no block \"$name\". $reason") }
+
+    private fun validateFactsInHero(blocks: List<Block>): List<BlockProblem> {
+        val facts = blocks.filter {
+            it.type.name == GeneralBlockTypes.FACTS && it.parameter(GeneralBlockTypes.FACTS_LAYOUT) == GeneralBlockTypes.FACTS_IN_HERO
+        }
+        return if (blocks.none { it.type.name == SalesBlockTypes.HERO }) {
+            facts.map { BlockProblem.warning(it.line, "The page has no block hero, so the facts stay on their place.") }
+        } else {
+            val lost = facts.take(1).filter { it.text.markdown.isNotBlank() || it.parameter("id") != null }.map {
+                BlockProblem.warning(it.line, "Facts in the block hero show only their items, the text above them and the id are left out.")
+            }
+            lost + facts.drop(1).map { BlockProblem.warning(it.line, "Only the first facts are in the block hero, these stay on their place.") }
+        }
+    }
 
     /** The page has one main heading, it is in the block hero. */
     private fun validateHeadings(block: Block): List<BlockProblem> {

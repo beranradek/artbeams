@@ -38,10 +38,20 @@ class GeneralBlockTypes : BlockTypeProvider {
             BlockParameter.choice("height", "s", "m"),
             BlockParameter.focus()
         ),
-        layout("images", "1 to 4 photos next to each other", BlockParameter.choice("layout", "row", "wide", "pages")).copy(imageCount = 1..4),
+        // Photos with a gallery open in a large view. Pages of a document have it without the parameter, their text is too small in the row.
+        layout(
+            IMAGES,
+            "1 to 4 photos next to each other, a heading and a text can be above them. A click on a photo with gallery=\"true\" opens a large view",
+            BlockParameter.choice("layout", "row", "wide", "pages"),
+            BlockParameter.choice("gallery", "true", "false")
+        ).copy(imageCount = 1..4),
         layout("cards", "Cards with a heading, an icon and a text", BlockParameter.choice("layout", "grid", "list")).copy(itemCount = 1..12),
         layout("checklist", "List with check marks", BlockParameter.choice("columns", "1", "2")),
-        layout("facts", "Strip of 3 or 4 short facts").copy(itemCount = 3..4),
+        layout(
+            FACTS,
+            "3 or 4 short facts: a strip, one small line (inline), or a small line under the button of the block hero (hero)",
+            BlockParameter.choice(FACTS_LAYOUT, "strip", "inline", FACTS_IN_HERO)
+        ).copy(itemCount = 3..4),
         layout("author", "Text about the author with a photo", BlockParameter.image("photo")),
         layout("promise", "Personal promise with a photo", BlockParameter.image("photo"))
     )
@@ -50,6 +60,11 @@ class GeneralBlockTypes : BlockTypeProvider {
         BlockType(name, BlockGroup.LAYOUT, BlockPlacement.EVERYWHERE, description, parameters.toList())
 
     companion object {
+        const val IMAGES = "images"
+        const val FACTS = "facts"
+        const val FACTS_LAYOUT = "layout"
+        const val FACTS_IN_HERO = "hero"
+
         /** Also a text outside of all blocks. */
         val TEXT = BlockType(
             "text",

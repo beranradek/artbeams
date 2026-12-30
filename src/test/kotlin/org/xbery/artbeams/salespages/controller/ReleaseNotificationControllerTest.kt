@@ -57,7 +57,8 @@ class ReleaseNotificationControllerTest :
         class Fixture(
             product: Product = comingSoon,
             editor: String = "blocks",
-            isHuman: Boolean = true
+            isHuman: Boolean = true,
+            texts: Map<String, String> = emptyMap()
         ) {
             val service = mockk<ReleaseNotificationService> {
                 every { request(any(), any(), any()) } returns true
@@ -87,7 +88,7 @@ class ReleaseNotificationControllerTest :
                 service,
                 mockk<ControllerComponents>(relaxed = true) {
                     every { freemarkerConfig } returns context.getBean(freemarker.template.Configuration::class.java)
-                    every { localisationRepository.getEntries() } returns FreeMarkerTestConfiguration.defaultLocalisations()
+                    every { localisationRepository.getEntries() } returns FreeMarkerTestConfiguration.defaultLocalisations() + texts
                 }
             )
 
@@ -146,6 +147,14 @@ class ReleaseNotificationControllerTest :
                 html shouldContain "form-processing.error"
                 html shouldContain "value=\"ctenar@example.com\""
             }
+        }
+
+        "own consent stays under the form also after a mistake" {
+            val html = Fixture(texts = mapOf("release-notification.consent" to "<p>Jen e-mail</p>")).send("ctenar@")["htmlContent"] as String
+
+            html shouldContain "is-invalid"
+            html shouldContain "<p>Jen e-mail</p>"
+            html shouldNotContain "Stisknutím tlačítka"
         }
 
         "page without the form accepts no address" {

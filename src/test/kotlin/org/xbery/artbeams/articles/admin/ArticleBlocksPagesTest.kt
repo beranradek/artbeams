@@ -195,6 +195,17 @@ class ArticleBlocksPagesTest :
             service.toHtml("::: price\nA {{price}}\n:::", "kniha").trim() shouldBe "<p>A {{price}}</p>"
         }
 
+        "stored HTML of an article has the gallery with its heading and the small facts" {
+            val service = context.getBean(ArticleBlocksService::class.java)
+
+            service.toHtml("::: images gallery=\"true\"\n## Ukázka\n![A](/media/a.jpg)\n:::", "clanek").let {
+                it shouldContain "<h2>Ukázka</h2>"
+                it shouldContain "data-gallery=\"photos\""
+                it shouldContain "<a href=\"/media/a.jpg?size=1200\""
+            }
+            service.toHtml("::: facts layout=\"hero\"\n### A\n### B\n### C\n:::", "clanek") shouldContain "<ul class=\"b-small-facts\">"
+        }
+
         "line ends of a form are counted once" {
             ArticleBlocksService.isTooLong("a\r\n".repeat(50_000)) shouldBe false
             ArticleBlocksService.isTooLong("a\n".repeat(50_000) + "a") shouldBe true

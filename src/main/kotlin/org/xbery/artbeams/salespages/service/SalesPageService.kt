@@ -6,6 +6,7 @@ import org.xbery.artbeams.blocks.domain.BlockDocument
 import org.xbery.artbeams.blocks.domain.BlockProblem
 import org.xbery.artbeams.blocks.service.BlockParser
 import org.xbery.artbeams.blocks.service.BlockRenderer
+import org.xbery.artbeams.blocks.service.GeneralBlockTypes
 import org.xbery.artbeams.blocks.service.Placeholders
 import org.xbery.artbeams.faq.domain.FaqEntityType
 import org.xbery.artbeams.faq.domain.FaqEntry
@@ -42,12 +43,16 @@ class SalesPageService(
             emptyList()
         }
         val offer = createOffer(product, state, findOfferBlock(document), document.linkDefinitions, placeholders)
-        val blocks = document.blocks.filter { isShown(it, product, offer, hasFaqs, testimonials.isNotEmpty()) }
+        val shownBlocks = document.blocks.filter { isShown(it, product, offer, hasFaqs, testimonials.isNotEmpty()) }
+        // Reason: without the block hero, the facts stay on their place.
+        val heroFacts = shownBlocks.firstOrNull(::isInHero)?.takeIf { shownBlocks.any { it.type.name == SalesBlockTypes.HERO } }
+        val blocks = shownBlocks.filter { it !== heroFacts }
         return SalesPage(
             offer = offer,
             sections = blockRenderer.render(blocks, document.linkDefinitions, placeholders),
             testimonials = testimonials,
-            formSection = if (offer.hasForm) findFormSection(blocks) else null
+            formSection = if (offer.hasForm) findFormSection(blocks) else null,
+            heroFacts = heroFacts?.let { blockRenderer.render(listOf(it), document.linkDefinitions, placeholders).single() }
         )
     }
 
@@ -143,6 +148,9 @@ class SalesPageService(
             done = Placeholders.replaceInText(block.parameter(SalesBlockTypes.NOTIFY_DONE) ?: DEFAULT_NOTIFY_DONE, placeholders)
         )
     }
+
+    private fun isInHero(block: Block): Boolean =
+        block.type.name == GeneralBlockTypes.FACTS && block.parameter(GeneralBlockTypes.FACTS_LAYOUT) == GeneralBlockTypes.FACTS_IN_HERO
 
     /** The form is on the page only once, buttons in other places lead to it. */
     private fun findFormSection(blocks: List<Block>): Int? = FORM_PLACES

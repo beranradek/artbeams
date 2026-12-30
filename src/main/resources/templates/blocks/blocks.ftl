@@ -22,6 +22,18 @@ ${html?no_esc}
   class="${class}"</#if><#if lazy> loading="lazy"</#if>/>
 </#macro>
 
+<#-- Address of the largest stored size. -->
+<#macro largeImage src><#local path = src?keep_before("#")><#if path?starts_with("/media/")>${path?keep_before("?")}?size=1200<#else>${path}</#if></#macro>
+
+<#-- Facts in one small line. -->
+<#macro smallFacts block>
+<ul class="b-small-facts">
+  <#list block.items as fact>
+    <li<#if fact.icon??> class="b-small-facts__item--icon"</#if>><#if fact.icon??><@icon fact.icon/></#if><span>${fact.title?no_esc}</span></li>
+  </#list>
+</ul>
+</#macro>
+
 <#macro icon name>
 <svg class="b-icon" aria-hidden="true"><use href="#icon-${name}"></use></svg>
 </#macro>
@@ -76,14 +88,17 @@ ${html?no_esc}
     </section>
     <#break>
   <#case "images">
+    <#local isPages = (block.parameters.layout!"") == "pages">
+    <#local hasGallery = (block.parameters.gallery!isPages?c) == "true">
     <@section block "b-images--" + (block.parameters.layout!"row")>
-      <div class="b-wide b-images__list b-images__list--${block.images?size}">
+      <@content block.imagesIntro "b-intro"/>
+      <div class="b-wide b-images__list b-images__list--${block.images?size}"<#if hasGallery> data-gallery="${isPages?then("pages", "photos")}"</#if>>
         <#list block.images as photo>
           <figure>
             <#local sizes = "(min-width: 768px) ${(1080 / block.images?size)?floor?c}px, 100vw">
-            <#if (block.parameters.layout!"") == "pages">
-              <#-- A page of a document has a small text, a click opens it in the full size. -->
-              <a href="${photo.source?keep_before("#")}" target="_blank" rel="noopener"<#if !photo.alt?has_content> aria-label="Otevřít v plné velikosti"</#if>><@image src=photo.source alt=photo.alt sizes=sizes/></a>
+            <#if hasGallery>
+              <#-- The script blocks.js opens the large view, without it the link opens the photo. -->
+              <a href="<@largeImage photo.source/>" target="_blank" rel="noopener"<#if !photo.alt?has_content> aria-label="Otevřít v plné velikosti"</#if>><@image src=photo.source alt=photo.alt sizes=sizes/></a>
             <#else>
               <@image src=photo.source alt=photo.alt sizes=sizes/>
             </#if>
@@ -97,7 +112,11 @@ ${html?no_esc}
     <@items block "b-cards--" + (block.parameters.layout!"grid")/>
     <#break>
   <#case "facts">
-    <@items block "b-facts--${block.items?size}"/>
+    <#if (block.parameters.layout!"strip") == "strip">
+      <@items block "b-facts--${block.items?size}"/>
+    <#else>
+      <@section block "b-small-facts-section"><div class="b-wide"><@content block.html "b-intro"/><@smallFacts block/></div></@section>
+    </#if>
     <#break>
   <#case "checklist">
     <@section block "b-checklist--" + (block.parameters.columns!"1")><@content block.html "b-text"/></@section>

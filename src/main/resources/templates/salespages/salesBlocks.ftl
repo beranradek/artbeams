@@ -64,6 +64,7 @@
         </#list>
       </#if>
       <@purchase isForm=isForm withPrice=!block.items?has_content/>
+      <#if salesPage.heroFacts??><@b.smallFacts salesPage.heroFacts/></#if>
     </div>
     <#if layout == "side" && image?has_content>
       <div class="b-hero__image"><@b.image src=image alt=product.title class="b-focus--${focus}" sizes="(min-width: 992px) 460px, 90vw" lazy=false/></div>
@@ -74,24 +75,41 @@
 
 <#macro testimonials block>
 <#local limit = (block.parameters.limit!"100")?number>
+<#local shown = salesPage.testimonials>
+<#if shown?size gt limit><#local shown = shown[0..<limit]></#if>
+<#local isCarousel = (block.parameters.layout!"carousel") == "carousel" && shown?size gt 1>
 <@b.section block>
   <div class="b-wide">
     <@b.content block.html "b-intro"/>
-    <div class="b-testimonials__list">
-      <#list salesPage.testimonials as testimonial>
-        <#if testimonial?index < limit>
-        <figure class="b-testimonial">
-          <figcaption>
-            <#if testimonial.photo??><@b.image src=testimonial.photo sizes="64px"/></#if>
-            <span>${testimonial.authorName}</span>
-          </figcaption>
-          <blockquote><p>"${testimonial.text}"</p></blockquote>
-        </figure>
-        </#if>
-      </#list>
-    </div>
+    <#if isCarousel>
+      <#-- All testimonials are in a row that can be scrolled also without the script blocks.js. -->
+      <div class="b-carousel" data-carousel="${block.parameters.interval!"15"}">
+        <div class="b-carousel__track" tabindex="0" role="group" aria-label="Hodnocení čtenářů">
+          <#list shown as testimonial><@testimonialCard testimonial/></#list>
+        </div>
+        <div class="b-carousel__dots">
+          <#list shown as testimonial>
+            <button type="button" aria-label="Přejít na hodnocení ${testimonial?counter} z ${shown?size}"></button>
+          </#list>
+        </div>
+      </div>
+    <#else>
+      <div class="b-testimonials__list">
+        <#list shown as testimonial><@testimonialCard testimonial/></#list>
+      </div>
+    </#if>
   </div>
 </@b.section>
+</#macro>
+
+<#macro testimonialCard testimonial>
+<figure class="b-testimonial">
+  <figcaption>
+    <#if testimonial.photo??><@b.image src=testimonial.photo sizes="64px"/></#if>
+    <span>${testimonial.authorName}</span>
+  </figcaption>
+  <blockquote><p>"${testimonial.text}"</p></blockquote>
+</figure>
 </#macro>
 
 <#macro faq block>

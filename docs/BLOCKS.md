@@ -17,7 +17,9 @@ A list of all blocks with samples is in the administration: `/admin/articles/blo
 
 - A text outside of blocks is the block `text`, so ordinary Markdown is a correct text. A block cannot be in another block.
 - HTML is printed as text. `{...}` accepts only `.text-box`, `.text-box-bordered`, `.text-box-bordered-only` and `.centered`.
-- `images layout="pages"` shows whole pages of a document (no crop), a click opens the full size.
+- `images` can have a heading and a text above the photos. With `gallery="true"` a click opens a large view with arrows.
+- `images layout="pages"` shows whole pages of a document (no crop), it has the large view by default (`gallery="false"` turns it off).
+- `facts` is a strip. `facts layout="inline"` is one small line, it shows only the headings (`###`), with a dot or `{icon=check}`.
 - Images are only from `/media/` and `/static/images/`. Links are `https://`, `http://`, `mailto:`, `/page` and `#part`.
 - Errors stop the save. Warnings do not (missing image, unfinished text `[Doplňte ...]`, block without data).
 - External ID must be empty: an external document has no blocks. The text can have 100,000 characters.
@@ -38,7 +40,13 @@ An article with the slug of a product is the page of this product. It can also u
 - The link is valid 2 days (`auth_code`), the next night job deletes the address. Limits: 3 e-mails a day to one address for one product,
   20 requests an hour from one IP address.
 - This form is on the page once: in the last `cta`, or in `hero`. Other places have a button that leads to it.
+- `facts layout="hero"` puts the small line under the button in `hero`, the block can be anywhere in the text. In an
+  ordinary article it is the same as `inline`.
 - `testimonials` and `faq` show data edited at the product. Without data they are not shown.
+- `testimonials` shows one testimonial at a time and changes it after 15 seconds (`interval="20"`), until the visitor chooses
+  one. `layout="grid"` shows all.
+- The consent under the form before the release is the localisation `release-notification.consent` (HTML). Without it, the form has the same
+  consent as the free products.
 - The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.
 
 An ordinary article is stored complete in `articles.body`. A change of the templates needs a new save of the article.
@@ -50,7 +58,7 @@ An ordinary article is stored complete in `articles.body`. A change of the templ
 | Parser, validator, strict Markdown, general blocks | package `blocks`, `templates/blocks` |
 | Sale blocks and the page of a product | package `salespages`, `templates/salespages` |
 | Choice between an article and a product page, save, preview | `ArticleBlocksService`, `ArticlePreviewController` |
-| Look | `static/css/blocks.css` |
+| Look and behaviour | `static/css/blocks.css`, `static/js/blocks.js` |
 | Editor | `static/js/markdown-toolbar.js`, `static/js/blocks-preview.js` |
 
 New block: add its type to a `BlockTypeProvider`, a sample to `resources/blocks/samples/<name>.md` and its look to the macros and CSS.
