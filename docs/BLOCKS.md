@@ -46,8 +46,9 @@ An article with the slug of a product is the page of this product. It can also u
 - `facts layout="hero"` puts the small line under the button in `hero`, the block can be anywhere in the text. In an
   ordinary article it is the same as `inline`.
 - `testimonials` and `faq` show data edited at the product. Without data they are not shown.
-- `testimonials` shows one testimonial at a time and changes it after 15 seconds (`interval="20"`), until the visitor chooses
-  one. `layout="grid"` shows all.
+- `testimonials` shows two testimonials at a time on a computer and one on narrower screens (`perPage="1"`: always one). It changes them
+  after 15 seconds (`interval="20"`), until the visitor chooses. An odd number ends with the last two. `layout="grid"` shows all.
+- Questions and answers of `faq` are shown as they are edited, without added quotation marks.
 - The consent under the form before the release is the localisation `release-notification.consent` (HTML). It is
   delivered with the application. When it is empty, the form has the same consent as the free products.
 - The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.
