@@ -33,6 +33,10 @@ class ArticleEditorService(
     /** Finds an article that the editor can edit, with its technical attributes. */
     fun requireArticle(id: String, isAdmin: Boolean): Article = articleRepository.requireById(id).also { requireCanEdit(it.draft, isAdmin) }
 
+    /** The article as it is in the database now, a new one is found by its slug. */
+    fun findStored(edited: EditedArticle): Article? =
+        if (edited.id == AssetAttributes.EMPTY_ID) articleRepository.findBySlug(edited.slug) else articleRepository.requireById(edited.id)
+
     fun requireCanEdit(id: String, isAdmin: Boolean, ctx: OperationCtx) {
         if (!isAdmin) requireCanEdit(articleService.findEditedArticle(id, false, ctx).draft, isAdmin)
     }

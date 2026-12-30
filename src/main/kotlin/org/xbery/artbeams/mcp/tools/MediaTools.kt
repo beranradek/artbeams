@@ -74,7 +74,7 @@ class MediaTools(
                 boolean("private", "true: only customers of a product can download the file. Default false.")
                 string(
                     "convert_to",
-                    "Converts the picture to this format.",
+                    "Converts the picture to this format. Only for pictures up to 4 megapixels.",
                     MAX_NAME_LENGTH,
                     values = ImageFormat.entries.map { it.name.lowercase() }
                 )
@@ -100,7 +100,7 @@ class MediaTools(
         val isConverted = format != null || width != null
         if (isConverted && contentType == UploadedFilePolicy.PDF_CONTENT_TYPE) throw ToolInputException("A PDF cannot be converted or resized")
 
-        if (width != null) UploadedFilePolicy.requireNotEnlarged(data, contentType, width)
+        if (isConverted) UploadedFilePolicy.requireConvertible(data, contentType, width)
 
         val storedFormat = format ?: ImageFormat.entries
             .find { it.contentType == contentType }

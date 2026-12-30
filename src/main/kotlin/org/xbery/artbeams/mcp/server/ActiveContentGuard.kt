@@ -27,7 +27,8 @@ class ActiveContentGuard {
      * Source of an e-mail. It can be a whole document with styles.
      * Placeholders are personal data and links of the customer, so they must not become a part of an address of another website.
      */
-    fun requireSafeEmail(currentHtml: String, newHtml: String) = requireNothingAdded(findInEmail(currentHtml), findInEmail(newHtml))
+    fun requireSafeEmail(currentHtml: String, newHtml: String) =
+        requireNothingAdded(findInEmailAndItsParts(currentHtml), findInEmailAndItsParts(newHtml))
 
     private fun requireNothingAdded(current: List<String>, new: List<String>) {
         val currentCounts = current.groupingBy { it }.eachCount()
@@ -45,15 +46,31 @@ class ActiveContentGuard {
     }
 
     private fun findInPage(html: String): List<String> {
-        val nodes = nodesOf(Jsoup.parseBodyFragment(html + END_MARK))
+        val nodes = parse(html) { Jsoup.parseBodyFragment(it) }
         // Reason: the parser of a fragment leaves these tags out, but a browser adds their attributes to the page.
         return ROOT_TAG.findAll(html).map { it.value }.toList() +
             nodes.filterIsInstance<Element>().flatMap { findInElement(it, FORBIDDEN_ELEMENTS) } +
             findUnclosed(nodes)
     }
 
+    /**
+     * Reason: marks of optional parts and empty placeholders disappear when the e-mail is rendered, and the texts around them join.
+     * So they must not be inside a tag, and the e-mail is checked also without the parts.
+     */
+    private fun findInEmailAndItsParts(html: String): List<String> {
+        val hasParts = PART_MARK.containsMatchIn(html)
+        val broken = hasParts && html.split(PART_MARK).any { piece ->
+            val text = WHOLE_PLACEHOLDER.replace(WHOLE_TAG.replace(piece, ""), "")
+            text.any { it == '<' || it == '>' } || PLACEHOLDER_MARK in text || "}}" in text
+        }
+        val joined = broken || TAG_WITH_PLACEHOLDER_NAME.containsMatchIn(html)
+        return findInEmail(html) +
+            (if (hasParts) findInEmail(OPTIONAL_PART.replace(html, "")) else emptyList()) +
+            (if (joined) listOf("<a placeholder or an optional part inside a tag>") else emptyList())
+    }
+
     private fun findInEmail(html: String): List<String> {
-        val nodes = nodesOf(Jsoup.parse(html + END_MARK))
+        val nodes = parse(html) { Jsoup.parse(it) }
         return nodes.flatMap { node ->
             when (node) {
                 // Reason: some mail clients read HTML in comments.
@@ -72,14 +89,21 @@ class ActiveContentGuard {
             PLACEHOLDER_MARK in attribute.key || (PLACEHOLDER_MARK in attribute.value.removePrefix(WEBSITE_ADDRESS) && !isLink)
         }
         val styles = listOf(
-            element.data()
-        ).filter { element.normalName() == "style" && PLACEHOLDER_MARK in it }.map { "<style with a placeholder>$it" }
+            element.data() + element.ownText()
+        ).filter { element.normalName() in setOf("style", "title") && PLACEHOLDER_MARK in it }.map { "<style or title with a placeholder>$it" }
         return styles + attributes.map { "${it.key} with a placeholder=${it.value}" }
     }
 
     /** Reason: the rest of a page or an e-mail would become a part of a tag, an attribute or a comment that is not closed. */
     private fun findUnclosed(nodes: List<Node>): List<String> =
         if (nodes.any { it is Element && it.normalName() == END_NAME }) emptyList() else listOf("<a tag, attribute or comment that is not closed>")
+
+    /** Reason: a short text can make a large tree, so the number of tags is limited and trees are made one at a time. */
+    @Synchronized
+    private fun parse(html: String, parser: (String) -> Document): List<Node> {
+        if (html.count { it == '<' } > MAX_TAGS) throw ToolInputException("The HTML has more than $MAX_TAGS tags, agents cannot save it")
+        return nodesOf(parser(html + END_MARK))
+    }
 
     private fun nodesOf(document: Document): List<Node> {
         val nodes = mutableListOf<Node>()
@@ -110,12 +134,17 @@ class ActiveContentGuard {
     companion object {
         private const val MAX_SHOWN = 10
         private const val MAX_DEPTH = 200
+        private const val MAX_TAGS = 5000
         private const val MAX_ATTRIBUTES = 100
         private const val PLACEHOLDER_MARK = "{{"
         private const val WEBSITE_ADDRESS = "{{webUrl}}/"
         private const val END_NAME = "agent-text-end"
         private const val END_MARK = "<$END_NAME></$END_NAME>"
         private val WHOLE_PLACEHOLDER = Regex("\\{\\{[A-Za-z][A-Za-z0-9]*}}")
+        private val PART_MARK = Regex("\\{\\{[#/][^{}]*}}")
+        private val OPTIONAL_PART = Regex("\\{\\{#([A-Za-z][A-Za-z0-9]*)}}.*?\\{\\{/\\1}}", RegexOption.DOT_MATCHES_ALL)
+        private val WHOLE_TAG = Regex("<[^<>]*>")
+        private val TAG_WITH_PLACEHOLDER_NAME = Regex("<[^\\s<>\"']*\\{\\{")
         private val ROOT_TAG = Regex("<(html|head|body|frameset)\\b[^<>]*", RegexOption.IGNORE_CASE)
 
         /** Browsers ignore white space and control characters in the scheme of a URL. */

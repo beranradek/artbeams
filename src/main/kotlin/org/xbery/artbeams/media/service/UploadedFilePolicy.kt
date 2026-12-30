@@ -13,6 +13,7 @@ object UploadedFilePolicy {
 
     /** A decoded pixel needs 4 bytes of memory, and a resize needs more of them. */
     const val MAX_PIXELS = 12_500_000L
+    const val MAX_CONVERTED_PIXELS = 4_000_000L
     const val PDF_CONTENT_TYPE = "application/pdf"
     private val FILE_NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
@@ -45,10 +46,15 @@ object UploadedFilePolicy {
         "The file name can have only letters without accents, digits, dots, hyphens and underscores (at most 100)"
     }
 
-    /** Reason: an enlarged picture could need much more memory than the uploaded one, and it has no better quality. */
-    fun requireNotEnlarged(data: ByteArray, contentType: String, targetWidth: Int) {
-        val width = requireNotNull(ImageDimensions.read(data, contentType)) { "The image cannot be read" }.width
-        require(targetWidth <= width) { "The image is $width pixels wide, it cannot be enlarged to $targetWidth pixels" }
+    /** Reason: the whole picture is decoded, and a resize needs several copies of it. An enlarged one could need much more. */
+    fun requireConvertible(data: ByteArray, contentType: String, targetWidth: Int?) {
+        val image = requireNotNull(ImageDimensions.read(data, contentType)) { "The image cannot be read" }
+        require(image.width.toLong() * image.height <= MAX_CONVERTED_PIXELS) {
+            "Only an image up to ${MAX_CONVERTED_PIXELS / 1_000_000} megapixels can be converted, make it smaller before the upload"
+        }
+        require(targetWidth == null || targetWidth <= image.width) {
+            "The image is ${image.width} pixels wide, it cannot be enlarged to $targetWidth pixels"
+        }
     }
 
     private fun requireReasonableImage(data: ByteArray, contentType: String) {

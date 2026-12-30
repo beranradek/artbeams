@@ -60,7 +60,7 @@ Only articles have a history (see [ARTICLE_TEXT_HISTORY.md](ARTICLE_TEXT_HISTORY
 
 For one user, common for all agents of the user: 120 calls and 20 changes in a minute, 200 changes in an hour,
 30 uploads and 50 MB in an hour, 100 uploads and 200 MB in a day. They are counted in the memory, a restart resets them.
-A file can have 4 MB and a picture 12 megapixels. Types: JPEG, PNG, GIF, WebP and PDF, recognised by the content.
+A file can have 4 MB and a picture 12 megapixels (4 when the server converts it). HTML can have 5000 tags. Types: JPEG, PNG, GIF, WebP and PDF, recognised by the content.
 
 ## Audit
 

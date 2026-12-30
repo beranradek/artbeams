@@ -201,6 +201,16 @@ class McpToolCallTest :
             }
         }
 
+        "an article stored before a failure of the search index is recorded" {
+            every { server.articles.searchIndexer.indexArticle(any()) } throws IllegalStateException("not available")
+            try {
+                create("body" to "Text").data.path("error").stringValue() shouldContain "The article was saved"
+                agentRecords().single().actionType shouldBe "CONTENT_CREATED"
+            } finally {
+                every { server.articles.searchIndexer.indexArticle(any()) } returns Unit
+            }
+        }
+
         "a redactor cannot read, change or publish a public article" {
             val redactor = server.connect("redactor")
             val public = server.articles.createArticle("Public text")

@@ -47,7 +47,10 @@ class UploadedFilePolicyTest :
             shouldRefuse("a.png", image("png").copyOf(UploadedFilePolicy.MAX_FILE_SIZE + 1), "larger than 4 MB")
             val huge = image("png").also { ByteBuffer.wrap(it).putInt(16, 100_000).putInt(20, 100_000) }
             shouldRefuse("a.png", huge, "megapixels")
-            UploadedFilePolicy.requireNotEnlarged(image("png"), "image/png", 20)
-            shouldThrow<IllegalArgumentException> { UploadedFilePolicy.requireNotEnlarged(image("png"), "image/png", 21) }
+            val phonePhoto = image("png").also { ByteBuffer.wrap(it).putInt(16, 4000).putInt(20, 3000) }
+            UploadedFilePolicy.requireAllowed("a.png", phonePhoto) shouldBe "image/png"
+            shouldThrow<IllegalArgumentException> { UploadedFilePolicy.requireConvertible(phonePhoto, "image/png", 100) }
+            UploadedFilePolicy.requireConvertible(image("png"), "image/png", 20)
+            shouldThrow<IllegalArgumentException> { UploadedFilePolicy.requireConvertible(image("png"), "image/png", 21) }
         }
     })

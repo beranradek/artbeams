@@ -253,17 +253,20 @@ class ArticleTools(
         )
     }
 
-    private fun saveArticle(edited: EditedArticle, call: ToolCall): Article = try {
-        requireNotNull(articleService.saveArticle(edited, call.ctx)) { "The article was not saved" }
-    } catch (e: Exception) {
-        // Reason: the article is stored before its paired external document, a failure there does not take the change back.
-        val isStored =
-            !edited.externalId.isNullOrBlank() && articleEditorService.requireArticle(edited.id, isAdmin(call)).bodyEdited == edited.bodyEdited
-        if (!isStored) throw e
-        throw ToolInputException(
-            "The article was saved, but its paired external document was not. Do not repeat the change, tell the user.",
-            changed = ChangedObject(ActionType.CONTENT_UPDATED, EntityType.ARTICLE, edited.id)
-        )
+    private fun saveArticle(edited: EditedArticle, call: ToolCall): Article {
+        val previous = articleEditorService.findStored(edited)
+        return try {
+            requireNotNull(articleService.saveArticle(edited, call.ctx)) { "The article was not saved" }
+        } catch (e: Exception) {
+            // Reason: the article is stored before the search index and the paired external document, their failure does not take it back.
+            val stored = articleEditorService.findStored(edited)
+            if (stored == null || stored.common.modified == previous?.common?.modified) throw e
+            val action = if (previous == null) ActionType.CONTENT_CREATED else ActionType.CONTENT_UPDATED
+            throw ToolInputException(
+                "The article was saved, but the search index or its paired external document was not updated. Do not repeat the change, tell the user.",
+                changed = ChangedObject(action, EntityType.ARTICLE, stored.id)
+            )
+        }
     }
 
     private fun withArguments(current: EditedArticle, call: ToolCall): EditedArticle = with(call.arguments) {
