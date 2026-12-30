@@ -7,7 +7,7 @@ The table `articles_archive` keeps former texts of articles (`articles.body_edit
 - A save that changes the text archives the replaced text, if the replaced text is **at least 1 day old**. More edits on the same day do
   not create more versions.
 - Example: T0 is old. Day 1 10:00 edit: T0 is archived. Day 1 10:05 edit: nothing. Day 3 edit: the text of day 1 10:05 is archived.
-- A restore always archives the current text, also a new one.
+- A restore always archives the current text, also a new one. A change of a public article by an AI agent ([MCP.md](MCP.md)) does the same.
 - An empty text is not archived. A difference only in line ends or in spaces at the start or end of the text is not a change.
 
 Age of the text = time from the last change of the text, stored in `articles.body_edited_time` (author in `body_edited_by`).

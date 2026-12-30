@@ -48,21 +48,34 @@ There is no tool for deleting. Orders, users, categories, configuration, payment
 | Courses | `course_list`, `course_create`, `course_update` | `courses:read`, `courses:write` |
 | E-mails | `email_template_list`, `email_template_create`, `email_template_update`, `email_workflow_list`, `email_workflow_create`, `email_workflow_update` | `emails:read`, `emails:write` |
 
-- An administrator has all tools. A redactor has only `article_list`, `article_get`, `article_create` and `article_update`, and only for drafts,
-  as in the web administration. Other users have no access.
+- An administrator has all tools, also for public articles. A redactor has only `article_list`, `article_get`, `article_create` and
+  `article_update`, and only for drafts, as in the web administration. Other users have no access.
 - A text with blocks has the same checks as in the editor. Mistakes are returned with numbers of lines.
 - A file from the disk: `media_upload` without the content returns a `curl` command with a token. The token is valid once and for 10 minutes.
 
 ### What is public at once
 
-**Articles: never.** An agent works only with drafts. It can read a public article (administrator only), but cannot change or publish it.
-A person publishes the article in the administration.
+**Changes of public articles: at once.** Only an agent of an administrator can do it. An article is public when it is not a draft, also when
+its publication starts later. A new article is always a draft, and a person publishes it in the administration.
+
+| Attributes of a public article | Agent of an administrator |
+| --- | --- |
+| `title`, `perex`, `body`, `editor`, `image`, `keywords`, `category_ids`, `disconnect_external_document` | can change |
+| state of a draft, `slug`, `valid_from`, `valid_to`, `show_on_blog`, `course_id`, `module_id` | cannot change |
+
+- The attributes that an agent cannot change decide where, when and to whom the article is shown.
+- **History:** each text of a public article replaced by an agent is archived, also a text newer than 1 day. An administrator can restore it
+  in the administration. The title and other attributes are not in the history.
+- **Paired Google document or Evernote note:** when it has another text than the public article, the change is refused. Otherwise a text
+  without the checks of texts from agents would be public. Open the article in the administration first, it loads the text of the document.
+- The page of a product is an article too, the same rules are valid for it.
 
 A product cannot get the slug of another product or of a public article, because the address of the article would redirect to the product.
 
 **Products, courses and texts of the website: at once**, as in the web administration. New e-mail workflows are not active, unless the agent asks
 for something else.
-Only articles have a history (see [ARTICLE_TEXT_HISTORY.md](ARTICLE_TEXT_HISTORY.md)), so other changes cannot be taken back in the administration.
+Only texts of articles have a history (see [ARTICLE_TEXT_HISTORY.md](ARTICLE_TEXT_HISTORY.md)), so other changes cannot be taken back
+in the administration.
 
 ## Limits
 
@@ -77,7 +90,7 @@ Each change by an agent has a record with `impersonator = agent`, the user, the 
 - in the activity log (`/admin/activity-logs`, table `user_activity_log`),
 - in the log of the application: `Change by an agent: impersonator=agent user=... tool=... object=...`. Refused calls are there too.
 
-Texts are not recorded. The text of an article before and after a change is in the history of the article.
+Texts are not recorded. The former text of an article is in its history, see above.
 
 ## Security
 
@@ -95,6 +108,9 @@ Texts are not recorded. The text of an article before and after a change is in t
 No technical protection finds them all. The server marks texts as data, and limits what a misled agent can do:
 
 - It cannot save scripts, forms, frames and similar HTML. What an administrator wrote before stays allowed.
+  The rules are the same for drafts and for public articles.
+- It cannot mark a part of an article as a text of the website (`data-i18n-key`), because the website offers such texts to an administrator
+  for editing.
 - Texts of the website can be in attributes and titles, so characters such as `<` and `"` are allowed only when the current text has them.
   Keys `recaptcha.*` cannot be changed.
 - Data of customers in e-mail templates (`{{email}}`) cannot become a part of an address. Templates with a login, password or confirmation link
@@ -106,9 +122,12 @@ No technical protection finds them all. The server marks texts as data, and limi
 - The administration has a Content Security Policy: only scripts with the nonce of the request run. It is the second protection of the
   preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
 
-What stays possible: a misled agent can save a wrong price, text of the website or link to another website, and activate an e-mail workflow. Therefore:
+What stays possible: a misled agent can save a wrong price, text of the website, text of a public article or link to another website,
+and activate an e-mail workflow. Visitors see it at once. Therefore:
 
 - Let the agent ask before each change (do not allow all its tools without a question), and allow only the scopes that you need.
+- An agent connected before public articles were allowed can change them too, with the same scope `articles:write`. If you do not want it,
+  end its access and connect it again without this scope.
 - Do not let the same agent read unknown websites or e-mails and change the administration.
 - Look at the activity log after the work.
 

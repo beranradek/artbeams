@@ -4,6 +4,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.json.ObjectMappers
 import org.xbery.artbeams.prices.domain.Price
@@ -88,6 +89,20 @@ class StructuredDataGeneratorTest :
 
             jsonLd shouldNotContain "<"
             jsonLd shouldContain "Question \\u003c/script>"
+        }
+
+        "no attribute of an article can close the script element or a value of JSON-LD" {
+            val text = "x\"</script><i>"
+            val article = Article.Empty.copy(slug = "clanek", title = text, perex = text, keywords = text, image = text)
+            val identity = SiteIdentity("https://www.example.com", emptyMap())
+
+            val jsonLd = StructuredDataGenerator.generateArticleJsonLd(article, emptyList(), "https://www.example.com", identity)
+
+            jsonLd shouldNotContain "<"
+            ObjectMappers.DEFAULT_MAPPER
+                .readTree(jsonLd)
+                .path("image")
+                .stringValue() shouldBe "https://www.example.com/media/$text?size=1200"
         }
     }) {
     companion object {

@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.domain.ArticleSavedEvent
+import org.xbery.artbeams.articles.domain.ArticleText
 import org.xbery.artbeams.articles.domain.EditedArticle
 import org.xbery.artbeams.articles.repository.ArticleCategoryRepository
 import org.xbery.artbeams.articles.repository.ArticleRepository
@@ -55,8 +56,9 @@ class ArticleServiceImpl(
     @CacheEvict(value = [Article.CACHE_NAME, CategoryServiceImpl.ARTICLE_CATEGORIES_CACHE_NAME], allEntries = true)
     override fun saveArticle(
         edited: EditedArticle,
-        ctx: OperationCtx
-    ): Article? = storeArticle(edited, ctx, alwaysArchiveText = false)
+        ctx: OperationCtx,
+        alwaysArchiveText: Boolean
+    ): Article? = storeArticle(edited, ctx, alwaysArchiveText)
 
     @CacheEvict(value = [Article.CACHE_NAME, CategoryServiceImpl.ARTICLE_CATEGORIES_CACHE_NAME], allEntries = true)
     override fun restoreArticleText(articleId: String, versionId: String, ctx: OperationCtx): Article? {
@@ -137,6 +139,17 @@ class ArticleServiceImpl(
             }
         val categoryIds = findArticleCategories(articleUpdatedWithExternalData.id)
         return articleUpdatedWithExternalData.toEdited(categoryIds)
+    }
+
+    override fun hasOtherExternalText(article: Article): Boolean {
+        val externalId = article.externalId
+        if (externalId.isNullOrBlank() || article.editor == BLOCKS_EDITOR) return false
+        val text = if (evernoteImporter.isEvernoteIdentifier(externalId)) {
+            evernoteApi.findNoteWithCleanedContentByGuid(externalId, evernoteApi.getEvernoteStoreClient())?.body
+        } else {
+            googleDocsService.readGoogleDoc(externalId)
+        }
+        return !text.isNullOrBlank() && ArticleText.normalize(text) != ArticleText.normalize(article.bodyEdited)
     }
 
     @Cacheable(Article.CACHE_NAME)

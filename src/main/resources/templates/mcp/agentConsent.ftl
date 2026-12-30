@@ -46,8 +46,8 @@
           </div>
           </#list>
         </fieldset>
-        <p class="text-muted small">It never can do more than you. It cannot publish articles. Other saved changes
-          are public at once. All changes are recorded.
+        <p class="text-muted small">It never can do more than you. It cannot publish a draft of an article.
+          Other saved changes, also of public articles, are public at once. All changes are recorded.
           You can end the access in the administration: your login at the top - Connected AI agents.</p>
         <div class="actions">
           <button type="submit" class="btn btn-primary">Allow</button>

@@ -44,7 +44,8 @@ class ActiveContentGuardTest :
                 "<style>*{background:url(//evil.example.com)}</style>",
                 "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\">",
                 "<template><img src=x onerror=alert(1)></template>",
-                "<table><script>alert(1)</script></table>"
+                "<table><script>alert(1)</script></table>",
+                "<span data-i18n-key=\"cookies.info\">x</span>"
             )
         }
 

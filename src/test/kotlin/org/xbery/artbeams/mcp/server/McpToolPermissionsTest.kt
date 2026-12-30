@@ -69,7 +69,7 @@ class McpToolPermissionsTest :
             }
         }
 
-        "a redactor sees and can call only tools for drafts of articles" {
+        "a redactor sees and can call only tools for articles" {
             val tokens = server.connect("redactor")
             server.toolNames(tokens.access).shouldContainExactlyInAnyOrder(REDACTOR_TOOLS)
             (ALLOWED_TOOLS - REDACTOR_TOOLS.toSet()).forEach { name ->
