@@ -137,6 +137,7 @@ INSERT INTO localisation (entry_key, entry_value) VALUES
 ('release-notification.confirmation.button', 'Potvrdit souhlas'),
 ('release-notification.confirmation.done', 'Děkuji. Ozvu se, jakmile bude e-book připravený.'),
 ('release-notification.confirmation.invalid', 'Odkaz už neplatí. Zadejte prosím svůj e-mail na stránce e-booku znovu.'),
+('release-notification.confirmation.refused', 'Na tento e-mail vám bohužel nemohu psát. Dřívější zprávy se na něj nepodařilo doručit, nebo byly označeny jako nevyžádané. Zadejte prosím na stránce e-booku jiný e-mail.'),
 ('release-notification.consent', '<p><em>Vaše e-mailová adresa je u mě v bezpečí a budu ji na základě vašeho souhlasu zpracovávat podle&nbsp;<a href="/ochrana-osobnich-udaju" target="_blank">zásad ochrany osobních údajů</a>.</em></p><p><em>Stisknutím tlačítka souhlasíte se zasláním zprávy o vydání e-booku a dalších novinek k tématu zdravého životního stylu.</em></p><p><em>Souhlas můžete kdykoli odvolat odhlašovacím odkazem v každém e-mailu.</em></p>')
 -- Reason: Flyway migrations already created these texts.
 ON CONFLICT (entry_key) DO NOTHING;

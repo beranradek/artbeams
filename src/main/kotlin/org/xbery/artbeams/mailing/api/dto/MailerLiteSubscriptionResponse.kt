@@ -11,5 +11,7 @@ data class MailerLiteSubscriptionResponse(
 
 data class MailerLiteSubscriptionResponseData(
     @JsonProperty("id") val id: String,
-    @JsonProperty("email") val email: String
+    @JsonProperty("email") val email: String,
+    /** active, unsubscribed, unconfirmed, bounced or junk */
+    @JsonProperty("status") val status: String? = null
 )

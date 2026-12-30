@@ -5,6 +5,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatusCode
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpStatusCodeException
 import org.springframework.web.client.RestTemplate
 import org.xbery.artbeams.common.api.AbstractJsonApi
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
@@ -39,10 +40,48 @@ class MailerLiteMailingApi(
         // without triggering automation workflows (e.g., after payment confirmation).
 
         // See https://developers.mailerlite.com/docs/subscribers.html#create-upsert-subscriber
-        val url = mailingApiConfig.baseUrl + "/api/subscribers"
-        val subscriberRequest = MailerLiteSubscriptionRequest(email, MailerLiteSubscriberFields(name, null), listOf(subscriberGroupId), ipAddress)
-        return exchangeData(HttpMethod.POST, url, mapOf(), subscriberRequest, MailerLiteSubscriptionResponse::class.java)
+        return sendSubscription(createSubscription(email, name, subscriberGroupId, ipAddress))
     }
+
+    override fun subscribeWithConfirmedConsent(email: String, subscriberGroupId: String, ipAddress: String?): ConfirmedSubscriptionResult {
+        val subscription = createSubscription(email, null, subscriberGroupId, ipAddress)
+        val status = try {
+            sendSubscription(subscription).data.status
+        } catch (ex: HttpStatusCodeException) {
+            // Reason: MailerLite answers 422 for addresses that are not active, but also for wrong data.
+            if (ex.statusCode.value() != UNPROCESSABLE_CONTENT) throw ex
+            val status = fetchStatus(email)
+            // Reason: a parallel request (a double click) could activate the address after our first call.
+            if (status in ACTIVE_STATUSES) sendSubscription(subscription).data.status else status
+        }
+        if (status in ACTIVE_STATUSES) return ConfirmedSubscriptionResult.SUBSCRIBED
+        if (status == STATUS_UNSUBSCRIBED) {
+            val newStatus = sendSubscription(subscription.copy(resubscribe = true)).data.status
+            if (newStatus in ACTIVE_STATUSES) return ConfirmedSubscriptionResult.RESUBSCRIBED
+        }
+        logger.warn("Address with confirmed consent was not subscribed to group $subscriberGroupId, its status is $status")
+        return ConfirmedSubscriptionResult.REFUSED
+    }
+
+    private fun createSubscription(email: String, name: String?, subscriberGroupId: String, ipAddress: String?) =
+        MailerLiteSubscriptionRequest(email, MailerLiteSubscriberFields(name, null), listOf(subscriberGroupId), ipAddress)
+
+    private fun sendSubscription(subscription: MailerLiteSubscriptionRequest): MailerLiteSubscriptionResponse =
+        exchangeData(
+            HttpMethod.POST,
+            "${mailingApiConfig.baseUrl}/api/subscribers",
+            mapOf(),
+            subscription,
+            MailerLiteSubscriptionResponse::class.java
+        )
+
+    private fun fetchStatus(email: String): String? = exchangeData(
+        HttpMethod.GET,
+        "${mailingApiConfig.baseUrl}/api/subscribers/{email}",
+        mapOf("email" to email),
+        null,
+        MailerLiteSubscriptionResponse::class.java
+    ).data.status
 
     override fun isSubscribedToGroup(email: String, subscriberGroupId: String): Boolean {
         // TBD RBe: Test this method
@@ -103,5 +142,13 @@ class MailerLiteMailingApi(
     override fun appendHeaders(headers: HttpHeaders) {
         super.appendHeaders(headers)
         headers.setBearerAuth(mailingApiConfig.token)
+    }
+
+    private companion object {
+        const val UNPROCESSABLE_CONTENT = 422
+        const val STATUS_UNSUBSCRIBED = "unsubscribed"
+
+        /** Null means an answer without a status, the subscription itself was accepted. */
+        val ACTIVE_STATUSES = setOf("active", "unconfirmed", null)
     }
 }

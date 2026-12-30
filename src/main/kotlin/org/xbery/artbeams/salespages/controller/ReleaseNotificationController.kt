@@ -19,6 +19,7 @@ import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 import org.xbery.artbeams.salespages.domain.Offer
+import org.xbery.artbeams.salespages.service.ReleaseNotificationResult
 import org.xbery.artbeams.salespages.service.ReleaseNotificationService
 import org.xbery.artbeams.salespages.service.SalesPageService
 import jakarta.servlet.http.HttpServletRequest
@@ -82,8 +83,11 @@ class ReleaseNotificationController(
                 redirect("/produkt/${product.slug}")
             } else {
                 val state = try {
-                    val confirmed = releaseNotificationService.confirm(product, token, notification.mailingGroupId, request.remoteAddr)
-                    if (confirmed) ConfirmationState.DONE else ConfirmationState.INVALID
+                    when (releaseNotificationService.confirm(product, token, notification.mailingGroupId, request.remoteAddr)) {
+                        ReleaseNotificationResult.DONE -> ConfirmationState.DONE
+                        ReleaseNotificationResult.INVALID -> ConfirmationState.INVALID
+                        ReleaseNotificationResult.REFUSED -> ConfirmationState.REFUSED
+                    }
                 } catch (ex: Exception) {
                     logger.error("Error in confirmation of release notification of product ${product.slug}: ${BackgroundTaskErrors.stackTrace(ex)}")
                     ConfirmationState.FAILED
@@ -103,7 +107,7 @@ class ReleaseNotificationController(
         )
     )
 
-    private enum class ConfirmationState { QUESTION, DONE, INVALID, FAILED }
+    private enum class ConfirmationState { QUESTION, DONE, INVALID, REFUSED, FAILED }
 
     private fun findOffer(product: Product): Offer? = articleService
         .findBySlugPublic(product.slug)

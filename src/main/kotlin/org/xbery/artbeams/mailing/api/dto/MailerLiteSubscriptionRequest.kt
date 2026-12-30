@@ -25,7 +25,9 @@ data class MailerLiteSubscriptionRequest(
     @JsonProperty("email") val email: String,
     @JsonProperty("fields") val fields: MailerLiteSubscriberFields,
     @JsonProperty("groups") val groups: List<String>,
-    @JsonProperty("ip_address") val ipAddress: String?
+    @JsonProperty("ip_address") val ipAddress: String?,
+    // Reason: true also reactivates bounced addresses and addresses with a spam complaint. It is sent only after a check of the status.
+    @JsonProperty("resubscribe") val resubscribe: Boolean? = null
 )
 
 data class MailerLiteSubscriberFields(
