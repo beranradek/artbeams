@@ -7,6 +7,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.springframework.stereotype.Component
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
+import java.util.UUID
 
 /**
  * Refuses HTML from an agent that would add a script or other active content to a page.
@@ -19,6 +20,13 @@ import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 @Component
 @ConditionalOnMcp
 class ActiveContentGuard {
+    /**
+     * Mark after the checked text, it is not found when the text has something that is not closed.
+     * Reason: the name is random, an agent that knows it could write the mark itself and hide an unclosed tag.
+     */
+    private val endName = "agent-text-end-" + UUID.randomUUID()
+    private val endMark = "<$endName></$endName>"
+
     /** Content of a page. */
     fun requireNoNewActiveContent(currentHtml: String, newHtml: String) =
         requireNothingAdded(findInPage(currentHtml), findInPage(newHtml))
@@ -29,6 +37,11 @@ class ActiveContentGuard {
      */
     fun requireSafeEmail(currentHtml: String, newHtml: String) =
         requireNothingAdded(findInEmailAndItsParts(currentHtml), findInEmailAndItsParts(newHtml))
+
+    /** Subject of an e-mail. Optional parts must not join texts around them into another placeholder. */
+    fun requireSafeSubject(subject: String) {
+        if (hasBrokenPart(subject)) throw ToolInputException("The subject has a placeholder that is not complete")
+    }
 
     private fun requireNothingAdded(current: List<String>, new: List<String>) {
         val currentCounts = current.groupingBy { it }.eachCount()
@@ -58,15 +71,20 @@ class ActiveContentGuard {
      * So they must not be inside a tag, and the e-mail is checked also without the parts.
      */
     private fun findInEmailAndItsParts(html: String): List<String> {
-        val hasParts = PART_MARK.containsMatchIn(html)
-        val broken = hasParts && html.split(PART_MARK).any { piece ->
-            val text = WHOLE_PLACEHOLDER.replace(WHOLE_TAG.replace(piece, ""), "")
-            text.any { it == '<' || it == '>' } || PLACEHOLDER_MARK in text || "}}" in text
+        // Reason: the time of the search for pairs of marks grows with the square of their number.
+        if (html.split(PLACEHOLDER_MARK).size - 1 > MAX_PLACEHOLDERS) {
+            throw ToolInputException("The e-mail has more than $MAX_PLACEHOLDERS placeholders, agents cannot save it")
         }
-        val joined = broken || TAG_WITH_PLACEHOLDER_NAME.containsMatchIn(html)
+        val hasParts = PART_MARK.containsMatchIn(html)
+        val joined = hasBrokenPart(html) || TAG_WITH_PLACEHOLDER_NAME.containsMatchIn(html)
         return findInEmail(html) +
             (if (hasParts) findInEmail(OPTIONAL_PART.replace(html, "")) else emptyList()) +
             (if (joined) listOf("<a placeholder or an optional part inside a tag>") else emptyList())
+    }
+
+    private fun hasBrokenPart(source: String): Boolean = PART_MARK.containsMatchIn(source) && source.split(PART_MARK).any { piece ->
+        val text = WHOLE_PLACEHOLDER.replace(WHOLE_TAG.replace(piece, ""), "")
+        text.any { it == '<' || it == '>' } || PLACEHOLDER_MARK in text || "}}" in text
     }
 
     private fun findInEmail(html: String): List<String> {
@@ -96,13 +114,13 @@ class ActiveContentGuard {
 
     /** Reason: the rest of a page or an e-mail would become a part of a tag, an attribute or a comment that is not closed. */
     private fun findUnclosed(nodes: List<Node>): List<String> =
-        if (nodes.any { it is Element && it.normalName() == END_NAME }) emptyList() else listOf("<a tag, attribute or comment that is not closed>")
+        if (nodes.any { it is Element && it.normalName() == endName }) emptyList() else listOf("<a tag, attribute or comment that is not closed>")
 
     /** Reason: a short text can make a large tree, so the number of tags is limited and trees are made one at a time. */
     @Synchronized
     private fun parse(html: String, parser: (String) -> Document): List<Node> {
         if (html.count { it == '<' } > MAX_TAGS) throw ToolInputException("The HTML has more than $MAX_TAGS tags, agents cannot save it")
-        return nodesOf(parser(html + END_MARK))
+        return nodesOf(parser(html + endMark))
     }
 
     private fun nodesOf(document: Document): List<Node> {
@@ -136,10 +154,9 @@ class ActiveContentGuard {
         private const val MAX_DEPTH = 200
         private const val MAX_TAGS = 5000
         private const val MAX_ATTRIBUTES = 100
+        private const val MAX_PLACEHOLDERS = 200
         private const val PLACEHOLDER_MARK = "{{"
         private const val WEBSITE_ADDRESS = "{{webUrl}}/"
-        private const val END_NAME = "agent-text-end"
-        private const val END_MARK = "<$END_NAME></$END_NAME>"
         private val WHOLE_PLACEHOLDER = Regex("\\{\\{[A-Za-z][A-Za-z0-9]*}}")
         private val PART_MARK = Regex("\\{\\{[#/][^{}]*}}")
         private val OPTIONAL_PART = Regex("\\{\\{#([A-Za-z][A-Za-z0-9]*)}}.*?\\{\\{/\\1}}", RegexOption.DOT_MATCHES_ALL)

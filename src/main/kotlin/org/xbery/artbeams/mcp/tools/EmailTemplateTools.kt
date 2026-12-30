@@ -53,6 +53,7 @@ class EmailTemplateTools(
         ) { call ->
             val body = call.arguments.requireString("body_html")
             requireNoSecretLink(call.arguments.requireString("subject"), body)
+            activeContentGuard.requireSafeSubject(call.arguments.requireString("subject"))
             activeContentGuard.requireSafeEmail("", body)
             val key = call.arguments.requireString("key")
             toResult(ActionType.CONTENT_CREATED, emailTemplateService.create(key, call.arguments.requireString("subject"), body, call.user.id))
@@ -73,6 +74,7 @@ class EmailTemplateTools(
             val body = call.arguments.string("body_html", current.bodyHtml)
             val subject = call.arguments.string("subject", current.subject)
             requireNoSecretLink(current.subject, current.bodyHtml, subject, body)
+            activeContentGuard.requireSafeSubject(subject)
             activeContentGuard.requireSafeEmail(current.bodyHtml, body)
             toResult(ActionType.CONTENT_UPDATED, emailTemplateService.update(current.id, subject, body, call.user.id))
         }
@@ -83,7 +85,8 @@ class EmailTemplateTools(
         string("body_html", "Whole HTML of the e-mail.", MAX_BODY_LENGTH, required = isNew)
     }
 
-    // Reason: who gets the link from such an e-mail gets the account, so a text prepared by an agent must not be around it.
+    // Reason: who gets the link from such an e-mail gets the account, and a changed address of the login page can steal a password.
+    // So a text prepared by an agent must not be around these links or instead of them.
     private fun requireNoSecretLink(vararg texts: String) {
         if (texts.any(SECRET_LINK::containsMatchIn)) {
             throw ToolInputException(
@@ -105,7 +108,7 @@ class EmailTemplateTools(
 
     private companion object {
         const val MAX_KEY_LENGTH = 80
-        val SECRET_LINK = Regex("\\{\\{[#/]?(tokenUrl|confirmationUrl)}}")
+        val SECRET_LINK = Regex("\\{\\{[#/]?(tokenUrl|confirmationUrl|memberLoginUrl|forgottenPasswordUrl)}}")
         const val MAX_BODY_LENGTH = 200_000
     }
 }

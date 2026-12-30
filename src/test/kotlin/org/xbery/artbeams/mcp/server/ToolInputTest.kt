@@ -40,6 +40,12 @@ class ToolInputTest :
                 ).shouldBeEmpty()
         }
 
+        "usual forms of a price pass" {
+            listOf(0, 249, 1e5, BigDecimal("1E+2"), BigDecimal("99.9000"), 0.01).forEach {
+                withClue(it) { input.findErrors(mapOf("title" to "a", "price" to it)).shouldBeEmpty() }
+            }
+        }
+
         "each mistake is described" {
             fun error(name: String, value: Any?) = input.findErrors(mapOf("title" to "a", name to value))
             input.findErrors(emptyMap()) shouldContainExactly listOf("arguments.title is required")
@@ -51,6 +57,9 @@ class ToolInputTest :
             error("days", 1.5) shouldContainExactly listOf("arguments.days must be integer or null")
             error("days", 11) shouldContainExactly listOf("arguments.days can be at most 10")
             error("price", -1) shouldContainExactly listOf("arguments.price must be at least 0")
+            error("price", BigDecimal("1.001")) shouldContainExactly listOf("arguments.price must be a multiple of 0.01")
+            // Reason: the database driver would write all the decimal places, which takes minutes.
+            error("price", BigDecimal("1e-99999999")) shouldContainExactly listOf("arguments.price must be a multiple of 0.01")
             error("draft", "true") shouldContainExactly listOf("arguments.draft must be boolean")
             error("ids", listOf("a", "b", "c")) shouldContainExactly listOf("arguments.ids can have at most 2 items")
             error("ids", listOf(1)) shouldContainExactly listOf("arguments.ids[0] must be string")

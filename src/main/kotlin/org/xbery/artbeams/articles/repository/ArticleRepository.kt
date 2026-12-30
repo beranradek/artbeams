@@ -141,6 +141,7 @@ class ArticleRepository(
      * - Mirrors findByQuery but replaces the ARTICLES.COURSE_ID.isNull condition
      *   with ARTICLES.COURSE_ID.eq(courseId) so course-bound articles are
      *   included in the results.
+     * - Drafts are not included, the results are shown to members.
      */
     fun findByQueryForCourse(courseId: String, query: String, limit: Int): List<Article> {
         if (query.trim().isEmpty()) {
@@ -155,6 +156,7 @@ class ArticleRepository(
                         .or(ARTICLES.PEREX.containsIgnoreCase(query))
                         .or(ARTICLES.BODY.containsIgnoreCase(query))
                 ).and(ARTICLES.COURSE_ID.eq(courseId))
+                .and(ARTICLES.DRAFT.isFalse)
         return findByCriteriaWithLimit(
             INFO_ATTRIBUTES,
             whereCondition,

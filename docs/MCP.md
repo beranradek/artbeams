@@ -94,8 +94,9 @@ No technical protection finds them all. The server marks texts as data, and limi
 - It cannot save scripts, forms, frames and similar HTML. What an administrator wrote before stays allowed.
 - Texts of the website can be in attributes and titles, so characters such as `<` and `"` are allowed only when the current text has them.
   Keys `recaptcha.*` cannot be changed.
-- Data of customers in e-mail templates (`{{email}}`) cannot become a part of an address. Templates with a login or confirmation link
-  (`{{tokenUrl}}`, `{{confirmationUrl}}`) can be changed only in the administration.
+- Data of customers in e-mail templates (`{{email}}`) cannot become a part of an address. Templates with a login, password or confirmation link
+  (`{{tokenUrl}}`, `{{confirmationUrl}}`, `{{memberLoginUrl}}`, `{{forgottenPasswordUrl}}`) can be changed only in the administration.
+  An e-mail from an agent can have at most 200 placeholders.
 - The administration has a Content Security Policy: only scripts with the nonce of the request run. The preview in the article editor creates
   HTML in the browser, where the check of the server cannot see it, so this policy is the protection there. Do not remove it or change it to
   report-only without another protection of the preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
@@ -122,12 +123,12 @@ Measured with the JVM settings from the [README](../README.md#jvm-memory-setting
 
 - Off: almost no difference. On: about 5 MB, after work of an agent about 10 MB. RSS differs by up to 40 MB between runs of the same version.
 - The server has no own threads. Its stores in the memory have a limit and an expiry.
-- **Metaspace has a limit of 128 MB** (`-XX:MaxMetaspaceSize=128m`). The application needs about 112 MB without the server and about 118 MB with
-  the server in use, so about 10 MB are left.
+- **Metaspace needs a limit of 144 MB** (`-XX:MaxMetaspaceSize=144m`). The table was measured with 128 MB. A later test that used all tools and
+  many pages of the administration needed 125 MB, so with 128 MB almost nothing is left.
 
 What to watch in the first days after a deploy with the server:
 
-- `OutOfMemoryError: Metaspace` in the log. Then raise the limit to 144 MB, or switch the server off.
+- `OutOfMemoryError: Metaspace` in the log. Then raise the limit, or switch the server off.
 - Errors R14 (`heroku logs -a <app-name> | grep -e R14 -e "Process running mem"`).
 
 ## For developers
