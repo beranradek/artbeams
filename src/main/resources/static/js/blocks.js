@@ -10,17 +10,22 @@
     function initCarousel(carousel) {
         var track = carousel.querySelector('.b-carousel__track');
         var dotList = carousel.querySelector('.b-carousel__dots');
-        var slides = Array.from(track.children), dots = Array.from(dotList.children);
-        var current = 0, target = 0, timer = null, isHovered = false, isStopped = false;
+        var slides = Array.from(track.children), dots = [];
+        var perPage = 0, current = 0, target = 0, timer = null, isHovered = false, isStopped = false;
 
-        function position(index) {
-            return slides[index].offsetLeft - slides[0].offsetLeft;
+        // The last page is full: with an odd number it shows the last two testimonials.
+        function firstSlide(page) {
+            return Math.min(page * perPage, slides.length - perPage);
         }
 
-        function mark(index) {
-            current = index;
+        function position(page) {
+            return slides[firstSlide(page)].offsetLeft - slides[0].offsetLeft;
+        }
+
+        function mark(page) {
+            current = page;
             dots.forEach(function (dot, i) {
-                if (i === index) {
+                if (i === page) {
                     dot.setAttribute('aria-current', 'true');
                 } else {
                     dot.removeAttribute('aria-current');
@@ -28,8 +33,8 @@
             });
         }
 
-        function show(index) {
-            target = (index + slides.length) % slides.length;
+        function show(page) {
+            target = (page + dots.length) % dots.length;
             var isSmooth = !reducedMotion.matches && Math.abs(target - current) === 1;
             track.scrollTo({left: position(target), behavior: isSmooth ? 'smooth' : 'auto'});
             restart();
@@ -47,20 +52,37 @@
 
         function restart() {
             window.clearInterval(timer);
-            timer = isStopped || reducedMotion.matches ? null : window.setInterval(function () {
+            timer = isStopped || reducedMotion.matches || dots.length < 2 ? null : window.setInterval(function () {
                 if (!isPaused()) show(current + 1);
             }, Number(carousel.dataset.carousel) * 1000);
         }
 
-        dots.forEach(function (dot, index) {
-            dot.addEventListener('click', function () {
+        function dot(page, count) {
+            var label = perPage === 1 ? 'Přejít na hodnocení ' : 'Přejít na stránku hodnocení ';
+            return button('', label + (page + 1) + ' z ' + count, '', function () {
                 stop();
-                show(index);
+                show(page);
             });
-        });
+        }
+
+        // The width of the window decides how many testimonials are on one page (blocks.css).
+        function layout() {
+            var fitting = Math.min(slides.length, Math.max(1, Math.round(track.clientWidth / slides[0].offsetWidth)));
+            if (fitting === perPage) return;
+            var shown = perPage ? firstSlide(current) : 0;
+            perPage = fitting;
+            var count = Math.ceil(slides.length / perPage);
+            dots = count < 2 ? [] : Array.from({length: count}, function (_, page) { return dot(page, count); });
+            dotList.replaceChildren.apply(dotList, dots);
+            target = Math.floor(shown / perPage);
+            track.scrollTo({left: position(target), behavior: 'auto'});
+            mark(target);
+            restart();
+        }
+
         carousel.addEventListener('keydown', function (event) {
             var step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
-            if (step && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            if (step && dots.length && !event.altKey && !event.ctrlKey && !event.metaKey) {
                 event.preventDefault();
                 stop();
                 show(target + step);
@@ -69,8 +91,8 @@
         track.addEventListener('touchstart', stop, {passive: true});
         track.addEventListener('scrollend', function () { target = current; });
         track.addEventListener('scroll', function () {
-            var nearest = slides.reduce(function (best, slide, index) {
-                return Math.abs(position(index) - track.scrollLeft) < Math.abs(position(best) - track.scrollLeft) ? index : best;
+            var nearest = dots.reduce(function (best, _, page) {
+                return Math.abs(position(page) - track.scrollLeft) < Math.abs(position(best) - track.scrollLeft) ? page : best;
             }, 0);
             if (nearest !== current) {
                 mark(nearest);
@@ -87,8 +109,8 @@
         reducedMotion.addEventListener('change', restart);
 
         carousel.classList.add('b-carousel--ready');
-        mark(0);
-        restart();
+        layout();
+        new ResizeObserver(layout).observe(track);
     }
 
     function button(className, label, text, onClick) {

@@ -35,12 +35,14 @@ class SalesBlockTypes : BlockTypeProvider {
         ).copy(itemCount = 0..1, maxOccurrences = 1),
         sale("audience", "For whom the product is and for whom it is not").copy(itemCount = 2..2),
         sale("contents", "Contents or a sample of the product"),
-        // The interval is the number of seconds after which the carousel shows the next testimonial.
+        // The interval is the number of seconds after which the carousel shows the next page.
+        // Two testimonials are next to each other only on a computer (blocks.css).
         sale(
             TESTIMONIALS,
-            "Heading of testimonials, shown one by one or all in a grid. The testimonials are edited at the product",
+            "Heading of testimonials, shown in pages or all in a grid. The testimonials are edited at the product",
             BlockParameter.choice("layout", "carousel", "grid"),
             BlockParameter.number("interval"),
+            BlockParameter.choice("perPage", "2", "1"),
             BlockParameter.number("limit")
         ),
         sale(GUARANTEE, "Return of money, shown only for a product with a return period"),
