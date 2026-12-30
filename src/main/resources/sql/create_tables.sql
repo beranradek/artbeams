@@ -25,11 +25,11 @@ CREATE TABLE users (
 	created_by VARCHAR(40) DEFAULT NULL,
 	modified timestamp NOT NULL,
 	modified_by VARCHAR(40) DEFAULT NULL,
-	login VARCHAR(32) NOT NULL,
+	login VARCHAR(254) NOT NULL,
 	password VARCHAR(500) NOT NULL,
 	first_name VARCHAR(64) DEFAULT NULL,
 	last_name VARCHAR(64) DEFAULT NULL,
-	email VARCHAR(64) DEFAULT NULL
+	email VARCHAR(254) DEFAULT NULL
 );
 
 CREATE UNIQUE INDEX idx_users_login ON users (login);
@@ -389,7 +389,7 @@ CREATE TABLE comments (
 	state VARCHAR(20) NOT NULL DEFAULT 'WAITING_FOR_APPROVAL',
 	comment VARCHAR(20000) NOT NULL,
 	username VARCHAR(64) NOT NULL,
-	email VARCHAR(64) NOT NULL,
+	email VARCHAR(254) NOT NULL,
 	entity_type VARCHAR(20) NOT NULL,
     entity_id VARCHAR(40) NOT NULL,
 	ip VARCHAR(60) NOT NULL,
@@ -450,7 +450,7 @@ CREATE TABLE sequences (
 
 CREATE TABLE news_subscription (
     id VARCHAR(40) NOT NULL PRIMARY KEY,
-    email VARCHAR(64) NOT NULL,
+    email VARCHAR(254) NOT NULL,
     created timestamp NOT NULL,
     confirmed timestamp
 );

@@ -14,6 +14,7 @@ import org.xbery.artbeams.common.antispam.recaptcha.service.RecaptchaService
 import org.xbery.artbeams.common.controller.BaseController
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.form.FormErrors
+import org.xbery.artbeams.common.form.validation.ChainedEmailValidator
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.news.service.NewsSubscriptionService
 import jakarta.servlet.http.HttpServletRequest
@@ -80,6 +81,7 @@ class NewsSubscriptionController(
     @GetMapping("/confirm")
     fun confirmSubscription(request: HttpServletRequest): Any = tryOrErrorResponse(request) {
         val email = requireNotNull(findEmailInRequest(request)) { "Email is missing" }
+        require(ChainedEmailValidator.isValidEmail(email.trim())) { "Email is not valid" }
         // Creates or updates user (possible new registration can be created). Adds consent to user.
         newsSubscriptionService.confirmSubscription(email, request.remoteAddr)
         redirect("/news/confirmed")

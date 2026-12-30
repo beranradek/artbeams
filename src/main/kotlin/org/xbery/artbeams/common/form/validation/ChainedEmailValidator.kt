@@ -31,9 +31,13 @@ class ChainedEmailValidator : AbstractValidator<String>() {
     }
 
     companion object {
+        /** Maximum of an e-mail address with "@" (RFC 5321). Database columns for addresses and logins have the same length. */
+        const val MAX_LENGTH = 254
+
         val INSTANCE = ChainedEmailValidator()
         private val EMAIL_VALIDATOR = EmailValidatorBuilder().build()
 
-        fun isValidEmail(email: String): Boolean = EmailValidation.isEmail(email) && EMAIL_VALIDATOR.validate(email).isValid
+        fun isValidEmail(email: String): Boolean =
+            email.length <= MAX_LENGTH && EmailValidation.isEmail(email) && EMAIL_VALIDATOR.validate(email).isValid
     }
 }

@@ -4,6 +4,7 @@ import feign.FeignException
 import feign.Request
 import feign.Response
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
@@ -34,5 +35,23 @@ class SystemEventLogServiceImplTest :
             stackTrace shouldContain "Mailgun returned HTTP 400"
             stackTrace shouldContain "SystemEventLogServiceImplTest"
             stackTrace shouldNotContain "Jana Nova"
+        }
+
+        "masked address with a long domain fits into the column" {
+            val stored = slot<SystemEventLogEntry>()
+            val repository = mockk<SystemEventLogRepository> { every { create(capture(stored)) } answers { firstArg() } }
+
+            SystemEventLogServiceImpl(repository).logError(
+                null,
+                SystemEventType.EMAIL_SEND_FAILED,
+                "Failed",
+                IllegalStateException("Not sent"),
+                entityType = "EMAIL",
+                entityId = "jana@${"a".repeat(60)}.example.com"
+            )
+
+            val entityId = stored.captured.entityId.orEmpty()
+            entityId.length shouldBe 40
+            entityId shouldNotContain "jana"
         }
     })
