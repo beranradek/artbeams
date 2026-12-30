@@ -17,6 +17,13 @@ import org.xbery.artbeams.common.mailer.config.MailgunMailerConfig
 
 class MailgunMailSenderTest :
     StringSpec({
+        val config = mockk<MailgunMailerConfig> {
+            every { getFrom() } returns "owner@example.com"
+            every { getReplyTo() } returns "owner@example.com"
+            every { getDomain() } returns "example.com"
+            every { getApiBaseUrl() } returns "https://mail.example"
+        }
+
         "log of a failure contains no customer address or token from the response" {
             val request = Request.create(Request.HttpMethod.POST, "https://mail.example", emptyMap(), null, Charsets.UTF_8, null)
             val response = Response
@@ -28,12 +35,6 @@ class MailgunMailSenderTest :
                 .build()
             val api = mockk<MailgunMessagesApi> {
                 every { sendMessage(any(), any<Message>()) } throws FeignException.errorStatus("sendMessage", response)
-            }
-            val config = mockk<MailgunMailerConfig> {
-                every { getFrom() } returns "owner@example.com"
-                every { getReplyTo() } returns "owner@example.com"
-                every { getDomain() } returns "example.com"
-                every { getApiBaseUrl() } returns "https://mail.example"
             }
             val sender = MailgunMailSender(config, api, mockk(relaxed = true))
 
@@ -47,5 +48,19 @@ class MailgunMailSenderTest :
             error.formattedMessage shouldNotContain "jana@"
             error.formattedMessage shouldNotContain "abcdef0123456789"
             error.throwableProxy shouldBe null
+        }
+
+        "line breaks in a subject, for example from the name of a visitor, are not sent" {
+            val messages = mutableListOf<Message>()
+            val api = mockk<MailgunMessagesApi> { every { sendMessage(any(), capture(messages)) } returns mockk() }
+            val sender = MailgunMailSender(config, api, mockk(relaxed = true))
+            val subject = "Jana\r\nBcc:other@example.com, váš e-book\u2028je tu"
+
+            sender.sendMailWithText("jana@example.com", subject, "Text\nsecond line")
+            sender.sendMailWithHtml("jana@example.com", subject, "<p>1</p>\n<p>2</p>")
+
+            messages.map { it.subject } shouldBe List(2) { "Jana Bcc:other@example.com, váš e-book je tu" }
+            messages.first().text shouldBe "Text\nsecond line"
+            messages.last().html shouldBe "<p>1</p>\n<p>2</p>"
         }
     })

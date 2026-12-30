@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
+import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.repository.ArticleRepository
 import org.xbery.artbeams.comments.domain.Comment
@@ -131,7 +132,7 @@ class CommentServiceImpl(
                     if (user != null && user.email != null && user.email.isNotEmpty()) {
                         // Get base URL from configuration
                         val baseUrl = appConfig.findConfig("web.baseUrl") ?: "http://localhost:8080"
-                        val articleUrl = "$baseUrl/${article.slug}"
+                        val articleUrl = HtmlUtils.htmlEscape("$baseUrl/${article.slug}")
 
                         val subject: String =
                             normalizationHelper.removeDiacriticalMarks("Novy komentar k clanku: ${article.title}")
@@ -141,15 +142,13 @@ class CommentServiceImpl(
                             <html>
                             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                                 <h2 style="color: #2c5aa0;">Novy komentar k vasemu clanku</h2>
-                                <p><strong>Clanek:</strong> ${normalizationHelper.removeDiacriticalMarks(article.title)}</p>
-                                <p><strong>Autor komentare:</strong> ${normalizationHelper.removeDiacriticalMarks(comment.userName)}</p>
-                                ${if (comment.email.isNotEmpty()) "<p><strong>Email:</strong> ${comment.email}</p>" else ""}
+                                <p><strong>Clanek:</strong> ${toHtmlText(article.title)}</p>
+                                <p><strong>Autor komentare:</strong> ${toHtmlText(comment.userName)}</p>
+                                ${if (comment.email.isNotEmpty()) "<p><strong>Email:</strong> ${HtmlUtils.htmlEscape(comment.email)}</p>" else ""}
 
                                 <div style="background-color: #f5f5f5; padding: 15px; border-left: 4px solid #2c5aa0; margin: 20px 0;">
                                     <p style="margin: 0;"><strong>Komentar:</strong></p>
-                                    <p style="margin: 10px 0 0 0;">${normalizationHelper.removeDiacriticalMarks(
-                            comment.comment
-                        ).replace("\n", "<br>")}</p>
+                                    <p style="margin: 10px 0 0 0;">${toHtmlText(comment.comment).replace("\n", "<br>")}</p>
                                 </div>
 
                                 <p style="margin-top: 20px;">
@@ -179,4 +178,6 @@ class CommentServiceImpl(
         }
     }
 
+    // Reason: escaping must be the last step, removal of diacritical marks can create "<" or ">" from other characters.
+    private fun toHtmlText(text: String): String = HtmlUtils.htmlEscape(normalizationHelper.removeDiacriticalMarks(text))
 }
