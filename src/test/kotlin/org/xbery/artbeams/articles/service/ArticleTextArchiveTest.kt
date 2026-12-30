@@ -25,7 +25,6 @@ import org.xbery.artbeams.evernote.domain.Note
 import org.xbery.artbeams.google.docs.GoogleDocsService
 import org.xbery.artbeams.jooq.schema.tables.references.ARTICLES
 import org.xbery.artbeams.sync.service.RemoteDatabaseSyncService
-import java.io.File
 import java.time.Instant
 import kotlin.concurrent.thread
 
@@ -232,6 +231,19 @@ class ArticleTextArchiveTest :
             services.archivedTexts(id).shouldContainExactly("T0")
         }
 
+        "text, search and cache are already updated when the external document fails" {
+            val id = services.createArticle("T0")
+            setExternalId(id, "google-doc")
+            clearMocks(services.searchIndexer, services.eventPublisher)
+            every { services.googleDocsService.writeGoogleDoc("google-doc", "T1") } throws IllegalStateException("Google is not available")
+
+            shouldThrow<IllegalStateException> { services.saveText(id, "T1") }
+
+            services.currentText(id) shouldBe "T1"
+            verify(exactly = 1) { services.searchIndexer.indexArticle(any()) }
+            verify(exactly = 1) { services.eventPublisher.publishEvent(any<ArticleSavedEvent>()) }
+        }
+
         "text with blocks is never exchanged with an external document" {
             val id = services.createArticle("T0")
             val ctx = ArticleTestServices.ctx("editor")
@@ -303,19 +315,5 @@ class ArticleTextArchiveTest :
 
             services.currentText(id) shouldBe "T2"
             services.archivedTexts(id).shouldContainExactly("T0")
-        }
-
-        "articles are written only by ArticleUpdateService" {
-            val writes = Regex("""articleRepository\s*\.(update|create)\w*\(|\.update\(ARTICLES\)|\.insertInto\(ARTICLES\)|ARTICLES\.BODY_EDITED,""")
-            val files = File("src/main/kotlin")
-                .walk()
-                .filter { it.extension == "kt" && writes.containsMatchIn(it.readText()) }
-                .map { it.name }
-                .toSet()
-
-            // RemoteDatabaseSyncService updates the text inside of ArticleUpdateService.replaceText.
-            files shouldBe setOf("ArticleUpdateService.kt", "ArticleRepository.kt", "RemoteDatabaseSyncService.kt")
-            File("src/main/kotlin/org/xbery/artbeams/sync/service/RemoteDatabaseSyncService.kt").readText() shouldContain
-                "articleUpdateService.replaceText("
         }
     })

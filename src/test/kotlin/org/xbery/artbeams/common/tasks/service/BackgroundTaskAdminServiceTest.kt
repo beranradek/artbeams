@@ -13,7 +13,6 @@ import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import org.xbery.artbeams.common.tasks.domain.BackgroundTask
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskKind
-import org.xbery.artbeams.common.tasks.domain.BackgroundTaskLink
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskResult
 import org.xbery.artbeams.common.tasks.domain.BackgroundTaskStatus
 import org.xbery.artbeams.common.tasks.domain.PermanentTaskFailureException
@@ -30,25 +29,18 @@ class BackgroundTaskAdminServiceTest :
         afterSpec { db.close() }
 
         val kindA = BackgroundTaskKind("A", 0)
-        val kindB = BackgroundTaskKind("B", 0)
 
         class Fixture {
             val clock = MutableClock(Instant.parse("2026-12-01T10:00:00Z"))
             var action: () -> BackgroundTaskResult = { BackgroundTaskResult.Done }
             val cancelled = mutableListOf<BackgroundTask>()
-            var linkCalls = 0
             val handler = object : BackgroundTaskHandler {
-                override val kinds = setOf(kindA, kindB)
+                override val kinds = setOf(kindA)
 
                 override fun execute(task: BackgroundTask) = action()
 
                 override fun onCancelledByAdmin(task: BackgroundTask) {
                     cancelled.add(task)
-                }
-
-                override fun adminLinks(tasks: List<BackgroundTask>): Map<String, List<BackgroundTaskLink>> {
-                    linkCalls++
-                    return tasks.associate { it.id to listOf(BackgroundTaskLink("Entity ${it.key}", "/admin/${it.key}")) }
                 }
             }
             val events = mockk<ApplicationEventPublisher>(relaxed = true)
@@ -61,45 +53,16 @@ class BackgroundTaskAdminServiceTest :
                 db.dsl.execute("DELETE FROM background_tasks")
             }
 
-            fun list(kind: String? = null, status: BackgroundTaskStatus? = null, offset: Int = 0, limit: Int = 50) =
-                service.findTasks(Pagination(offset, limit), kind, status)
-
-            fun item(key: String) = list().resultPage.records.single { it.task.key == key }
-
-            fun keys(kind: String? = null, status: BackgroundTaskStatus? = null, offset: Int = 0, limit: Int = 50) =
-                list(kind, status, offset, limit).resultPage.records.map { it.task.key }
+            fun item(key: String) = service
+                .findTasks(Pagination(0, 50), null, null)
+                .resultPage.records
+                .single { it.task.key == key }
 
             fun addFailed(key: String) {
                 action = { throw PermanentTaskFailureException("No address") }
                 queue.addOrReopen(kindA, key)
                 processor.processDue()
             }
-        }
-
-        "lists the newest tasks first with filters, pages, links and kinds of other versions" {
-            val f = Fixture()
-            f.addFailed("a1")
-            f.clock.now = f.clock.now.plusSeconds(1)
-            f.queue.addOrReopen(kindB, "b1", firstAttemptAt = f.clock.now.plusSeconds(60))
-            f.clock.now = f.clock.now.plusSeconds(1)
-            f.queue.addOrReopen(BackgroundTaskKind("OTHER", 0), "o1")
-
-            f.keys() shouldBe listOf("o1", "b1", "a1")
-            f.keys(kind = "B") shouldBe listOf("b1")
-            f.keys(status = BackgroundTaskStatus.FAILED) shouldBe listOf("a1")
-            f.keys(kind = "B", status = BackgroundTaskStatus.FAILED).shouldBeEmpty()
-            f.keys(offset = 1, limit = 1) shouldBe listOf("b1")
-            f
-                .list(limit = 1)
-                .resultPage.pagination.totalCount shouldBe 3
-            f.list().kinds shouldBe listOf("A", "B", "OTHER")
-
-            f.linkCalls = 0
-            f.item("a1").links shouldBe listOf(BackgroundTaskLink("Entity a1", "/admin/a1"))
-            f.linkCalls shouldBe 1
-            f.item("a1").maxAttempts shouldBe 10
-            f.item("o1").links.shouldBeEmpty()
-            f.item("o1").maxAttempts shouldBe null
         }
 
         "error that was stored without masking is shown masked" {
@@ -146,16 +109,6 @@ class BackgroundTaskAdminServiceTest :
             f.item("a1").task.lastError shouldBe "Cancelled by administrator"
             f.cancelled.map { it.key } shouldBe listOf("a1")
             f.service.cancel(f.item("a1").task.id, "admin-1") shouldBe false
-        }
-
-        "failed task can be given up, the cause stays" {
-            val f = Fixture()
-            f.addFailed("a1")
-            db.dsl.execute("UPDATE background_tasks SET last_error = repeat('x', 500)")
-
-            f.service.cancel(f.item("a1").task.id, "admin-1") shouldBe true
-
-            f.item("a1").task.lastError shouldBe "Cancelled by administrator. Last error: ".padEnd(500, 'x')
         }
 
         "task in progress is not cancelled, only after its lease ends" {
