@@ -70,13 +70,17 @@
             var fitting = Math.min(slides.length, Math.max(1, Math.round(track.clientWidth / slides[0].offsetWidth)));
             if (fitting === perPage) return;
             var shown = perPage ? firstSlide(current) : 0;
+            var hadFocus = dotList.contains(document.activeElement);
             perPage = fitting;
             var count = Math.ceil(slides.length / perPage);
             dots = count < 2 ? [] : Array.from({length: count}, function (_, page) { return dot(page, count); });
             dotList.replaceChildren.apply(dotList, dots);
+            dotList.hidden = !dots.length;
+            track.tabIndex = dots.length ? 0 : -1;
             target = Math.floor(shown / perPage);
             track.scrollTo({left: position(target), behavior: 'auto'});
             mark(target);
+            if (hadFocus) (dots[target] || track).focus({preventScroll: true});
             restart();
         }
 

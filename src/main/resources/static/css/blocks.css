@@ -118,10 +118,12 @@
 /* A heading in a box is smaller than the same heading on the page */
 .blocks :is(.b-panel, .b-form--panel, .b-notice) {
   --b-size-h2: var(--b-size-h3);
+  --b-size-lead: var(--b-size-text);
 }
 
 .blocks .b-item {
   --b-size-h3: var(--b-size-item);
+  --b-size-lead: var(--b-size-text);
 }
 
 /* *text* in a heading is its accent part */
@@ -862,6 +864,10 @@
   justify-content: center;
   min-height: 2rem; /* The dots are made by the script, the page does not jump. */
   margin-top: 0.75rem;
+}
+
+.blocks .b-carousel__dots[hidden] {
+  display: none;
 }
 
 .blocks .b-carousel__dots button {
