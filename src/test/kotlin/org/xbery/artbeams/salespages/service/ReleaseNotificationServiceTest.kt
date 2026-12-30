@@ -156,6 +156,21 @@ class ReleaseNotificationServiceTest :
             }
         }
 
+        "used link does not subscribe a person who unsubscribed after it, a new request does" {
+            val f = Fixture()
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consentService.revokeConsent(email, ConsentType.NEWS)
+
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.verifySubscribed(1)
+            f.consents().size shouldBe 0
+
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens[1], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consents().size shouldBe 1
+        }
+
         "address that cannot get e-mails gets no consent" {
             val f = Fixture()
             every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } returns ConfirmedSubscriptionResult.REFUSED

@@ -24,7 +24,9 @@ class MailerLiteMailingApiTest :
 
         class MailerLite(
             vararg known: Pair<String, String>,
-            private val canResubscribe: Boolean = true
+            private val canResubscribe: Boolean = true,
+            private val isDataWrong: Boolean = false,
+            private val beforeStatus: MailerLite.() -> Unit = {}
         ) : AutoCloseable {
             val statuses = known.toMap().toMutableMap()
             val groups = mutableListOf<Any?>()
@@ -39,6 +41,7 @@ class MailerLiteMailingApiTest :
 
                         "GET" -> {
                             calls += "GET"
+                            beforeStatus()
                             find(
                                 URLDecoder.decode(
                                     exchange.requestURI.rawPath
@@ -72,6 +75,7 @@ class MailerLiteMailingApiTest :
                 val isForced = request["resubscribe"] == true
                 calls += if (request.containsKey("resubscribe")) "POST resubscribe=${request["resubscribe"]}" else "POST"
                 val isKnown = address in statuses
+                if (isDataWrong) return 422 to "{}"
                 if (statuses[address] in setOf("unsubscribed", "bounced", "junk", "forgotten")) {
                     if (!isForced) return 422 to """{"message":"The given data was invalid."}"""
                     if (canResubscribe) statuses[address] = "active"
@@ -122,6 +126,20 @@ class MailerLiteMailingApiTest :
 
         "address that stays unsubscribed is not reported as subscribed" {
             MailerLite(email to "unsubscribed", canResubscribe = false).use { it.confirm() shouldBe ConfirmedSubscriptionResult.REFUSED }
+        }
+
+        "double click ends well also when the first click has just activated the address" {
+            MailerLite(email to "unsubscribed", beforeStatus = { statuses[email] = "active" }).use {
+                it.confirm() shouldBe ConfirmedSubscriptionResult.SUBSCRIBED
+                it.calls shouldContainExactly listOf("POST", "GET", "POST")
+            }
+        }
+
+        "refused data of a new or active address are an error" {
+            MailerLite(isDataWrong = true).use { shouldThrow<HttpStatusCodeException> { it.confirm() }.statusCode.value() shouldBe 404 }
+            MailerLite(email to "active", isDataWrong = true).use {
+                shouldThrow<HttpStatusCodeException> { it.confirm() }.statusCode.value() shouldBe 422
+            }
         }
 
         "other subscriptions never activate an address that unsubscribed" {

@@ -2,6 +2,7 @@ package org.xbery.artbeams.salespages.service
 
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.xbery.artbeams.common.authcode.domain.AuthorizationCode
 import org.xbery.artbeams.common.authcode.domain.InvalidAuthorizationCodeException
 import org.xbery.artbeams.common.authcode.domain.TokenPayload
 import org.xbery.artbeams.common.authcode.repository.AuthorizationCodeRepository
@@ -10,6 +11,7 @@ import org.xbery.artbeams.common.authcode.service.AuthorizationCodeValidator
 import org.xbery.artbeams.common.mailer.service.TemplateMailer
 import org.xbery.artbeams.common.security.RequestLimiter
 import org.xbery.artbeams.common.security.SecureTokens
+import org.xbery.artbeams.consents.domain.Consent
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
@@ -67,14 +69,18 @@ class ReleaseNotificationService(
         return true
     }
 
-    fun isValid(product: Product, token: String): Boolean = findEmail(product, token) != null
+    fun isValid(product: Product, token: String): Boolean = findCode(product, token) != null
 
     /**
      * Adds the confirmed address to the mailing group and records the consent with news. A repeated confirmation does no harm.
-     * Somebody who unsubscribed before is subscribed again.
+     * Somebody who unsubscribed before the request is subscribed again, but not by a link that was already used.
      */
     fun confirm(product: Product, token: String, mailingGroupId: String, ipAddress: String): ReleaseNotificationResult {
-        val email = findEmail(product, token) ?: return ReleaseNotificationResult.INVALID
+        val code = findCode(product, token) ?: return ReleaseNotificationResult.INVALID
+        val email = code.userId
+        findConsentGivenBy(code, product)?.let {
+            return if (it.isValid()) ReleaseNotificationResult.DONE else ReleaseNotificationResult.INVALID
+        }
         when (mailingApi.subscribeWithConfirmedConsent(email, mailingGroupId, ipAddress)) {
             ConfirmedSubscriptionResult.REFUSED -> return ReleaseNotificationResult.REFUSED
 
@@ -100,11 +106,15 @@ class ReleaseNotificationService(
         )
     )
 
-    private fun findEmail(product: Product, token: String): String? = try {
-        codeValidator.validateEncryptedAuthorizationCode(token, purposeOf(product)).userId
+    private fun findCode(product: Product, token: String): AuthorizationCode? = try {
+        codeValidator.validateEncryptedAuthorizationCode(token, purposeOf(product))
     } catch (_: InvalidAuthorizationCodeException) {
         null
     }
+
+    private fun findConsentGivenBy(code: AuthorizationCode, product: Product): Consent? = consentService
+        .findAllConsents(code.userId, ConsentType.NEWS)
+        .firstOrNull { it.originProductId == product.id && it.validFrom >= code.created }
 
     companion object {
         const val EMAIL_TEMPLATE_KEY = "release-notification-confirmation"

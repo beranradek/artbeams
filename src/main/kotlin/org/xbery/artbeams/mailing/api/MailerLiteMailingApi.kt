@@ -50,7 +50,9 @@ class MailerLiteMailingApi(
         } catch (ex: HttpStatusCodeException) {
             // Reason: MailerLite answers 422 for addresses that are not active, but also for wrong data.
             if (ex.statusCode.value() != UNPROCESSABLE_CONTENT) throw ex
-            fetchStatus(email).also { if (it in ACTIVE_STATUSES) throw ex }
+            val status = fetchStatus(email)
+            // Reason: a parallel request (a double click) could activate the address after our first call.
+            if (status in ACTIVE_STATUSES) sendSubscription(subscription).data.status else status
         }
         if (status in ACTIVE_STATUSES) return ConfirmedSubscriptionResult.SUBSCRIBED
         if (status == STATUS_UNSUBSCRIBED) {
