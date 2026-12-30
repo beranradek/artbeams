@@ -15,6 +15,7 @@ import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.error.InvalidInputException
 import org.xbery.artbeams.common.error.StatusCode
 import org.xbery.artbeams.common.error.requireFound
+import org.xbery.artbeams.common.form.validation.ChainedEmailValidator
 import org.xbery.artbeams.common.tasks.service.BackgroundTaskErrors
 import org.xbery.artbeams.error.OperationException
 import org.xbery.artbeams.orders.domain.Order
@@ -307,7 +308,7 @@ class PaidProductController(
 
     private fun requireValidMail(mail: String?): String {
         val trimmed = mail?.trim()
-        requireInput(!trimmed.isNullOrEmpty() && trimmed.length <= MAX_MAIL_LENGTH && EmailValidation.isEmail(trimmed)) {
+        requireInput(!trimmed.isNullOrEmpty() && trimmed.length <= ChainedEmailValidator.MAX_LENGTH && EmailValidation.isEmail(trimmed)) {
             "Missing or invalid parameter $PARAM_MAIL"
         }
         return trimmed!!
@@ -369,8 +370,6 @@ class PaidProductController(
         const val PARAM_SECRET = "state"
         const val PARAM_DOCUMENT_ID = "id"
         const val PARAM_PAYMENT_METHOD_ID = "id_payment_method"
-
-        private const val MAX_MAIL_LENGTH = 128
 
         /** Must fit into orders.order_number column. */
         val ORDER_NUMBER_REGEX = Regex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,19}$")

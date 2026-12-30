@@ -128,7 +128,7 @@ open class Comments(
     /**
      * The column <code>comments.email</code>.
      */
-    val EMAIL: TableField<CommentsRecord, String?> = createField(DSL.name("email"), SQLDataType.VARCHAR(64).nullable(false), this, "")
+    val EMAIL: TableField<CommentsRecord, String?> = createField(DSL.name("email"), SQLDataType.VARCHAR(254).nullable(false), this, "")
 
     /**
      * The column <code>comments.entity_type</code>.

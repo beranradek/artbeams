@@ -82,7 +82,7 @@ open class NewsSubscription(
     /**
      * The column <code>news_subscription.email</code>.
      */
-    val EMAIL: TableField<NewsSubscriptionRecord, String?> = createField(DSL.name("email"), SQLDataType.VARCHAR(64).nullable(false), this, "")
+    val EMAIL: TableField<NewsSubscriptionRecord, String?> = createField(DSL.name("email"), SQLDataType.VARCHAR(254).nullable(false), this, "")
 
     /**
      * The column <code>news_subscription.created</code>.
