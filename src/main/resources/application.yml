@@ -98,6 +98,8 @@ mcp.base-url: ${MCP_BASE_URL:}
 # How long an access token of an agent is valid and how long an unused access can be renewed
 mcp.access-token-validity: PT15M
 mcp.refresh-token-validity: P14D
+# The user must allow the access again after this time
+mcp.max-access-validity: P90D
 # Hosts with descriptions of client applications (Client ID Metadata Documents). Claude Code uses claude.ai.
 mcp.client-metadata-hosts: ${MCP_CLIENT_METADATA_HOSTS:claude.ai}
 # Hosts of web clients to which users can be sent back. Applications on the user's own computer are always allowed.

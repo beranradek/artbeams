@@ -14,6 +14,7 @@ import org.xbery.artbeams.mcp.access.repository.AgentClientRepository
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 import org.xbery.artbeams.mcp.config.McpProperties
 import java.time.Duration
+import java.time.Instant
 
 /**
  * MCP clients for the authorization server of Spring Security. All are public clients with PKCE, there are no client secrets.
@@ -39,6 +40,17 @@ class AgentRegisteredClientRepository(
         }
         return client?.let(::toRegisteredClient)
     }
+
+    /**
+     * Client that uses a token which it already has. Its description is not loaded: everybody can send such a request with any id,
+     * and an outage of the website of the client must not end the access. The token itself decides whether the request is valid.
+     */
+    fun findOwnerOfToken(clientId: String): RegisteredClient? =
+        if (clientMetadataLoader.isMetadataUrl(clientId)) stored(clientId, clientId, null) else findByClientId(clientId)
+
+    /** Client as it was when the user allowed the access. */
+    fun stored(clientId: String, name: String, redirectUri: String?): RegisteredClient =
+        toRegisteredClient(AgentClient(clientId, name, setOf(redirectUri ?: UNKNOWN_REDIRECT_URI), Instant.EPOCH))
 
     private fun toRegisteredClient(client: AgentClient): RegisteredClient = RegisteredClient
         .withId(client.id)
@@ -68,6 +80,9 @@ class AgentRegisteredClientRepository(
 
     private companion object {
         const val MAX_ID_LENGTH = 40
+
+        /** Spring Security requires a value. It is never used, tokens are not sent by a redirect. */
+        const val UNKNOWN_REDIRECT_URI = "http://localhost/"
         val CODE_VALIDITY: Duration = Duration.ofMinutes(2)
     }
 }

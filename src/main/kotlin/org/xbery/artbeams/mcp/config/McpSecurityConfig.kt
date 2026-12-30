@@ -60,9 +60,20 @@ class McpSecurityConfig(
             setResourceMetadataParameterResolver { properties.issuer + RESOURCE_METADATA_PATH + McpProperties.ENDPOINT }
         }
         return http
-            .securityMatcher(OrRequestMatcher(pathPattern(McpProperties.ENDPOINT), pathPattern("$RESOURCE_METADATA_PATH/**")))
-            .authorizeHttpRequests { it.anyRequest().authenticated() }
-            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .securityMatcher(
+                OrRequestMatcher(
+                    pathPattern(McpProperties.ENDPOINT),
+                    pathPattern(McpProperties.UPLOAD_ENDPOINT),
+                    pathPattern("$RESOURCE_METADATA_PATH/**")
+                )
+            ).authorizeHttpRequests {
+                it
+                    // Reason: it needs a token for one upload that the controller checks, see PendingUploads.
+                    .requestMatchers(pathPattern(HttpMethod.PUT, McpProperties.UPLOAD_ENDPOINT))
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated()
+            }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             // Reason: the browser sends no credentials here by itself, so there is nothing that another website could misuse.
             .csrf { it.disable() }
             .requestCache { it.disable() }

@@ -214,7 +214,10 @@ class ArticleTools(
         val edited = articleEditorService.findEdited(current.id, updateWithExternalData = true, isAdmin(call), call.ctx)
         if (call.arguments.has("body") && edited.bodyEdited != current.bodyEdited) {
             // Reason: a save also writes the text to the paired document, so it would replace a newer text there.
-            throw ToolInputException("The paired external document has a newer text, it was just loaded. Read the article again by article_get.")
+            throw ToolInputException(
+                "The paired external document has a newer text, it was just loaded. Read the article again by article_get.",
+                changed = ChangedObject(ActionType.CONTENT_UPDATED, EntityType.ARTICLE, current.id)
+            )
         }
         return save(edited, toHtml(edited), call, ActionType.CONTENT_UPDATED)
     }
@@ -230,7 +233,7 @@ class ArticleTools(
                 mapOf("problems" to toProblems(errors))
             )
         }
-        val saved = requireNotNull(articleService.saveArticle(edited, call.ctx)) { "The article was not saved" }
+        val saved = saveArticle(edited, call)
         // Reason: the time is read again, because the database stores it less precisely than the saved object has it.
         val stored = articleEditorService.requireArticle(saved.id, isAdmin(call))
         val warnings = if (edited.editor == BLOCKS_EDITOR) {
@@ -247,6 +250,19 @@ class ArticleTools(
                 "modified" to stored.common.modified,
                 "problems" to toProblems(warnings)
             )
+        )
+    }
+
+    private fun saveArticle(edited: EditedArticle, call: ToolCall): Article = try {
+        requireNotNull(articleService.saveArticle(edited, call.ctx)) { "The article was not saved" }
+    } catch (e: Exception) {
+        // Reason: the article is stored before its paired external document, a failure there does not take the change back.
+        val isStored =
+            !edited.externalId.isNullOrBlank() && articleEditorService.requireArticle(edited.id, isAdmin(call)).bodyEdited == edited.bodyEdited
+        if (!isStored) throw e
+        throw ToolInputException(
+            "The article was saved, but its paired external document was not. Do not repeat the change, tell the user.",
+            changed = ChangedObject(ActionType.CONTENT_UPDATED, EntityType.ARTICLE, edited.id)
         )
     }
 

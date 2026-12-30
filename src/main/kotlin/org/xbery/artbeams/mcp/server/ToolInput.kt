@@ -8,7 +8,9 @@ import java.time.format.DateTimeParseException
 class ToolInputException(
     message: String,
     /** Other data for the correction, for example lines with mistakes. */
-    val details: Map<String, Any?> = emptyMap()
+    val details: Map<String, Any?> = emptyMap(),
+    /** Object that was changed although the call failed. The change is recorded for audit. */
+    val changed: ChangedObject? = null
 ) : RuntimeException(message)
 
 /**
@@ -131,7 +133,7 @@ class ToolInput(
  * @author Radek Beran
  */
 class ToolArguments(
-    private val values: Map<String, Any?>
+    val values: Map<String, Any?>
 ) {
     fun has(name: String): Boolean = name in values
 

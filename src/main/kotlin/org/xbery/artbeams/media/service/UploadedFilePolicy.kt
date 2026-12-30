@@ -12,7 +12,7 @@ object UploadedFilePolicy {
     const val MAX_FILE_SIZE = 4 * 1024 * 1024
 
     /** A decoded pixel needs 4 bytes of memory, and a resize needs more of them. */
-    const val MAX_PIXELS = 16_000_000L
+    const val MAX_PIXELS = 12_500_000L
     const val PDF_CONTENT_TYPE = "application/pdf"
     private val FILE_NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
 
@@ -30,9 +30,7 @@ object UploadedFilePolicy {
 
     /** @return content type of the file. Throws [IllegalArgumentException] with a message for the user when the file is not allowed. */
     fun requireAllowed(filename: String, data: ByteArray): String {
-        require(
-            FILE_NAME.matches(filename)
-        ) { "The file name can have only letters without accents, digits, dots, hyphens and underscores (at most 100)" }
+        requireName(filename)
         require(data.size <= MAX_FILE_SIZE) { "The file is larger than ${MAX_FILE_SIZE / 1024 / 1024} MB" }
         val contentType = requireNotNull(findContentType(data)) { "Only JPEG, PNG, GIF, WebP and PDF files are allowed" }
         val extensions = EXTENSIONS.getValue(contentType)
@@ -43,6 +41,16 @@ object UploadedFilePolicy {
         return contentType
     }
 
+    fun requireName(filename: String) = require(FILE_NAME.matches(filename)) {
+        "The file name can have only letters without accents, digits, dots, hyphens and underscores (at most 100)"
+    }
+
+    /** Reason: an enlarged picture could need much more memory than the uploaded one, and it has no better quality. */
+    fun requireNotEnlarged(data: ByteArray, contentType: String, targetWidth: Int) {
+        val width = requireNotNull(ImageDimensions.read(data, contentType)) { "The image cannot be read" }.width
+        require(targetWidth <= width) { "The image is $width pixels wide, it cannot be enlarged to $targetWidth pixels" }
+    }
+
     private fun requireReasonableImage(data: ByteArray, contentType: String) {
         val dimensions = try {
             ImageDimensions.read(data, contentType)
@@ -51,7 +59,7 @@ object UploadedFilePolicy {
         }
         requireNotNull(dimensions) { "The image cannot be read" }
         require(dimensions.width.toLong() * dimensions.height <= MAX_PIXELS) {
-            "The image has more than ${MAX_PIXELS / 1_000_000} megapixels, make it smaller"
+            "The image has more than 12 megapixels, make it smaller"
         }
     }
 

@@ -12,7 +12,6 @@ import org.springframework.security.oauth2.core.OAuth2RefreshToken
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator
 import org.springframework.security.web.authentication.AuthenticationConverter
@@ -34,11 +33,21 @@ internal class RefreshTokenGenerator(
     override fun generate(context: OAuth2TokenContext): OAuth2RefreshToken? {
         if (context.tokenType != OAuth2TokenType.REFRESH_TOKEN) return null
         val now = clock.instant()
-        return OAuth2RefreshToken(keyGenerator.generateKey(), now, now.plus(context.registeredClient.tokenSettings.refreshTokenTimeToLive))
+        // Reason: the id of the access is in the token, so also an old replaced token shows which access was stolen.
+        val accessId = requireNotNull(context.authorization) { "A refresh token without an access" }.id
+        return OAuth2RefreshToken(
+            accessId + ID_SEPARATOR + keyGenerator.generateKey(),
+            now,
+            now.plus(context.registeredClient.tokenSettings.refreshTokenTimeToLive)
+        )
     }
 
-    private companion object {
-        const val TOKEN_BYTES = 96
+    companion object {
+        private const val TOKEN_BYTES = 96
+        private const val ID_SEPARATOR = '.'
+
+        /** Id of the access from a refresh token, null when the text has another form. */
+        fun accessIdOf(refreshToken: String): String? = refreshToken.substringBefore(ID_SEPARATOR, "").ifEmpty { null }
     }
 }
 
@@ -66,13 +75,13 @@ internal class PublicClientTokenConverter(
  * are checked by the providers of Spring Security for refresh and revocation.
  */
 internal class PublicClientTokenProvider(
-    private val clientRepository: RegisteredClientRepository
+    private val clientRepository: AgentRegisteredClientRepository
 ) : AuthenticationProvider {
     override fun authenticate(authentication: Authentication): Authentication? {
         val request = authentication as OAuth2ClientAuthenticationToken
         // Reason: a request with an authorization code is checked by the provider of Spring Security, which verifies PKCE.
         if (request.additionalParameters[PublicClientTokenConverter.OWNS_TOKEN] != true) return null
-        val client = clientRepository.findByClientId(request.principal.toString())
+        val client = clientRepository.findOwnerOfToken(request.principal.toString())
             ?: throw OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_CLIENT)
         return OAuth2ClientAuthenticationToken(client, ClientAuthenticationMethod.NONE, null)
     }

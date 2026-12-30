@@ -15,7 +15,7 @@
     <!-- Based on https://getbootstrap.com/docs/5.3/examples/navbar-static/ and some regular non-sticky footer -->
     <link href="/static/css/bootstrap.min.css" type="text/css" rel="stylesheet">
     <!-- reCaptcha -->
-    <script async defer nonce="${_cspNonce}" src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?no_esc}"></script>
+    <script async defer nonce="${_cspNonce}" src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?url('UTF-8')}"></script>
 
     <style nonce="${_cspNonce}">
       .bd-placeholder-img {

@@ -27,9 +27,10 @@ data class ChangedObject(
     val id: String
 )
 
-/** Result of a tool that changed something. [data] is sent to the agent. */
+/** Result of a tool that changes something. [data] is sent to the agent. */
 class ChangeResult(
-    val changed: ChangedObject,
+    /** Null when nothing is changed yet, for example the agent still has to send a file. */
+    val changed: ChangedObject?,
     val data: Map<String, Any?>
 )
 

@@ -196,7 +196,7 @@
     <script nonce="${_cspNonce}" src="/static/js/bootstrap.bundle.min.js"></script>
 
     <!-- Admin Keyboard Shortcuts -->
-    <script nonce="${_cspNonce}" src="/static/js/admin-keyboard-shortcuts.js"></script>
+    <script nonce="${_cspNonce}" src="/static/js/admin-keyboard-shortcuts.js?v2"></script>
     <script nonce="${_cspNonce}" src="/static/js/admin-ui.js?v7"></script>
 
     <!-- Actions dropdown handlers -->

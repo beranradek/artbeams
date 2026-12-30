@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenIntrospectionClaimNam
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException
 import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector
 import org.springframework.stereotype.Component
+import org.xbery.artbeams.mcp.access.domain.AgentAuthorization
 import org.xbery.artbeams.mcp.access.domain.McpScope
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 import org.xbery.artbeams.users.domain.CommonRoles
@@ -18,7 +19,8 @@ class AgentPrincipal(
     val user: User,
     val scopes: Set<McpScope>,
     val clientName: String,
-    private val claims: Map<String, Any>
+    private val claims: Map<String, Any>,
+    val accessId: String = ""
 ) : OAuth2AuthenticatedPrincipal {
     override fun getName(): String = user.id
 
@@ -39,8 +41,14 @@ class AgentTokenIntrospector(
 ) : OpaqueTokenIntrospector {
     override fun introspect(token: String): OAuth2AuthenticatedPrincipal {
         val authorization = authorizationStore.findByValidAccessToken(token) ?: throw BadOpaqueTokenException("The access token is not valid")
-        val user = userRepository.findByIdWithRoles(authorization.userId)?.takeIf { it.roleNames.any(EDITOR_ROLES::contains) }
-            ?: throw BadOpaqueTokenException("The user has no access to the administration")
+        return toAgent(authorization) ?: throw BadOpaqueTokenException("The user has no access to the administration")
+    }
+
+    /** Agent for an access that is still valid, with the current roles of the user. */
+    fun findAgent(accessId: String): AgentPrincipal? = authorizationStore.findActive(accessId)?.let(::toAgent)
+
+    private fun toAgent(authorization: AgentAuthorization): AgentPrincipal? {
+        val user = userRepository.findByIdWithRoles(authorization.userId)?.takeIf { it.roleNames.any(EDITOR_ROLES::contains) } ?: return null
         val expires = requireNotNull(authorization.accessTokenExpires)
         return AgentPrincipal(
             user = user,
@@ -49,7 +57,8 @@ class AgentTokenIntrospector(
             claims = mapOf(
                 OAuth2TokenIntrospectionClaimNames.IAT to minOf(authorization.modified, expires.minusSeconds(1)),
                 OAuth2TokenIntrospectionClaimNames.EXP to expires
-            )
+            ),
+            accessId = authorization.id
         )
     }
 

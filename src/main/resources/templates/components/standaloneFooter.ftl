@@ -23,7 +23,7 @@
       <#-- Third-party script is loaded only for visitors who use the form. -->
       document.querySelector(".news-subscription-form").addEventListener("focusin", function() {
         const script = document.createElement("script");
-        script.src = "https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?no_esc}";
+        script.src = "https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?url('UTF-8')}";
         document.head.appendChild(script);
       }, { once: true });
     });

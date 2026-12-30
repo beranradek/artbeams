@@ -3,6 +3,8 @@ package org.xbery.artbeams.mcp.oauth
 import com.github.benmanes.caffeine.cache.Caffeine
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import org.xbery.artbeams.common.security.RequestLimiter
 import org.xbery.artbeams.mcp.access.domain.AgentClient
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
@@ -37,6 +39,7 @@ class ClientMetadataLoader(
         .expireAfterWrite(KEPT_WHEN_NOT_AVAILABLE)
         .build<String, AgentClient>()
     private val downloads = RequestLimiter(MAX_DOWNLOADS_PER_HOUR, Duration.ofHours(1))
+    private val downloadsForAddress = RequestLimiter(MAX_DOWNLOADS_PER_HOUR_FOR_ADDRESS, Duration.ofHours(1))
 
     fun isMetadataUrl(clientId: String): Boolean = clientId.length <= MAX_URL_LENGTH &&
         runCatching { URI(clientId) }.getOrNull()?.let {
@@ -49,10 +52,16 @@ class ClientMetadataLoader(
         if (!isMetadataUrl(clientId)) return null
         val known = loaded.getIfPresent(clientId)
         if (known != null && known.created.plus(FRESH).isAfter(clock.instant())) return known
-        val client = if (downloads.tryAcquire(ALL_CLIENTS)) download(clientId) else null
+        val client = if (mayDownload()) download(clientId) else null
         client?.let { loaded.put(clientId, it) }
         // Reason: a short outage of the client's website must not log out agents.
         return client ?: known
+    }
+
+    // Reason: one visitor must not use up the limit of all, then nobody could connect a new agent.
+    private fun mayDownload(): Boolean {
+        val request = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request
+        return downloadsForAddress.tryAcquire(request?.remoteAddr.orEmpty()) && downloads.tryAcquire(ALL_CLIENTS)
     }
 
     // Reason: a client is needed once in many hours, and a kept one would keep its threads.
@@ -104,7 +113,8 @@ class ClientMetadataLoader(
         val KEPT_WHEN_NOT_AVAILABLE: Duration = Duration.ofDays(7)
         const val MAX_SIZE = 64 * 1024
         const val MAX_CLIENTS = 50L
-        const val MAX_DOWNLOADS_PER_HOUR = 60
+        const val MAX_DOWNLOADS_PER_HOUR = 300
+        const val MAX_DOWNLOADS_PER_HOUR_FOR_ADDRESS = 10
         const val MAX_URL_LENGTH = 255
         const val ALL_CLIENTS = "all"
     }
@@ -113,7 +123,7 @@ class ClientMetadataLoader(
 /** Names of client applications. Everybody can choose any name, so it is only shown and never trusted. */
 internal object ClientNames {
     private const val MAX_LENGTH = 100
-    private val NOT_PRINTABLE = Regex("[\\p{C}\\p{Z}]+")
+    private val NOT_PRINTABLE = Regex("[\\p{C}\\p{Z}\"=]+")
 
     fun clean(name: String): String = name
         .replace(NOT_PRINTABLE, " ")

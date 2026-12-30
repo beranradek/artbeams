@@ -51,6 +51,7 @@ class ClientRegistrationService(
         }
         val now = clock.instant()
         clientRepository.deleteUnused(now.minus(UNUSED_CLIENT_VALIDITY))
+        if (clientRepository.count() >= MAX_CLIENTS) clientRepository.deleteUnused(now.minus(UNUSED_CLIENT_VALIDITY_WHEN_FULL))
         if (clientRepository.count() >= MAX_CLIENTS) {
             throw ClientRegistrationException("Too many registered clients", "too_many_requests", HttpStatus.TOO_MANY_REQUESTS)
         }
@@ -65,5 +66,6 @@ class ClientRegistrationService(
         const val MAX_REDIRECT_URIS = 10
         const val MAX_CLIENTS = 1000
         val UNUSED_CLIENT_VALIDITY: Duration = Duration.ofDays(1)
+        val UNUSED_CLIENT_VALIDITY_WHEN_FULL: Duration = Duration.ofHours(1)
     }
 }

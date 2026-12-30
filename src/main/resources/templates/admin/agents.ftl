@@ -30,7 +30,7 @@
       <td>
         <form action="/admin/agents/${agent.id}/revoke" method="post">
           <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
-          <button type="submit" class="btn btn-sm btn-outline-danger">End access</button>
+          <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">End access</button>
         </form>
       </td>
     </tr>

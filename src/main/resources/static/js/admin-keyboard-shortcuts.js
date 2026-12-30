@@ -276,7 +276,7 @@
             <i class="fas fa-keyboard me-2"></i>
             Keyboard Shortcuts
           </h3>
-          <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('keyboardShortcutsModal').style.display='none'">
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-shortcuts-close>
             <i class="fas fa-times"></i> Close
           </button>
         </div>
@@ -291,7 +291,7 @@
 
     // Close on outside click
     modal.addEventListener('click', function(e) {
-      if (e.target === modal) {
+      if (e.target === modal || e.target.closest('[data-shortcuts-close]')) {
         modal.style.display = 'none';
       }
     });

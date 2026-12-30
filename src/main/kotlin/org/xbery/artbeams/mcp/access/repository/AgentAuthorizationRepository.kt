@@ -30,12 +30,6 @@ class AgentAuthorizationRepository(
 
     fun findByRefreshTokenHash(hash: String): AgentAuthorization? = findOne(AGENT_AUTHORIZATIONS.REFRESH_TOKEN_HASH.eq(hash))
 
-    fun findByPreviousRefreshTokenHash(hash: String): AgentAuthorization? = dsl
-        .selectFrom(AGENT_AUTHORIZATIONS)
-        .where(AGENT_AUTHORIZATIONS.PREVIOUS_REFRESH_TOKEN_HASH.eq(hash))
-        .limit(1)
-        .fetchOne(::toEntity)
-
     /** Agents with valid tokens. @param userId null for agents of all users */
     fun findActive(userId: String?, now: Instant): List<AgentAuthorization> = dsl
         .selectFrom(AGENT_AUTHORIZATIONS)

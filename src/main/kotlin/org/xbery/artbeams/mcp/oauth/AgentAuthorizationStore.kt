@@ -68,7 +68,7 @@ class AgentAuthorizationStore(
             OAuth2ParameterNames.STATE -> authorizationRepository.findByStateHash(hash)
             OAuth2ParameterNames.CODE -> authorizationRepository.findByCodeHash(hash)
             OAuth2TokenType.ACCESS_TOKEN.value -> authorizationRepository.findByAccessTokenHash(hash)
-            OAuth2TokenType.REFRESH_TOKEN.value -> authorizationRepository.findByRefreshTokenHash(hash) ?: rejectReplacedToken(hash)
+            OAuth2TokenType.REFRESH_TOKEN.value -> authorizationRepository.findByRefreshTokenHash(hash) ?: rejectReplacedToken(token, hash)
             null -> authorizationRepository.findByAccessTokenHash(hash) ?: authorizationRepository.findByRefreshTokenHash(hash)
             else -> null
         }
@@ -79,15 +79,25 @@ class AgentAuthorizationStore(
     fun findWaitingForConsent(state: String): AgentAuthorization? =
         authorizationRepository.findByStateHash(TokenHashes.hash(state))?.takeIf { it.expires.isAfter(clock.instant()) }
 
+    /** Access that the user or an administrator did not end. */
+    fun findActive(id: String): AgentAuthorization? = authorizationRepository
+        .findById(id)
+        ?.takeIf { it.active && it.expires.isAfter(clock.instant()) && it.resource == properties.resource }
+
     /** Access for a valid access token issued for this MCP server. */
     fun findByValidAccessToken(token: String): AgentAuthorization? = authorizationRepository
         .findByAccessTokenHash(TokenHashes.hash(token))
-        ?.takeIf { it.accessTokenExpires?.isAfter(clock.instant()) == true && it.resource == properties.resource }
+        ?.takeIf {
+            it.accessTokenExpires?.isAfter(clock.instant()) == true && it.expires.isAfter(clock.instant()) &&
+                it.resource == properties.resource
+        }
 
-    private fun rejectReplacedToken(hash: String): AgentAuthorization? {
-        val authorization = authorizationRepository.findByPreviousRefreshTokenHash(hash) ?: return null
+    private fun rejectReplacedToken(token: String, hash: String): AgentAuthorization? {
+        val authorization = RefreshTokenGenerator.accessIdOf(token)?.let(authorizationRepository::findById) ?: return null
         // Reason: a client that did not get the response repeats the request soon. Later use means that the token was copied.
-        if (authorization.modified.plus(REPEATED_REQUEST_TOLERANCE).isBefore(clock.instant())) {
+        val isRepeatedRequest = authorization.previousRefreshTokenHash == hash &&
+            !authorization.modified.plus(REPEATED_REQUEST_TOLERANCE).isBefore(clock.instant())
+        if (!isRepeatedRequest) {
             authorizationRepository.delete(authorization.id)
             logger.warn("Access of agent ${authorization.id} of user ${authorization.userId} was revoked: use of a replaced refresh token")
         }
@@ -143,13 +153,17 @@ class AgentAuthorizationStore(
             refreshTokenExpires = refresh?.token?.expiresAt,
             previousRefreshTokenHash = stored.refreshTokenHash?.takeIf { it != refreshHash } ?: stored.previousRefreshTokenHash,
             modified = now,
-            expires = refresh?.token?.expiresAt ?: access?.token?.expiresAt ?: now.plus(CONSENT_VALIDITY)
+            // Reason: also an access that is renewed all the time ends, the user then allows it again.
+            expires = minOf(
+                refresh?.token?.expiresAt ?: access?.token?.expiresAt ?: now.plus(CONSENT_VALIDITY),
+                stored.created.plus(properties.maxAccessValidity)
+            )
         )
     }
 
     /** @param token value with which the record was found, other values are not known */
-    private fun toAuthorization(entity: AgentAuthorization, token: String?): OAuth2Authorization? {
-        val client = clientRepository.findById(entity.clientId) ?: return null
+    private fun toAuthorization(entity: AgentAuthorization, token: String?): OAuth2Authorization {
+        val client = clientRepository.stored(entity.clientId, entity.clientName, entity.request.redirectUri)
         val tokenHash = token?.let(TokenHashes::hash)
 
         fun valueOf(hash: String): String = if (hash == tokenHash) requireNotNull(token) else TokenHashes.placeholder(hash)

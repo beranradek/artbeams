@@ -8,7 +8,6 @@ import org.xbery.artbeams.localisation.domain.Localisation
 import org.xbery.artbeams.localisation.service.LocalisationService
 import org.xbery.artbeams.mcp.access.domain.McpScope
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
-import org.xbery.artbeams.mcp.server.ActiveContentGuard
 import org.xbery.artbeams.mcp.server.AdminRequests
 import org.xbery.artbeams.mcp.server.ChangeResult
 import org.xbery.artbeams.mcp.server.ChangeTool
@@ -19,6 +18,7 @@ import org.xbery.artbeams.mcp.server.ReadTool
 import org.xbery.artbeams.mcp.server.ToolCall
 import org.xbery.artbeams.mcp.server.ToolInput
 import org.xbery.artbeams.mcp.server.ToolInputException
+import org.xbery.artbeams.mcp.server.WebsiteTextGuard
 import org.xbery.artbeams.mcp.server.toResult
 
 /**
@@ -29,7 +29,7 @@ import org.xbery.artbeams.mcp.server.toResult
 @ConditionalOnMcp
 class LocalisationTools(
     private val localisationService: LocalisationService,
-    private val activeContentGuard: ActiveContentGuard
+    private val websiteTextGuard: WebsiteTextGuard
 ) : McpToolGroup {
     override val tools: List<McpTool> = listOf(
         ReadTool(
@@ -76,7 +76,7 @@ class LocalisationTools(
 
     private fun save(originalKey: String, currentValue: String, call: ToolCall, action: ActionType): ChangeResult {
         val value = call.arguments.requireString("value")
-        activeContentGuard.requireNoNewActiveContentInText(currentValue, value)
+        websiteTextGuard.requireSafe(call.arguments.requireString("key"), currentValue, value)
         val saved = localisationService.saveLocalisation(EditedLocalisation(originalKey, call.arguments.requireString("key"), value))
         return ChangeResult(ChangedObject(action, EntityType.LOCALISATION, saved.entryKey), toDetail(saved) + ("previous_value" to currentValue))
     }

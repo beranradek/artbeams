@@ -16,6 +16,8 @@ data class McpProperties(
     val baseUrl: String = "",
     val accessTokenValidity: Duration = Duration.ofMinutes(15),
     val refreshTokenValidity: Duration = Duration.ofDays(14),
+    /** The user must allow the access again after this time, also when the agent uses it all the time. */
+    val maxAccessValidity: Duration = Duration.ofDays(90),
     /** Hosts from which descriptions of client applications are loaded (Client ID Metadata Documents). Empty: not supported. */
     val clientMetadataHosts: Set<String> = emptySet(),
     /** Hosts of web clients to which a user can be sent back with an authorization code. Applications on the user's computer always can. */
@@ -56,5 +58,6 @@ data class McpProperties(
 
     companion object {
         const val ENDPOINT = "/mcp"
+        const val UPLOAD_ENDPOINT = "$ENDPOINT/uploads"
     }
 }

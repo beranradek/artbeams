@@ -41,7 +41,6 @@ CREATE UNIQUE INDEX idx_agent_authorizations_state ON agent_authorizations (stat
 CREATE UNIQUE INDEX idx_agent_authorizations_code ON agent_authorizations (code_hash);
 CREATE UNIQUE INDEX idx_agent_authorizations_access ON agent_authorizations (access_token_hash);
 CREATE UNIQUE INDEX idx_agent_authorizations_refresh ON agent_authorizations (refresh_token_hash);
-CREATE INDEX idx_agent_authorizations_previous_refresh ON agent_authorizations (previous_refresh_token_hash);
 
 -- Who did the operation in the name of the user, for example "agent". Empty: the user.
 ALTER TABLE user_activity_log ADD COLUMN impersonator VARCHAR(20) DEFAULT NULL;

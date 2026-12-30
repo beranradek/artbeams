@@ -21,18 +21,24 @@ class ContentSecurityPolicyHeaderWriter : HeaderWriter {
 
     override fun writeHeaders(request: HttpServletRequest, response: HttpServletResponse) {
         val requestPath = request.requestURI
-        if (!requestPath.startsWith(MEMBER_SECTION_PATH) &&
-            !requestPath.startsWith(ADMIN_SECTION_PATH) &&
-            !requestPath.endsWith(ORDER_SUB_PATH) &&
-            !response.containsHeader(CSP_HEADER_NAME)
-        ) {
-            val nonce = request.getAttribute(ContentSecurityPolicyServletFilter.CSP_NONCE_ATTRIBUTE)
+        if (response.containsHeader(CSP_HEADER_NAME)) return
+        val nonce = request.getAttribute(ContentSecurityPolicyServletFilter.CSP_NONCE_ATTRIBUTE)
+        if (requestPath.startsWith(ADMIN_SECTION_PATH)) {
+            response.setHeader(CSP_HEADER_NAME, adminPolicy(nonce))
+        } else if (!requestPath.startsWith(MEMBER_SECTION_PATH) && !requestPath.endsWith(ORDER_SUB_PATH)) {
             response.setHeader(CSP_HEADER_NAME, publicPolicy(nonce))
         }
     }
 
     companion object {
         const val CSP_HEADER_NAME = "Content-Security-Policy"
+
+        /**
+         * Policy of the administration: only scripts of the templates run, not those written in a text, for example in the preview of
+         * an article. Styles, images and frames are not limited.
+         */
+        fun adminPolicy(nonce: Any?): String =
+            "script-src 'self' 'nonce-$nonce' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'self'"
 
         /** Policy of public pages. */
         fun publicPolicy(nonce: Any?): String {

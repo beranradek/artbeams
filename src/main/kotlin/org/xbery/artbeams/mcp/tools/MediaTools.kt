@@ -7,13 +7,17 @@ import org.xbery.artbeams.common.file.FileNames
 import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.mcp.access.domain.McpScope
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
+import org.xbery.artbeams.mcp.config.McpProperties
 import org.xbery.artbeams.mcp.server.AdminRequests
 import org.xbery.artbeams.mcp.server.ChangeResult
 import org.xbery.artbeams.mcp.server.ChangeTool
 import org.xbery.artbeams.mcp.server.ChangedObject
+import org.xbery.artbeams.mcp.server.McpController
 import org.xbery.artbeams.mcp.server.McpRateLimiter
 import org.xbery.artbeams.mcp.server.McpTool
 import org.xbery.artbeams.mcp.server.McpToolGroup
+import org.xbery.artbeams.mcp.server.PendingUpload
+import org.xbery.artbeams.mcp.server.PendingUploads
 import org.xbery.artbeams.mcp.server.ReadTool
 import org.xbery.artbeams.mcp.server.ToolCall
 import org.xbery.artbeams.mcp.server.ToolInput
@@ -25,6 +29,8 @@ import org.xbery.artbeams.media.repository.MediaRepository
 import org.xbery.artbeams.media.service.UploadedFilePolicy
 import java.io.ByteArrayInputStream
 import java.util.Base64
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 
 /**
  * Media gallery. An agent can only add files, not replace them.
@@ -34,8 +40,12 @@ import java.util.Base64
 @ConditionalOnMcp
 class MediaTools(
     private val mediaRepository: MediaRepository,
-    private val rateLimiter: McpRateLimiter
+    private val rateLimiter: McpRateLimiter,
+    private val pendingUploads: PendingUploads,
+    private val properties: McpProperties
 ) : McpToolGroup {
+    private val conversion = Semaphore(1)
+
     override val tools: List<McpTool> = listOf(
         ReadTool(
             "media_list",
@@ -51,15 +61,16 @@ class MediaTools(
             ::list
         ),
         ChangeTool(
-            "media_upload",
+            McpController.UPLOAD_TOOL,
             "Upload a file to the media gallery",
             "Adds a new picture (JPEG, PNG, GIF, WebP) or a PDF, at most 4 MB. It is public at once at /media/{filename} unless private is true. " +
-                "A file of a paid product must be private. An existing file cannot be replaced.",
+                "A file of a paid product must be private. An existing file cannot be replaced. Call it without content_base64: " +
+                "the answer has a command that sends the file from the disk. Use content_base64 only for a file of a few kilobytes.",
             McpScope.MEDIA_WRITE,
             AdminRequests.MEDIA_UPLOAD,
             ToolInput {
                 string("filename", "New name with an extension, without accents and spaces.", MAX_NAME_LENGTH, required = true)
-                string("content_base64", "Content of the file in Base64.", MAX_BASE64_LENGTH, required = true)
+                string(McpController.CONTENT_ARGUMENT, "Content of a small file in Base64.", MAX_BASE64_LENGTH)
                 boolean("private", "true: only customers of a product can download the file. Default false.")
                 string(
                     "convert_to",
@@ -67,7 +78,7 @@ class MediaTools(
                     MAX_NAME_LENGTH,
                     values = ImageFormat.entries.map { it.name.lowercase() }
                 )
-                integer("width", "Resizes the picture to this width in pixels.", 1, MAX_WIDTH)
+                integer("width", "Makes the picture smaller, to this width in pixels.", 1, MAX_WIDTH)
             },
             ::upload
         )
@@ -81,12 +92,15 @@ class MediaTools(
 
     private fun upload(call: ToolCall): ChangeResult {
         val filename = call.arguments.requireString("filename")
-        val data = decode(call.arguments.requireString("content_base64"))
+        if (!call.arguments.has(McpController.CONTENT_ARGUMENT)) return announce(filename, call)
+        val data = decode(call.arguments.requireString(McpController.CONTENT_ARGUMENT))
         val contentType = UploadedFilePolicy.requireAllowed(filename, data)
         val format = call.arguments.string("convert_to")
         val width = call.arguments.optionalInt("width", null)
         val isConverted = format != null || width != null
         if (isConverted && contentType == UploadedFilePolicy.PDF_CONTENT_TYPE) throw ToolInputException("A PDF cannot be converted or resized")
+
+        if (width != null) UploadedFilePolicy.requireNotEnlarged(data, contentType, width)
 
         val storedFormat = format ?: ImageFormat.entries
             .find { it.contentType == contentType }
@@ -102,20 +116,52 @@ class MediaTools(
         }
         rateLimiter.countUpload(call.user.id, data.size)
         val isPrivate = call.arguments.boolean("private", false)
-        val isStored = mediaRepository.storeFile(
-            ByteArrayInputStream(data),
-            filename,
-            data.size.toLong(),
-            contentType,
-            storedFormat.takeIf { isConverted },
-            width,
-            isPrivate
-        )
+        val store = {
+            mediaRepository.storeFile(
+                ByteArrayInputStream(data),
+                filename,
+                data.size.toLong(),
+                contentType,
+                storedFormat.takeIf { isConverted },
+                width,
+                isPrivate
+            )
+        }
+        val isStored = if (isConverted) oneAtATime(store) else store()
         check(isStored) { "The file was not stored" }
         return ChangeResult(
             ChangedObject(ActionType.CONTENT_CREATED, EntityType.MEDIA, storedName),
             mapOf("filename" to storedName, "private" to isPrivate) + if (isPrivate) emptyMap() else mapOf("path" to "/media/$storedName")
         )
+    }
+
+    private fun announce(filename: String, call: ToolCall): ChangeResult {
+        UploadedFilePolicy.requireName(filename)
+        val token = pendingUploads.add(PendingUpload(call.agent.accessId, call.arguments.values))
+        val address = properties.issuer + McpProperties.UPLOAD_ENDPOINT
+        return ChangeResult(
+            changed = null,
+            data = mapOf(
+                "next_step" to "Send the file by this command within ${PendingUploads.VALIDITY.toMinutes()} minutes. The token is valid only once.",
+                "command" to "curl -sS -T FILE_PATH -H \"${McpController.UPLOAD_TOKEN_HEADER}: $token\" $address"
+            )
+        )
+    }
+
+    // Reason: a decoded picture needs tens of megabytes of memory.
+    private fun oneAtATime(convert: () -> Boolean): Boolean {
+        if (!conversion.tryAcquire(
+                CONVERSION_WAIT_SECONDS,
+                TimeUnit.SECONDS
+            )
+        ) {
+            throw ToolInputException("Another picture is being converted, try it again")
+        }
+        return try {
+            convert()
+        } finally {
+            conversion.release()
+        }
     }
 
     private fun decode(base64: String): ByteArray = try {
@@ -136,6 +182,7 @@ class MediaTools(
     private companion object {
         const val MAX_NAME_LENGTH = 100
         const val MAX_WIDTH = 4000
+        const val CONVERSION_WAIT_SECONDS = 20L
 
         /** Base64 has 4 characters for each 3 bytes. */
         const val MAX_BASE64_LENGTH = (UploadedFilePolicy.MAX_FILE_SIZE + 2) / 3 * 4

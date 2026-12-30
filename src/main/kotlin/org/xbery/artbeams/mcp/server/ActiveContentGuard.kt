@@ -1,8 +1,10 @@
 package org.xbery.artbeams.mcp.server
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Comment
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
 import org.springframework.stereotype.Component
 import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 
@@ -17,57 +19,112 @@ import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 @Component
 @ConditionalOnMcp
 class ActiveContentGuard {
-    /** Content of a page or an e-mail. */
-    fun requireNoNewActiveContent(currentHtml: String, newHtml: String, allowStyles: Boolean = false) =
-        requireNothingAdded(findInHtml(currentHtml, allowStyles), findInHtml(newHtml, allowStyles))
+    /** Content of a page. */
+    fun requireNoNewActiveContent(currentHtml: String, newHtml: String) =
+        requireNothingAdded(findInPage(currentHtml), findInPage(newHtml))
 
-    /** Text that templates write into HTML, and also into attributes such as `href`, without escaping. */
-    fun requireNoNewActiveContentInText(currentText: String, newText: String) =
-        requireNothingAdded(findInText(currentText), findInText(newText))
+    /**
+     * Source of an e-mail. It can be a whole document with styles.
+     * Placeholders are personal data and links of the customer, so they must not become a part of an address of another website.
+     */
+    fun requireSafeEmail(currentHtml: String, newHtml: String) = requireNothingAdded(findInEmail(currentHtml), findInEmail(newHtml))
 
     private fun requireNothingAdded(current: List<String>, new: List<String>) {
-        val added = new.toMutableList()
-        current.forEach(added::remove)
+        val currentCounts = current.groupingBy { it }.eachCount()
+        val added = new
+            .groupingBy { it }
+            .eachCount()
+            .filter { (found, count) -> count > currentCounts.getOrDefault(found, 0) }
+            .keys
         if (added.isNotEmpty()) {
             throw ToolInputException(
-                "The text adds active content that agents cannot save: ${added.map(::describe).distinct().joinToString(", ")}. " +
+                "The text adds active content that agents cannot save: ${added.map(::describe).distinct().take(MAX_SHOWN).joinToString(", ")}. " +
                     "Remove it. A user can add it in the administration."
             )
         }
     }
 
-    private fun findInText(text: String): List<String> =
-        // Reason: a quote in the text can end the attribute, so the same text is also read as a value of an attribute.
-        findInHtml(text, false) + findInHtml("<a href=\"$text\">x</a>", false) + findInHtml("<a href='$text'>x</a>", false)
-
-    private fun findInHtml(html: String, allowStyles: Boolean): List<String> {
-        val document: Document = Jsoup.parseBodyFragment(html)
-        // Reason: elements such as meta or title can be moved to the head by the parser.
-        return document.allElements.flatMap { element -> findInElement(element, allowStyles) }
+    private fun findInPage(html: String): List<String> {
+        val nodes = nodesOf(Jsoup.parseBodyFragment(html + END_MARK))
+        // Reason: the parser of a fragment leaves these tags out, but a browser adds their attributes to the page.
+        return ROOT_TAG.findAll(html).map { it.value }.toList() +
+            nodes.filterIsInstance<Element>().flatMap { findInElement(it, FORBIDDEN_ELEMENTS) } +
+            findUnclosed(nodes)
     }
 
-    private fun findInElement(element: Element, allowStyles: Boolean): List<String> {
+    private fun findInEmail(html: String): List<String> {
+        val nodes = nodesOf(Jsoup.parse(html + END_MARK))
+        return nodes.flatMap { node ->
+            when (node) {
+                // Reason: some mail clients read HTML in comments.
+                is Comment -> listOf("<!--${node.data}").filter { PLACEHOLDER_MARK in it }
+
+                is Element -> findInElement(node, FORBIDDEN_IN_EMAIL) + findPlaceholders(node)
+
+                else -> emptyList()
+            }
+        } + findUnclosed(nodes)
+    }
+
+    private fun findPlaceholders(element: Element): List<String> {
+        val attributes = element.attributes().filter { attribute ->
+            val isLink = element.normalName() == "a" && attribute.key == "href" && WHOLE_PLACEHOLDER.matches(attribute.value)
+            PLACEHOLDER_MARK in attribute.key || (PLACEHOLDER_MARK in attribute.value.removePrefix(WEBSITE_ADDRESS) && !isLink)
+        }
+        val styles = listOf(
+            element.data()
+        ).filter { element.normalName() == "style" && PLACEHOLDER_MARK in it }.map { "<style with a placeholder>$it" }
+        return styles + attributes.map { "${it.key} with a placeholder=${it.value}" }
+    }
+
+    /** Reason: the rest of a page or an e-mail would become a part of a tag, an attribute or a comment that is not closed. */
+    private fun findUnclosed(nodes: List<Node>): List<String> =
+        if (nodes.any { it is Element && it.normalName() == END_NAME }) emptyList() else listOf("<a tag, attribute or comment that is not closed>")
+
+    private fun nodesOf(document: Document): List<Node> {
+        val nodes = mutableListOf<Node>()
+        val waiting = ArrayDeque<Pair<Node, Int>>().apply { add(document to 0) }
+        while (waiting.isNotEmpty()) {
+            val (node, depth) = waiting.removeLast()
+            if (depth > MAX_DEPTH) throw ToolInputException("The HTML has too many elements inside one another")
+            nodes.add(node)
+            node.childNodes().forEach { waiting.add(it to depth + 1) }
+        }
+        return nodes
+    }
+
+    private fun findInElement(element: Element, forbidden: Set<String>): List<String> {
         val name = element.normalName()
-        val isForbidden = name in FORBIDDEN_ELEMENTS && !(allowStyles && name == "style")
-        val found = if (isForbidden && !isWrapper(element)) listOf("<$name>${element.outerHtml()}") else emptyList()
-        return found + element.attributes().filter { isActive(it.key.lowercase(), it.value) }.map { "${it.key.lowercase()}=${it.value}" }
+        // Reason: only the own text, copies of nested elements would need too much memory.
+        val elements = if (name in forbidden) listOf("<$name>${element.attributes().html()}${element.data()}${element.ownText()}") else emptyList()
+        // Reason: the parser leaves out the attributes over its limit, a browser does not.
+        val tooMany = if (element.attributesSize() > MAX_ATTRIBUTES) listOf("<$name with too many attributes>") else emptyList()
+        return elements + tooMany + element.attributes().filter { isActive(it.key.lowercase(), it.value) }.map { "${it.key.lowercase()}=${it.value}" }
     }
-
-    private fun isWrapper(element: Element): Boolean = element.normalName() == "head"
 
     private fun isActive(name: String, value: String): Boolean =
-        name.startsWith("on") || name == "srcdoc" || name == "formaction" || SCRIPT_URL.containsMatchIn(value.replace(IGNORED_IN_URL, ""))
+        name.startsWith("on") || name == "srcdoc" || name == "formaction" || isScriptAddress(value)
 
     private fun describe(found: String): String = if (found.startsWith("<")) found.substringBefore('>') + ">" else found.substringBefore('=') + "=..."
 
-    private companion object {
+    companion object {
+        private const val MAX_SHOWN = 10
+        private const val MAX_DEPTH = 200
+        private const val MAX_ATTRIBUTES = 100
+        private const val PLACEHOLDER_MARK = "{{"
+        private const val WEBSITE_ADDRESS = "{{webUrl}}/"
+        private const val END_NAME = "agent-text-end"
+        private const val END_MARK = "<$END_NAME></$END_NAME>"
+        private val WHOLE_PLACEHOLDER = Regex("\\{\\{[A-Za-z][A-Za-z0-9]*}}")
+        private val ROOT_TAG = Regex("<(html|head|body|frameset)\\b[^<>]*", RegexOption.IGNORE_CASE)
+
         /** Browsers ignore white space and control characters in the scheme of a URL. */
-        val IGNORED_IN_URL = Regex("[\\p{Cntrl}\\s]+")
-        val SCRIPT_URL = Regex("(javascript|vbscript|livescript):|data:(text/html|image/svg|application|text/xml)", RegexOption.IGNORE_CASE)
+        private val IGNORED_IN_URL = Regex("[\\p{Cntrl}\\s]+")
+        private val SCRIPT_URL = Regex("(javascript|vbscript|livescript):|data:(text/html|image/svg|application|text/xml)", RegexOption.IGNORE_CASE)
 
         // Reason of the elements without a script: they change how the rest of the page is read or where data are sent
         // (base, meta, link, form, noscript, template, textarea, title...), or a browser reads their content in another way than the parser here.
-        val FORBIDDEN_ELEMENTS = setOf(
+        private val FORBIDDEN_ELEMENTS = setOf(
             "script",
             "iframe",
             "frame",
@@ -96,5 +153,9 @@ class ActiveContentGuard {
             "title",
             "slot"
         )
+        private val FORBIDDEN_IN_EMAIL = FORBIDDEN_ELEMENTS - setOf("style", "title")
+
+        /** Whether an address would run a script. */
+        fun isScriptAddress(value: String): Boolean = SCRIPT_URL.containsMatchIn(value.replace(IGNORED_IN_URL, ""))
     }
 }

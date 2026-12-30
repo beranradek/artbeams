@@ -16,6 +16,7 @@ import org.xbery.artbeams.mcp.server.McpTool
 import org.xbery.artbeams.mcp.server.McpToolGroup
 import org.xbery.artbeams.mcp.server.ReadTool
 import org.xbery.artbeams.mcp.server.ToolInput
+import org.xbery.artbeams.mcp.server.ToolInputException
 
 /**
  * Templates of e-mails.
@@ -51,7 +52,8 @@ class EmailTemplateTools(
             }
         ) { call ->
             val body = call.arguments.requireString("body_html")
-            activeContentGuard.requireNoNewActiveContent("", body, allowStyles = true)
+            requireNoSecretLink(call.arguments.requireString("subject"), body)
+            activeContentGuard.requireSafeEmail("", body)
             val key = call.arguments.requireString("key")
             toResult(ActionType.CONTENT_CREATED, emailTemplateService.create(key, call.arguments.requireString("subject"), body, call.user.id))
         },
@@ -59,7 +61,7 @@ class EmailTemplateTools(
             "email_template_update",
             "Change an e-mail template",
             "Changes the subject or the body. The next e-mails to customers use the change at once and there is no history. " +
-                "Placeholders in the text must stay.",
+                "Placeholders in the text must stay. Templates with a login or confirmation link cannot be changed by agents.",
             McpScope.EMAILS_WRITE,
             AdminRequests.EMAIL_TEMPLATE_UPDATE,
             ToolInput {
@@ -69,8 +71,9 @@ class EmailTemplateTools(
         ) { call ->
             val current = emailTemplateService.requireById(call.arguments.requireString("id"))
             val body = call.arguments.string("body_html", current.bodyHtml)
-            activeContentGuard.requireNoNewActiveContent(current.bodyHtml, body, allowStyles = true)
             val subject = call.arguments.string("subject", current.subject)
+            requireNoSecretLink(current.subject, current.bodyHtml, subject, body)
+            activeContentGuard.requireSafeEmail(current.bodyHtml, body)
             toResult(ActionType.CONTENT_UPDATED, emailTemplateService.update(current.id, subject, body, call.user.id))
         }
     )
@@ -78,6 +81,15 @@ class EmailTemplateTools(
     private fun ToolInput.content(isNew: Boolean) {
         string("subject", "Subject.", EmailTemplateService.MAX_SUBJECT_LENGTH, required = isNew)
         string("body_html", "Whole HTML of the e-mail.", MAX_BODY_LENGTH, required = isNew)
+    }
+
+    // Reason: who gets the link from such an e-mail gets the account, so a text prepared by an agent must not be around it.
+    private fun requireNoSecretLink(vararg texts: String) {
+        if (texts.any(SECRET_LINK::containsMatchIn)) {
+            throw ToolInputException(
+                "Agents cannot save an e-mail template with a login or confirmation link. A user can do it in the administration."
+            )
+        }
     }
 
     private fun toResult(action: ActionType, saved: EmailTemplate) =
@@ -93,6 +105,7 @@ class EmailTemplateTools(
 
     private companion object {
         const val MAX_KEY_LENGTH = 80
+        val SECRET_LINK = Regex("\\{\\{[#/]?(tokenUrl|confirmationUrl)}}")
         const val MAX_BODY_LENGTH = 200_000
     }
 }

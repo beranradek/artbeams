@@ -6,6 +6,7 @@ import org.xbery.artbeams.jooq.schema.tables.records.AgentClientsRecord
 import org.xbery.artbeams.jooq.schema.tables.references.AGENT_AUTHORIZATIONS
 import org.xbery.artbeams.jooq.schema.tables.references.AGENT_CLIENTS
 import org.xbery.artbeams.mcp.access.domain.AgentClient
+import org.xbery.artbeams.mcp.config.ConditionalOnMcp
 import java.time.Instant
 
 /**
@@ -13,6 +14,7 @@ import java.time.Instant
  * @author Radek Beran
  */
 @Repository
+@ConditionalOnMcp
 class AgentClientRepository(
     private val dsl: DSLContext
 ) {

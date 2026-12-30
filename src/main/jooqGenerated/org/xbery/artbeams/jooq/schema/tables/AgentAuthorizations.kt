@@ -37,7 +37,6 @@ import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_ACCESS
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_CLIENT_ID
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_CODE
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_EXPIRES
-import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_PREVIOUS_REFRESH
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_REFRESH
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_STATE
 import org.xbery.artbeams.jooq.schema.indexes.IDX_AGENT_AUTHORIZATIONS_USER_ID
@@ -221,7 +220,7 @@ open class AgentAuthorizations(
         override fun `as`(alias: Table<*>): AgentAuthorizationsPath = AgentAuthorizationsPath(alias.qualifiedName, this)
     }
     override fun getSchema(): Schema? = if (aliased()) null else DefaultSchema.DEFAULT_SCHEMA
-    override fun getIndexes(): List<Index> = listOf(IDX_AGENT_AUTHORIZATIONS_ACCESS, IDX_AGENT_AUTHORIZATIONS_CLIENT_ID, IDX_AGENT_AUTHORIZATIONS_CODE, IDX_AGENT_AUTHORIZATIONS_EXPIRES, IDX_AGENT_AUTHORIZATIONS_PREVIOUS_REFRESH, IDX_AGENT_AUTHORIZATIONS_REFRESH, IDX_AGENT_AUTHORIZATIONS_STATE, IDX_AGENT_AUTHORIZATIONS_USER_ID)
+    override fun getIndexes(): List<Index> = listOf(IDX_AGENT_AUTHORIZATIONS_ACCESS, IDX_AGENT_AUTHORIZATIONS_CLIENT_ID, IDX_AGENT_AUTHORIZATIONS_CODE, IDX_AGENT_AUTHORIZATIONS_EXPIRES, IDX_AGENT_AUTHORIZATIONS_REFRESH, IDX_AGENT_AUTHORIZATIONS_STATE, IDX_AGENT_AUTHORIZATIONS_USER_ID)
     override fun getPrimaryKey(): UniqueKey<AgentAuthorizationsRecord> = CONSTRAINT_48C
     override fun getReferences(): List<ForeignKey<AgentAuthorizationsRecord, *>> = listOf(AGENT_AUTHORIZATIONS_USER_FK)
 

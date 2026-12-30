@@ -61,7 +61,8 @@ class McpToolExecutor(
     private fun change(tool: ChangeTool, call: ToolCall): ToolResult {
         rateLimiter.countChange(call.user.id)
         val result = tool.change(call)
-        val isRecorded = audit.changed(call.agent, tool, result.changed)
+        val changed = result.changed ?: return ToolResult(mapOf("saved" to false) + result.data)
+        val isRecorded = audit.changed(call.agent, tool, changed)
         val warning = if (isRecorded) emptyMap() else mapOf("warning" to "The change was saved, but its record for audit was not. Tell the user.")
         return ToolResult(mapOf("saved" to true) + result.data + warning)
     }
@@ -101,7 +102,9 @@ class McpToolExecutor(
         }
         if (message != null) {
             audit.failed(agent, tool, error::class.simpleName.orEmpty())
-            val details = (error as? ToolInputException)?.details.orEmpty()
+            val inputError = error as? ToolInputException
+            inputError?.changed?.let { audit.changed(agent, tool, it) }
+            val details = inputError?.details.orEmpty()
             return ToolResult(mapOf("error" to PersonalDataMasker.mask(message.take(MAX_MESSAGE_LENGTH))) + details, isError = true)
         }
         val errorId = UUID.randomUUID().toString().take(ERROR_ID_LENGTH)

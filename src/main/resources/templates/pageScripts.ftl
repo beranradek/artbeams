@@ -6,7 +6,7 @@
   <!-- Search Autocomplete JavaScript -->
   <script nonce="${_cspNonce}" src="/static/js/search-autocomplete.js"></script>
   <!-- reCaptcha -->
-  <script async defer nonce="${_cspNonce}" data-type="lazy" data-src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?no_esc}"></script>
+  <script async defer nonce="${_cspNonce}" data-type="lazy" data-src="https://www.google.com/recaptcha/api.js?render=${xlat['recaptcha.siteKey']?url('UTF-8')}"></script>
 
   <#-- In-site editing for admin users -->
   <#if _loggedUser?? && _loggedUser.roleNames?seq_contains("admin")>
