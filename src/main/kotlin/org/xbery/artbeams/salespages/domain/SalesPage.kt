@@ -53,13 +53,15 @@ data class ReleaseNotification(
 /**
  * Page of a product made of blocks.
  *
+ * @param heroFacts facts shown under the button in the block hero
  * @param formSection index of the section with the form: a subscription of a free product or a notification about the release
  */
 data class SalesPage(
     val offer: Offer,
     val sections: List<BlockView>,
     val testimonials: List<Testimonial>,
-    val formSection: Int?
+    val formSection: Int?,
+    val heroFacts: BlockView? = null
 ) {
     fun hasSection(type: String): Boolean = sections.any { it.type == type }
 }

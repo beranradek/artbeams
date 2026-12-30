@@ -47,7 +47,8 @@ class BlockRenderer(
                         html = html(it.text, linkDefinitions, placeholders)
                     )
                 },
-                images = if (block.type.imageCount == null) emptyList() else images(block, linkDefinitions, placeholders)
+                images = if (block.type.imageCount == null) emptyList() else images(block, linkDefinitions, placeholders),
+                imagesIntro = if (block.type.imageCount == null) "" else html(block.text.divideByImages().first, linkDefinitions, placeholders)
             )
         }
     }

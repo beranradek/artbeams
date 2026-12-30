@@ -78,7 +78,15 @@ class BlockValidator(
                 )
             )
         }
-        return count + icons
+        // Reason: in one small line there is a place only for the headings.
+        val texts = if (block.type.name == GeneralBlockTypes.FACTS && block.parameter(GeneralBlockTypes.FACTS_LAYOUT) in SMALL_FACTS) {
+            block.items.filter { it.text.markdown.isNotBlank() }.map {
+                BlockProblem.warning(it.text.line, "Facts in one line show only their headings, this text is left out.")
+            }
+        } else {
+            emptyList()
+        }
+        return count + icons + texts
     }
 
     private fun validateImageCount(block: Block, linkDefinitions: String): List<BlockProblem> {
@@ -89,8 +97,18 @@ class BlockValidator(
                 listOf(BlockProblem.error(block.line, "Block \"${block.type.name}\" needs ${allowedCount.describe()} images, it has $count."))
             }
 
-            strictMarkdown.hasTextBesideImages(block.text.markdown, linkDefinitions) -> {
-                listOf(BlockProblem.warning(block.line, "Block \"${block.type.name}\" shows only images, the text beside them is left out."))
+            strictMarkdown.hasTextBesideImages(
+                block.text
+                    .divideByImages()
+                    .second.markdown,
+                linkDefinitions
+            ) -> {
+                listOf(
+                    BlockProblem.warning(
+                        block.line,
+                        "Block \"${block.type.name}\" shows a text only above the images, the text beside or under them is left out."
+                    )
+                )
             }
 
             else -> {
@@ -117,5 +135,6 @@ class BlockValidator(
     companion object {
         /** Beginning of a mark in sample texts that the author has to replace. */
         const val UNFINISHED_MARK = "[Doplňte"
+        private val SMALL_FACTS = setOf("inline", GeneralBlockTypes.FACTS_IN_HERO)
     }
 }

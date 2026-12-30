@@ -226,7 +226,7 @@ ${websiteJsonLd?no_esc}
   <link href="/static/css/responsive-images.css?v1" type="text/css" rel="stylesheet">
   -->
   <#-- Critical CSS loaded synchronously -->
-  <link href="/static/css/styles.css?v1" type="text/css" rel="stylesheet">
+  <link href="/static/css/styles.css?v2" type="text/css" rel="stylesheet">
 
   <#-- Custom icon system CSS (deferred for better performance) -->
   <link id="custom-icons-css" href="/static/css/custom-icons.css?v2" type="text/css" rel="stylesheet" media="print" />
@@ -242,7 +242,8 @@ ${websiteJsonLd?no_esc}
 
   <#-- Text with blocks can be on any page that shows an article -->
   <#if ((article.editor)!"") == "blocks">
-    <link href="/static/css/blocks.css?v1" type="text/css" rel="stylesheet">
+    <link href="/static/css/blocks.css?v3" type="text/css" rel="stylesheet">
+    <script defer nonce="${_cspNonce}" src="/static/js/blocks.js?v1"></script>
   </#if>
 
   <#if pageStyles2?has_content>

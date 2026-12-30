@@ -49,7 +49,18 @@ data class BlockItem(
 data class MarkdownPart(
     val markdown: String,
     val line: Int
-)
+) {
+    /** @return lines above the first line with an image, and the rest */
+    fun divideByImages(): Pair<MarkdownPart, MarkdownPart> {
+        val lines = markdown.lines()
+        val intro = lines.takeWhile { IMAGE_MARK !in it }
+        return MarkdownPart(intro.joinToString("\n"), line) to MarkdownPart(lines.drop(intro.size).joinToString("\n"), line + intro.size)
+    }
+
+    private companion object {
+        const val IMAGE_MARK = "!["
+    }
+}
 
 data class BlockProblem(
     val line: Int,

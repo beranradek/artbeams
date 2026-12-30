@@ -240,7 +240,8 @@ class ReleaseNotificationServiceTest :
 
             val newInstallation = File("src/main/resources/sql/insert_config.sql").readText() +
                 File("src/main/resources/sql/insert_localisation.sql").readText()
-            migration.lines().filter { it.startsWith("('") }.also { it.size shouldBe 6 }.forEach {
+            val consent = File("src/main/resources/db/migration/V14__release_notification_consent.sql").readText()
+            (migration + consent).lines().filter { it.startsWith("('") }.also { it.size shouldBe 7 }.forEach {
                 newInstallation shouldContain it.removeSuffix(",")
             }
         }
