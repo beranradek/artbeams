@@ -100,6 +100,8 @@ class ProductRepository(
             .where(PRODUCTS.SLUG.eq(slug))
             .fetchOne(mapper)
 
+    fun existsWithSlug(slug: String): Boolean = dsl.fetchExists(table, PRODUCTS.SLUG.eq(slug))
+
     fun requireBySlug(slug: String): Product =
         requireFound(findBySlug(slug)) {
             "Product with slug $slug was not found"

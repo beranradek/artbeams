@@ -233,6 +233,14 @@ class EmailSeriesDeliveryHandlerTest :
             verify { f.repository.cancel("delivery-1", Instant.EPOCH, "Recipient has no valid NEWS consent") }
             verify(exactly = 0) { f.mailer.send(any(), any<RenderedEmail>(), any()) }
         }
+
+        "cancels the delivery when an administrator cancels its task" {
+            val f = Fixture()
+
+            f.service.onCancelledByAdmin(task.copy(finishedAt = Instant.EPOCH, lastError = "Cancelled by administrator"))
+
+            verify(exactly = 1) { f.repository.cancel("delivery-1", Instant.EPOCH, "Cancelled by administrator") }
+        }
     })
 
 /** Uses the real renderer, so the test checks the final subject and HTML body. */

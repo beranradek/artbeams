@@ -15,7 +15,7 @@ import java.io.File
 class DockerConditionTest :
     StringSpec({
         "all tests with a database in Docker have the condition" {
-            val startsDatabase = Regex("""\b(TestDatabase|PostgreSQLContainer)\(""")
+            val startsDatabase = Regex("""\b(TestDatabase\(|McpTestServer\(|PostgreSQLContainer\(|TestPostgres\.)""")
             val isTest = Regex("""\b[A-Z]\w*Spec\(""")
             val tests = File("src/test/kotlin")
                 .walk()

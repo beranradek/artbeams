@@ -7,6 +7,7 @@ import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.util.ast.Document
 import com.vladsch.flexmark.util.data.MutableDataSet
 import org.springframework.stereotype.Service
+import org.xbery.artbeams.common.error.InvalidInputException
 
 /**
  * Converts markdown to HTML.
@@ -27,8 +28,20 @@ open class MarkdownConverter {
         htmlRenderer = HtmlRenderer.builder(options).build()
     }
 
-    open fun markdownToHtml(markdown: String): String {
-        val node: Document = markdownParser.parse(markdown)
-        return htmlRenderer.render(node)
+    /** @throws InvalidInputException when the text is nested too deep, flexmark is recursive and has no limit */
+    open fun markdownToHtml(markdown: String): String = try {
+        requireLimitedLines(markdown)
+        val node: Document = markdownParser.parse(markdown).requireLimitedDepth()
+        htmlRenderer.render(node)
+    } catch (ex: NestedTooDeepException) {
+        throw InvalidInputException(TOO_DEEP_MESSAGE, ex)
+    } catch (_: StackOverflowError) {
+        // Reason: the parser itself can fail before the depth is known.
+        throw InvalidInputException(TOO_DEEP_MESSAGE)
+    }
+
+    private companion object {
+        const val TOO_DEEP_MESSAGE =
+            "The text is nested too deep. Quotes, lists and formatting inside each other can have at most $MAX_DEPTH levels. Make the text simpler."
     }
 }

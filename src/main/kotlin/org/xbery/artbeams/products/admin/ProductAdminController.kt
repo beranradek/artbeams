@@ -90,7 +90,7 @@ class ProductAdminController(
                     notFound(request)
                 }
             } catch (ex: Exception) {
-                renderEditForm(request, formData.data, formData.validationResult, ex.toString())
+                renderEditForm(request, formData.data, formData.validationResult, formErrorMessage(ex))
             }
         }
     }

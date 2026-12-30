@@ -29,6 +29,9 @@ import org.xbery.artbeams.blocks.domain.ImageSources
 import org.xbery.artbeams.blocks.domain.LinkTargets
 import org.xbery.artbeams.blocks.domain.MarkdownImage
 import org.xbery.artbeams.blocks.domain.MarkdownPart
+import org.xbery.artbeams.common.markdown.requireLimitedDepth
+import org.xbery.artbeams.common.markdown.requireLimitedLines
+import org.xbery.artbeams.common.markdown.withFallback
 import java.util.IdentityHashMap
 
 /**
