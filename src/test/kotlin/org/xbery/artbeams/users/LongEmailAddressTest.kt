@@ -65,7 +65,7 @@ class LongEmailAddressTest :
         val roles = RoleRepository(db.dsl, RoleMapper(), RoleUnmapper())
         val users = UserRepository(db.dsl, UserMapper(), UserUnmapper(), roles)
         val consents = ConsentService(ConsentRepository(db.dsl, ConsentMapper(), ConsentUnmapper()))
-        val userService = UserServiceImpl(users, roles, consents, mockk(), mockk(), db.transactions)
+        val userService = UserServiceImpl(users, roles, consents, mockk(), mockk(), mockk(), db.transactions)
         val orders = OrderRepository(db.dsl, OrderMapper(), OrderUnmapper())
         val orderService = OrderServiceImpl(
             orders,
