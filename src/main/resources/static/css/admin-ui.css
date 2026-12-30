@@ -849,6 +849,14 @@
   box-shadow: 0 0 0 0.2rem rgba(31, 67, 103, 0.25);
 }
 
+/* Page in the frame with the article preview, the frame has the height of its content */
+.admin-ui.html-preview-page {
+  display: flow-root;
+  min-height: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
 /* Article preview looks like the public page */
 .admin-ui #markdown-output {
   background: #fff;

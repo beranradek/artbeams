@@ -30,6 +30,7 @@ A list of all blocks with samples is in the administration: `/admin/articles/blo
 ## Page of a product
 
 An article with the slug of a product is the page of this product. It can also use the sale blocks, for example `hero` and `price`.
+Create the product before the article is public: a product cannot get the slug of a public article.
 
 - `{{price}}`, `{{priceRegular}}`, `{{returnDays}}` and `{{productTitle}}` show current data of the product.
 - The page has one state: for sale, coming soon, or free. It decides about the button, notice or form.

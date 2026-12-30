@@ -111,6 +111,17 @@ class ArticleRepository(
                     .and(ARTICLES.COURSE_ID.isNull)
             ).fetchOne(mapper)
 
+    /** Whether an article with the slug is public now, or will be from its start of the publication. */
+    fun existsPublicOrScheduled(slug: String): Boolean =
+        dsl.fetchExists(
+            table,
+            ARTICLES.SLUG
+                .eq(slug)
+                .and(ARTICLES.DRAFT.isFalse)
+                .and(ARTICLES.COURSE_ID.isNull)
+                .and(ARTICLES.VALID_TO.isNull.or(ARTICLES.VALID_TO.greaterOrEqual(Instant.now())))
+        )
+
     fun findByQuery(query: String, limit: Int): List<Article> {
         if (query.trim().isEmpty()) {
             return emptyList()

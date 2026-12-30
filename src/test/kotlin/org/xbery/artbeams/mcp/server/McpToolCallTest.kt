@@ -181,6 +181,15 @@ class McpToolCallTest :
             }
         }
 
+        "a text that is nested too deep is refused with an explanation" {
+            val answer = create("body" to ">".repeat(20_000) + " x")
+            answer.isError shouldBe true
+            answer.data.path("error").stringValue() shouldContain "nested too deep"
+            server.articles.articleRepository
+                .findAll()
+                .shouldBeEmpty()
+        }
+
         "scripts from an agent are refused, a script of the administrator can stay" {
             create("body" to "x <script>alert(1)</script>").data.path("error").stringValue() shouldContain "<script>"
             create("body" to "text {onclick=\"alert(1)\"}", "editor" to "markdown").isError shouldBe true

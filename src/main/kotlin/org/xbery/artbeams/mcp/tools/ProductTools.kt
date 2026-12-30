@@ -15,7 +15,6 @@ import org.xbery.artbeams.mcp.server.McpToolGroup
 import org.xbery.artbeams.mcp.server.ReadTool
 import org.xbery.artbeams.mcp.server.ToolCall
 import org.xbery.artbeams.mcp.server.ToolInput
-import org.xbery.artbeams.mcp.server.ToolInputException
 import org.xbery.artbeams.mcp.server.toResult
 import org.xbery.artbeams.products.domain.EditedProduct
 import org.xbery.artbeams.products.domain.Product
@@ -66,7 +65,7 @@ class ProductTools(
     )
 
     private fun ToolInput.attributes(isNew: Boolean) {
-        string("slug", "Last part of the URL. A change breaks existing links.", MAX_TITLE_LENGTH, required = isNew, pattern = SLUG_PATTERN)
+        string("slug", SLUG_DESCRIPTION, MAX_TITLE_LENGTH, required = isNew, pattern = SLUG_PATTERN)
         string("title", "Title.", MAX_TITLE_LENGTH, required = isNew)
         string("subtitle", "Subtitle.", MAX_SUBTITLE_LENGTH, nullable = true)
         string(
@@ -89,9 +88,6 @@ class ProductTools(
 
     private fun save(current: EditedProduct, call: ToolCall, action: ActionType): ChangeResult {
         val edited = withArguments(current, call)
-        if (edited.slug != current.slug && productService.findBySlug(edited.slug) != null) {
-            throw ToolInputException("Another product has the slug ${edited.slug}")
-        }
         val saved = requireNotNull(productService.saveProduct(edited, call.ctx)) { "The product was not saved" }
         val previous = if (current.id == AssetAttributes.EMPTY_ID) emptyMap() else mapOf("previous" to toDetail(current))
         return ChangeResult(ChangedObject(action, EntityType.PRODUCT, saved.id), toDetail(saved) + previous)
@@ -137,6 +133,7 @@ class ProductTools(
     )
 
     private companion object {
+        const val SLUG_DESCRIPTION = "Last part of the URL, not used by another product or a public article. A change breaks existing links."
         const val MAX_TITLE_LENGTH = 128
         const val MAX_SUBTITLE_LENGTH = 256
         const val MAX_SIMPLE_SHOP_LENGTH = 64

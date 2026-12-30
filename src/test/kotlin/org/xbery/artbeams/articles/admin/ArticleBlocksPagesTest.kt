@@ -263,6 +263,15 @@ class ArticleBlocksPagesTest :
             verify(exactly = 2) { articleService.saveArticle(match { it.editor == "blocks" }, any()) }
         }
 
+        "previews in the editor are in frames where no script runs and no form is sent" {
+            val html = call(get("/admin/articles/0/edit"), session("admin")).contentAsString
+
+            Regex("<iframe[^>]*>").findAll(html).map { it.value }.toList().let { frames ->
+                frames shouldHaveSize 2
+                frames.forEach { it shouldContain "sandbox=\"allow-same-origin\"" }
+            }
+        }
+
         "editor has samples of blocks" {
             val html = call(get("/admin/articles/0/edit"), session("admin")).contentAsString
             val json = Regex("data-block-samples=\"([^\"]*)\"")
