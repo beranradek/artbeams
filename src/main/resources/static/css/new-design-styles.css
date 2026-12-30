@@ -23,6 +23,16 @@
   /* Dark text */
   --text-light: #ffffff;
   /* Light text */
+
+  /* Headings of articles and of texts with blocks. 400 is the loaded weight of Playfair Display (newWebLayout.ftl). */
+  --heading-weight: 400;
+  --heading-color: var(--text-dark);
+  --h1-size: 2.1rem;
+  --h1-line: 3rem;
+  --h2-size: 1.8rem;
+  --h2-line: 2.6rem;
+  --h3-size: 1.5rem;
+  --h3-line: 2rem;
 }
 
 body {
@@ -122,6 +132,16 @@ h6 {
 
 .nav-link-custom:hover {
   color: var(--secondary);
+}
+
+/*
+ * Menu in one line where the search field keeps about 200 px, else long items wrap.
+ * From 1400 px the sides of the menu are wider (.container-fluid-custom), so there is a gap in the widths.
+ */
+@media (min-width: 1355px) and (max-width: 1399.98px), (min-width: 1425px) {
+  .nav-link-custom {
+    white-space: nowrap;
+  }
 }
 
 /* Search box styling */

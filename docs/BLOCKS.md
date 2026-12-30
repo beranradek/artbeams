@@ -19,6 +19,9 @@ A list of all blocks with samples is in the administration: `/admin/articles/blo
 - HTML is printed as text. `{...}` accepts only `.text-box`, `.text-box-bordered`, `.text-box-bordered-only` and `.centered`.
 - `images` can have a heading and a text above the photos. With `gallery="true"` a click opens a large view with arrows.
 - `images layout="pages"` shows whole pages of a document (no crop), it has the large view by default (`gallery="false"` turns it off).
+  5 or 6 pages are in rows of 3, on a phone in rows of 2. A heading and a lead sentence can be above them.
+- `band effect="fixed"` keeps the photo in its place while the page scrolls. It works on a computer only, a phone and a visitor with reduced
+  motion see an ordinary band. The photo fills the whole window, so it must be about 1920 px wide.
 - `facts` is a strip. `facts layout="inline"` is one small line, it shows only the headings (`###`), with a dot or `{icon=check}`.
 - Images are only from `/media/` and `/static/images/`. Links are `https://`, `http://`, `mailto:`, `/page` and `#part`.
 - Errors stop the save. Warnings do not (missing image, unfinished text `[Doplňte ...]`, block without data).
@@ -45,8 +48,8 @@ An article with the slug of a product is the page of this product. It can also u
 - `testimonials` and `faq` show data edited at the product. Without data they are not shown.
 - `testimonials` shows one testimonial at a time and changes it after 15 seconds (`interval="20"`), until the visitor chooses
   one. `layout="grid"` shows all.
-- The consent under the form before the release is the localisation `release-notification.consent` (HTML). Without it, the form has the same
-  consent as the free products.
+- The consent under the form before the release is the localisation `release-notification.consent` (HTML). It is
+  delivered with the application. When it is empty, the form has the same consent as the free products.
 - The page is made from `body_edited` for each request. `articles.body` has only simple HTML of the texts, without product data.
 
 An ordinary article is stored complete in `articles.body`. A change of the templates needs a new save of the article.

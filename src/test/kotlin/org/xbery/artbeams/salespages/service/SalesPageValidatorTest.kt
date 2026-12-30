@@ -36,7 +36,7 @@ class SalesPageValidatorTest :
                 "::: facts\n### A\n:::" to "1: Block \"facts\" needs 3 to 4 items (### heading and a text), it has 1.",
                 "::: cards\n:::" to "1: Block \"cards\" needs 1 to 12 items (### heading and a text), it has 0.",
                 "::: cards\n\n### A {icon=rocket}\n:::" to "3: Unknown icon \"rocket\".",
-                "::: images\n![A](/media/a.jpg)\n\nText\n:::\n::: images\n:::" to "6: Block \"images\" needs 1 to 4 images, it has 0.",
+                "::: images\n![A](/media/a.jpg)\n\nText\n:::\n::: images\n:::" to "6: Block \"images\" needs 1 to 6 images, it has 0.",
                 "::: band image=\"https://a.cz/a.png\"\n:::" to "1: Parameter image=\"https://a.cz/a.png\" is not correct, use an image from",
                 "::: text tone=\"red\"\n:::" to "1: Parameter tone=\"red\" is not correct, use one of: white, tint.",
                 "::: testimonials limit=\"0\"\n:::" to "1: Parameter limit=\"0\" is not correct",

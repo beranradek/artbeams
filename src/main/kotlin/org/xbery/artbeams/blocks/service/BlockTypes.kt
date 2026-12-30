@@ -36,15 +36,17 @@ class GeneralBlockTypes : BlockTypeProvider {
             "Photo from edge to edge with a short text over it",
             BlockParameter.image("image"),
             BlockParameter.choice("height", "s", "m"),
+            // The photo stays in its place while the page scrolls, only on a computer (blocks.css).
+            BlockParameter.choice("effect", "none", "fixed"),
             BlockParameter.focus()
         ),
         // Photos with a gallery open in a large view. Pages of a document have it without the parameter, their text is too small in the row.
         layout(
             IMAGES,
-            "1 to 4 photos next to each other, a heading and a text can be above them. A click on a photo with gallery=\"true\" opens a large view",
+            "1 to 6 photos next to each other, a heading and a text can be above them. A click on a photo with gallery=\"true\" opens a large view",
             BlockParameter.choice("layout", "row", "wide", "pages"),
             BlockParameter.choice("gallery", "true", "false")
-        ).copy(imageCount = 1..4),
+        ).copy(imageCount = 1..6),
         layout("cards", "Cards with a heading, an icon and a text", BlockParameter.choice("layout", "grid", "list")).copy(itemCount = 1..12),
         layout("checklist", "List with check marks", BlockParameter.choice("columns", "1", "2")),
         layout(

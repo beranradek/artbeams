@@ -168,7 +168,7 @@ class SalesPageTest :
             html shouldContain "<a href=\"#formular\" class=\"b-button\"><span>Dejte mi vědět</span></a>"
             html shouldContain "name=\"releaseNotification-email\""
             html shouldContain "name=\"_csrf\" value=\"csrf-token\""
-            html shouldContain "Stisknutím tlačítka vyjadřujete svůj souhlas"
+            html shouldContain "Stisknutím tlačítka souhlasíte se zasláním zprávy o vydání e-booku a dalších novinek"
             html shouldNotContain "b-notice"
             html shouldNotContain "123"
 
@@ -182,6 +182,23 @@ class SalesPageTest :
 
             words(show(page, product.copy(availableForSale = true))) shouldBe
                 listOf("E-book · <b>", "A", "Koupit", "490 Kč", "Koupit", "Platba · 30 dní")
+        }
+
+        "six sample pages are in three columns" {
+            val pages = (1..6).joinToString("\n") { "![Strana $it](/media/p$it.webp)" }
+            val html = main(show("::: images layout=\"pages\"\n$pages\n:::", product))
+
+            html shouldContain "b-images__list--6"
+            html shouldContain "sizes=\"(min-width: 768px) 400px, 50vw\""
+        }
+
+        "band with a fixed photo takes the original on a large screen" {
+            val html = main(show("::: band image=\"/media/b.webp\" effect=\"fixed\"\n## A\n:::", product))
+
+            html shouldContain "b-band--fixed"
+            html shouldContain "srcset=\"/media/b.webp\""
+            html shouldContain "/media/b.webp?size=800 800w"
+            main(show("::: band image=\"/media/b.webp\"\n## A\n:::", product)) shouldNotContain "<picture"
         }
 
         "photo from media is loaded in the size that is needed" {

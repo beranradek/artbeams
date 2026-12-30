@@ -21,23 +21,23 @@ img {
 .blog-main h5, .blog-sidebar h5,
 .blog-main h6, .blog-sidebar h6 {
   margin-top: 0;
-  font-weight: 500;
+  font-weight: var(--heading-weight);
 }
 
 .blog-main h1, .blog-sidebar h1 {
-    font-size: 2.1rem;
-    line-height: 3rem;
+    font-size: var(--h1-size);
+    line-height: var(--h1-line);
     text-align: center;
 }
 
 .blog-main h2, .blog-sidebar h2 {
-  font-size: 1.8rem;
-  line-height: 2.6rem;
+  font-size: var(--h2-size);
+  line-height: var(--h2-line);
 }
 
 .blog-main h3, .blog-sidebar h3 {
-  font-size: 1.5rem;
-  line-height: 2rem;
+  font-size: var(--h3-size);
+  line-height: var(--h3-line);
 }
 
 .blog-main h4, .blog-sidebar h4 {

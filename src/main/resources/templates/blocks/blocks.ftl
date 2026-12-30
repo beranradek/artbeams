@@ -80,9 +80,18 @@ ${html?no_esc}
     <@section block><@content block.html "b-text" + ((block.parameters.lead!"") == "true")?then(" b-text--lead", "")/></@section>
     <#break>
   <#case "band">
-    <section class="b-type-band b-band b-band--${block.parameters.height!"m"}"<#if block.parameters.id??> id="${block.parameters.id}"</#if>>
+    <#local isFixed = (block.parameters.effect!"") == "fixed">
+    <section class="b-type-band b-band b-band--${block.parameters.height!"m"}<#if isFixed> b-band--fixed</#if>"<#if block.parameters.id??> id="${block.parameters.id}"</#if>>
       <#if block.parameters.image??>
+        <#-- A fixed photo fills the whole window, the largest prepared size (1200) would be blurred. Condition as in blocks.css. -->
+        <#if isFixed>
+        <picture>
+          <source media="(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)" srcset="${block.parameters.image?keep_before("#")}">
+        </#if>
         <@image src=block.parameters.image class="b-cover b-focus--" + (block.parameters.focus!"center")/>
+        <#if isFixed>
+        </picture>
+        </#if>
       </#if>
       <@content block.html "b-band__text"/>
     </section>
@@ -93,9 +102,12 @@ ${html?no_esc}
     <@section block "b-images--" + (block.parameters.layout!"row")>
       <@content block.imagesIntro "b-intro"/>
       <div class="b-wide b-images__list b-images__list--${block.images?size}"<#if hasGallery> data-gallery="${isPages?then("pages", "photos")}"</#if>>
+        <#-- Reason: the numbers of columns are in blocks.css, one image or 2 columns for 2 and 4 images, else 3 columns. -->
+        <#local columns = block.images?size?switch(1, 1, 2, 2, 4, 2, 3)>
+        <#local phoneWidth = (isPages && block.images?size gt 4)?then("50vw", "100vw")>
+        <#local sizes = "(min-width: 768px) ${(isPages?then(1200, 1080) / columns)?floor?c}px, ${phoneWidth}">
         <#list block.images as photo>
           <figure>
-            <#local sizes = "(min-width: 768px) ${(1080 / block.images?size)?floor?c}px, 100vw">
             <#if hasGallery>
               <#-- The script blocks.js opens the large view, without it the link opens the photo. -->
               <a href="<@largeImage photo.source/>" target="_blank" rel="noopener"<#if !photo.alt?has_content> aria-label="Otevřít v plné velikosti"</#if>><@image src=photo.source alt=photo.alt sizes=sizes/></a>
