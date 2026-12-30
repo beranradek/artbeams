@@ -17,7 +17,9 @@ data class UserActivityLog(
     val entityId: String?,
     val ipAddress: String?,
     val userAgent: String?,
-    val details: String?
+    val details: String?,
+    /** Who did it in the name of the user, for example an AI agent. Null: the user. */
+    val impersonator: String? = null
 ) : IdentifiedEntity
 
 /**
@@ -54,7 +56,19 @@ enum class ActionType(
     ACCOUNT_DELETED("ACCOUNT_DELETED"),
 
     /** Administrator repeated a step that follows a payment, e.g. sent the access e-mail again */
-    POST_PAYMENT_STEP_REPEATED("POST_PAYMENT_STEP_REPEATED");
+    POST_PAYMENT_STEP_REPEATED("POST_PAYMENT_STEP_REPEATED"),
+
+    /** Content of the website was created in the administration, now recorded only for AI agents */
+    CONTENT_CREATED("CONTENT_CREATED"),
+
+    /** Content of the website was changed in the administration, now recorded only for AI agents */
+    CONTENT_UPDATED("CONTENT_UPDATED"),
+
+    /** User allowed an AI agent to work in the user's name */
+    AGENT_ACCESS_GRANTED("AGENT_ACCESS_GRANTED"),
+
+    /** Access of an AI agent was ended in the administration */
+    AGENT_ACCESS_REVOKED("AGENT_ACCESS_REVOKED");
 
     companion object {
         fun fromValue(value: String): ActionType? = entries.find { it.value == value }
@@ -77,7 +91,28 @@ enum class EntityType(
     USER("USER"),
 
     /** Activity relates to an article */
-    ARTICLE("ARTICLE");
+    ARTICLE("ARTICLE"),
+
+    /** Activity relates to a file in the media gallery */
+    MEDIA("MEDIA"),
+
+    /** Activity relates to a text of the website */
+    LOCALISATION("LOCALISATION"),
+
+    /** Activity relates to a frequently asked question */
+    FAQ("FAQ"),
+
+    /** Activity relates to a testimonial */
+    TESTIMONIAL("TESTIMONIAL"),
+
+    /** Activity relates to a course */
+    COURSE("COURSE"),
+
+    /** Activity relates to an e-mail template */
+    EMAIL_TEMPLATE("EMAIL_TEMPLATE"),
+
+    /** Activity relates to an e-mail workflow */
+    EMAIL_WORKFLOW("EMAIL_WORKFLOW");
 
     companion object {
         fun fromValue(value: String): EntityType? = entries.find { it.value == value }

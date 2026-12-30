@@ -69,6 +69,7 @@
                 <#else>
                     <span class="badge bg-light text-dark">${log.actionType.value}</span>
                 </#if>
+                <#if log.impersonator??><span class="badge bg-warning text-dark" title="Done in the name of the user">${log.impersonator}</span></#if>
             </td>
             <td><#if log.entityType??>${log.entityType.value}<#else>-</#if></td>
             <td>

@@ -120,7 +120,8 @@ class UserActivityLogRepository(
         entityId: String? = null,
         ipAddress: String? = null,
         userAgent: String? = null,
-        details: String? = null
+        details: String? = null,
+        impersonator: String? = null
     ): UserActivityLog {
         val activityLog = UserActivityLog(
             id = UUID.randomUUID().toString(),
@@ -131,7 +132,8 @@ class UserActivityLogRepository(
             entityId = entityId,
             ipAddress = ipAddress,
             userAgent = userAgent,
-            details = details
+            details = details,
+            impersonator = impersonator
         )
         create(activityLog)
         return activityLog

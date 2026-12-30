@@ -62,7 +62,7 @@ class ModuleAdminControllerTest {
     }
 
     @Test
-    fun `GET editForm with existing module id preserves it`() {
+    fun `GET editForm of an existing module contains its saved values`() {
         val moduleService = mockk<ModuleService>(relaxed = true)
         val components = mockk<ControllerComponents>(relaxed = true)
         val locRepo = mockk<LocalisationRepository>(relaxed = true)
@@ -72,6 +72,8 @@ class ModuleAdminControllerTest {
         every { components.getLoggedUser(any()) } returns null
         every { components.configService } returns cfg
 
+        every { moduleService.findModulesByCourseId("c1") } returns listOf(Module("m1", "M1", "image.jpg", "Short", "Perex"))
+
         val controller = ModuleAdminController(moduleService, components)
         val request = MockHttpServletRequest()
 
@@ -79,7 +81,7 @@ class ModuleAdminControllerTest {
         val mv = result as org.springframework.web.servlet.ModelAndView
         val editForm = mv.model["editForm"] as net.formio.FormMapping<*>
         val edited = editForm.filledObject as EditedModule
-        Assertions.assertEquals("m1", edited.id)
+        Assertions.assertEquals(EditedModule("m1", "M1", "image.jpg", "Short", "Perex"), edited)
     }
 
     @Test

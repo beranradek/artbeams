@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.springframework.context.ApplicationContext
 import org.springframework.mock.web.MockHttpServletRequest
+import org.xbery.artbeams.articles.service.ArticleEditorService
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.categories.repository.CategoryRepository
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
@@ -31,6 +32,7 @@ class ArticleAdminControllerModelTest {
         val controller =
             ArticleAdminController(
                 articleService,
+                ArticleEditorService(articleService, mockk()),
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 mockk(relaxed = true),

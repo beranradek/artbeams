@@ -3,13 +3,14 @@
 **Open source CMS** for blogs with admin interface. Simple, functional.
 
 Built with Spring Boot framework, Kotlin language, JOOQ (and PostgreSQL) for persistence layer, 
-Spring Security, Spring MVC for handling requests, Apache FreeMarker and Bootstrap templates, Formio form definition, binding and validation library (https://github.com/beranradek/formio), 
+Spring Security (also as the OAuth 2.1 server for AI agents), Spring MVC for handling requests, Apache FreeMarker and Bootstrap templates, Formio form definition, binding and validation library (https://github.com/beranradek/formio), 
 Google APIs for integration with Google Docs, Browscap for browser detection,
 HttpClient and Jackson for integration with JSON APIs, 
 zxcvbn library for password strength estimation, 
 mailgun-java for sending transactional Mailgun emails, 
 Apache PDFBox for manipulation of PDF files, 
 Scrimage image library for manipulation of images, 
+jsoup for checks of HTML from AI agents, 
 Kotest and MockK for unit tests, Flexmark for markdown editor, CKEditor WYSIWYG editor, 
 Evernote API for Evernote integration, Google reCaptcha and more.
 
@@ -36,6 +37,8 @@ Evernote API for Evernote integration, Google reCaptcha and more.
 * Reliable steps after payment: the access e-mail, start of e-mail series and subscription to a mailing group are retried in the
   background (10 attempts in 24 hours) and can be repeated in the order detail.
   See [docs/payments/POST_PAYMENT_STEPS.md](docs/payments/POST_PAYMENT_STEPS.md).
+* MCP server for AI agents of editors (Claude Code and others): articles, media, products, courses, e-mails and texts of the website, in the name
+  of a logged-in user and with the same permissions. On in production, `MCP_ENABLED=false` switches it off. See [docs/MCP.md](docs/MCP.md).
 * Administration of background tasks (`/admin/background-tasks`): list with filters, restart of failed and cancellation of waiting tasks.
   See [docs/BACKGROUND_TASKS.md](docs/BACKGROUND_TASKS.md#administration).
 * MailerLite webhook integration for real-time subscriber status synchronization.

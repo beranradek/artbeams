@@ -1,7 +1,5 @@
 package org.xbery.artbeams.media.repository
 
-import com.drew.imaging.ImageMetadataReader
-import com.drew.metadata.webp.WebpDirectory
 import org.apache.commons.io.IOUtils
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -13,6 +11,7 @@ import org.xbery.artbeams.common.file.TempFiles
 import org.xbery.artbeams.common.parser.Parsers
 import org.xbery.artbeams.media.domain.FileData
 import org.xbery.artbeams.media.domain.ImageFormat
+import org.xbery.artbeams.media.service.ImageDimensions
 import org.xbery.artbeams.media.service.ImageTransformer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -24,7 +23,6 @@ import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
 import java.sql.Types
-import javax.imageio.ImageIO
 import javax.sql.DataSource
 
 /**
@@ -214,9 +212,9 @@ class MediaRepository(
                 var height: Int? = null
                 if (isImg) {
                     val imgBytes = streamToBytes(inputStream)
-                    val dimensions = getImageDimensions(imgBytes, contentType)
-                    width = dimensions.first
-                    height = dimensions.second
+                    val dimensions = ImageDimensions.read(imgBytes, contentType)
+                    width = dimensions?.width
+                    height = dimensions?.height
                     ps.setBinaryStream(5, ByteArrayInputStream(imgBytes), size)
                 } else {
                     ps.setBinaryStream(5, inputStream, size)
@@ -377,39 +375,6 @@ class MediaRepository(
     }
 
     private fun isImage(contentType: String): Boolean = contentType.startsWith("image/")
-
-    private fun isWebpImage(contentType: String): Boolean = contentType == ImageFormat.WEBP.contentType
-
-    private fun getWebpImageDimensions(imgBytes: ByteArray): Pair<Int, Int>? {
-        val metadata = ImageMetadataReader.readMetadata(ByteArrayInputStream(imgBytes))
-        return if (metadata.containsDirectoryOfType(WebpDirectory::class.java)) {
-            val directory = metadata.getFirstDirectoryOfType(WebpDirectory::class.java)
-            val imageWidth = directory.getInteger(WebpDirectory.TAG_IMAGE_WIDTH)
-            val imageHeight = directory.getInteger(WebpDirectory.TAG_IMAGE_HEIGHT)
-            Pair(imageWidth, imageHeight)
-        } else {
-            null
-        }
-    }
-
-    private fun getImageDimensions(imgBytes: ByteArray, contentType: String): Pair<Int?, Int?> {
-        var width: Int? = null
-        var height: Int? = null
-        if (isWebpImage(contentType)) {
-            val dimensionsOpt: Pair<Int, Int>? = getWebpImageDimensions(imgBytes)
-            if (dimensionsOpt != null) {
-                width = dimensionsOpt.first
-                height = dimensionsOpt.second
-            }
-        } else {
-            val bufferedImg = ImageIO.read(ByteArrayInputStream(imgBytes))
-            if (bufferedImg != null) {
-                width = bufferedImg.width
-                height = bufferedImg.height
-            }
-        }
-        return Pair(width, height)
-    }
 
     /**
      * Select one of available files based on specified optional size specification.

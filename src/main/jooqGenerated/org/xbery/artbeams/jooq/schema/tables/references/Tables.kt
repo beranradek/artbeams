@@ -5,6 +5,8 @@
 package org.xbery.artbeams.jooq.schema.tables.references
 
 
+import org.xbery.artbeams.jooq.schema.tables.AgentAuthorizations
+import org.xbery.artbeams.jooq.schema.tables.AgentClients
 import org.xbery.artbeams.jooq.schema.tables.AntispamQuiz
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
@@ -44,6 +46,16 @@ import org.xbery.artbeams.jooq.schema.tables.UserRole
 import org.xbery.artbeams.jooq.schema.tables.Users
 
 
+
+/**
+ * The table <code>agent_authorizations</code>.
+ */
+val AGENT_AUTHORIZATIONS: AgentAuthorizations = AgentAuthorizations.AGENT_AUTHORIZATIONS
+
+/**
+ * The table <code>agent_clients</code>.
+ */
+val AGENT_CLIENTS: AgentClients = AgentClients.AGENT_CLIENTS
 
 /**
  * The table <code>antispam_quiz</code>.

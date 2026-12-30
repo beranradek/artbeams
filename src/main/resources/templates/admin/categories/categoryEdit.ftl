@@ -24,7 +24,7 @@
   </div>
   <div class="form-group row">
     <label for="${fields.validFrom.elementId}" class="col-sm-2 col-form-label">Valid from</label>
-    <div class="col-sm-2"><input type="text" name="${fields.validFrom.name}" value="${fields.validFrom.value}" id="${fields.validFrom.elementId}" class="form-control" /></div>
+    <div class="col-sm-2"><input type="text" name="${fields.validFrom.name}" value="${fields.validFrom.value}" id="${fields.validFrom.elementId}" class="form-control" required /></div>
   </div>
   <div class="form-group row">
     <label for="${fields.validTo.elementId}" class="col-sm-2 col-form-label">Valid to</label>

@@ -24,7 +24,14 @@ class RequestLimiter(
         .build<String, AtomicInteger>()
 
     /** Counts the request. Returns false when it is over the limit. */
-    fun tryAcquire(key: String): Boolean = counts.get(key) { AtomicInteger() }.incrementAndGet() <= maxRequests
+    fun tryAcquire(key: String): Boolean = tryAcquire(key, 1)
+
+    /** Counts a request with a volume, for example in kilobytes. A request over the limit is not counted, a smaller one can still pass. */
+    fun tryAcquire(key: String, amount: Int): Boolean {
+        val count = counts.get(key) { AtomicInteger() }
+        val previous = count.getAndUpdate { if (it + amount <= maxRequests) it + amount else it }
+        return previous + amount <= maxRequests
+    }
 
     private companion object {
         const val MAX_KEYS = 10_000L

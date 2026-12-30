@@ -11,7 +11,7 @@ import com.openai.models.chat.completions.ChatCompletionContentPartImage
 import com.openai.models.chat.completions.ChatCompletionContentPartText
 import com.openai.models.chat.completions.ChatCompletionCreateParams
 import org.slf4j.LoggerFactory
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
 import org.xbery.artbeams.config.repository.AppConfig
 import java.util.Base64
@@ -59,7 +59,8 @@ data class UploadedFileData(
  * @author Radek Beran
  */
 @Service
-@ConditionalOnBean(OpenAIClient::class)
+// Reason: ConditionalOnBean on a scanned class depends on the order of the scan and left the assistant out.
+@ConditionalOnProperty(name = ["openai.enabled"], havingValue = "true")
 class ArticleEditingAgent(
     private val appConfig: AppConfig,
     private val client: OpenAIClient

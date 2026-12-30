@@ -25,6 +25,7 @@ class UserActivityLogUnmapper : RecordUnmapper<UserActivityLog, UserActivityLogR
         record.ipAddress = activityLog.ipAddress
         record.userAgent = activityLog.userAgent
         record.details = activityLog.details
+        record.impersonator = activityLog.impersonator
         return record
     }
 }

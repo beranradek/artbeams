@@ -109,7 +109,7 @@ open class UserActivityLog(
     /**
      * The column <code>user_activity_log.entity_id</code>.
      */
-    val ENTITY_ID: TableField<UserActivityLogRecord, String?> = createField(DSL.name("entity_id"), SQLDataType.VARCHAR(40).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
+    val ENTITY_ID: TableField<UserActivityLogRecord, String?> = createField(DSL.name("entity_id"), SQLDataType.VARCHAR(128).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
 
     /**
      * The column <code>user_activity_log.ip_address</code>.
@@ -125,6 +125,11 @@ open class UserActivityLog(
      * The column <code>user_activity_log.details</code>.
      */
     val DETAILS: TableField<UserActivityLogRecord, String?> = createField(DSL.name("details"), SQLDataType.CLOB.defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.CLOB)), this, "")
+
+    /**
+     * The column <code>user_activity_log.impersonator</code>.
+     */
+    val IMPERSONATOR: TableField<UserActivityLogRecord, String?> = createField(DSL.name("impersonator"), SQLDataType.VARCHAR(20).defaultValue(DSL.field(DSL.raw("NULL"), SQLDataType.VARCHAR)), this, "")
 
     private constructor(alias: Name, aliased: Table<UserActivityLogRecord>?): this(alias, null, null, null, aliased, null, null)
     private constructor(alias: Name, aliased: Table<UserActivityLogRecord>?, parameters: Array<Field<*>?>?): this(alias, null, null, null, aliased, parameters, null)

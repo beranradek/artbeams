@@ -8,6 +8,7 @@ package org.xbery.artbeams.jooq.schema.indexes
 import org.jooq.Index
 import org.jooq.impl.DSL
 import org.jooq.impl.Internal
+import org.xbery.artbeams.jooq.schema.tables.AgentAuthorizations
 import org.xbery.artbeams.jooq.schema.tables.ArticleCategory
 import org.xbery.artbeams.jooq.schema.tables.Articles
 import org.xbery.artbeams.jooq.schema.tables.ArticlesArchive
@@ -43,6 +44,13 @@ import org.xbery.artbeams.jooq.schema.tables.Users
 // INDEX definitions
 // -------------------------------------------------------------------------
 
+val IDX_AGENT_AUTHORIZATIONS_ACCESS: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_access"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.ACCESS_TOKEN_HASH), true)
+val IDX_AGENT_AUTHORIZATIONS_CLIENT_ID: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_client_id"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.CLIENT_ID), false)
+val IDX_AGENT_AUTHORIZATIONS_CODE: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_code"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.CODE_HASH), true)
+val IDX_AGENT_AUTHORIZATIONS_EXPIRES: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_expires"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.EXPIRES), false)
+val IDX_AGENT_AUTHORIZATIONS_REFRESH: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_refresh"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.REFRESH_TOKEN_HASH), true)
+val IDX_AGENT_AUTHORIZATIONS_STATE: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_state"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.STATE_HASH), true)
+val IDX_AGENT_AUTHORIZATIONS_USER_ID: Index = Internal.createIndex(DSL.name("idx_agent_authorizations_user_id"), AgentAuthorizations.AGENT_AUTHORIZATIONS, arrayOf(AgentAuthorizations.AGENT_AUTHORIZATIONS.USER_ID), false)
 val IDX_ARTICLE_CATEGORY_ARTICLE_ID: Index = Internal.createIndex(DSL.name("idx_article_category_article_id"), ArticleCategory.ARTICLE_CATEGORY, arrayOf(ArticleCategory.ARTICLE_CATEGORY.ARTICLE_ID), false)
 val IDX_ARTICLE_CATEGORY_CATEGORY_ID: Index = Internal.createIndex(DSL.name("idx_article_category_category_id"), ArticleCategory.ARTICLE_CATEGORY, arrayOf(ArticleCategory.ARTICLE_CATEGORY.CATEGORY_ID), false)
 val IDX_ARTICLES_ARCHIVE_ARTICLE: Index = Internal.createIndex(DSL.name("idx_articles_archive_article"), ArticlesArchive.ARTICLES_ARCHIVE, arrayOf(ArticlesArchive.ARTICLES_ARCHIVE.ARTICLE_ID, ArticlesArchive.ARTICLES_ARCHIVE.VALID_TO.desc()), false)

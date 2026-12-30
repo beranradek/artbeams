@@ -37,6 +37,8 @@ class UserActivityLogServiceImpl(
         entityId: String?,
         ipAddress: String?,
         userAgent: String?,
-        details: String?
-    ): UserActivityLog = repository.logActivity(userId, actionType, entityType, entityId, ipAddress, userAgent, details)
+        details: String?,
+        impersonator: String?
+    ): UserActivityLog =
+        repository.logActivity(userId, actionType, entityType, entityId, ipAddress, userAgent, details, impersonator)
 }

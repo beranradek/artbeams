@@ -105,6 +105,8 @@ org.xbery.artbeams/
   `org.xbery.artbeams.common.controller.BaseController.statusCodeToHttpStatus` maps `OperationException`s `StatusCode` to springframework HttpStatus.
 - **Background Tasks**: Actions that must be retried after a failure (e-mails, external services) go to the shared queue in `common.tasks`,
   see `docs/BACKGROUND_TASKS.md`. Do not create another queue or retry mechanism.
+- **MCP server** (`mcp`): tools for AI agents, see `docs/MCP.md`. A tool uses the services and permission rules of the administration.
+  A change of a form or its validation in the administration usually needs the same change in the tool.
 - **Security**: PBKDF2 password hashing, role-based access control. Spring Security configured in `org.xbery.artbeams.config.SecurityConfig`.
 
 ## Database Access

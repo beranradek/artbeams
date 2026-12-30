@@ -12,3 +12,6 @@
 spring.datasource.url: jdbc:postgresql://localhost:5432/artbeams
 spring.datasource.username: postgres
 spring.datasource.password:
+
+# MCP server for AI agents, see docs/MCP.md
+#mcp.enabled: true

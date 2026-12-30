@@ -2,7 +2,8 @@
 <#import "/adminComponents.ftl" as c>
 <@layout.page>
 <@c.pageHeader title="FAQs: ${entityType} / ${entityId}">
-  <a class="btn btn-outline-secondary btn-sm" href="javascript:history.back()">Back</a>
+  <button type="button" id="faq-back" class="btn btn-outline-secondary btn-sm">Back</button>
+  <script nonce="${_cspNonce}">document.getElementById('faq-back').addEventListener('click', function () { history.back(); });</script>
 </@c.pageHeader>
 
 <h3>Add new</h3>

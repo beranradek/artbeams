@@ -43,7 +43,8 @@ class ModuleAdminController(
         val edited = if (id == null || id == AssetAttributes.EMPTY_ID) {
             EditedModule(null, "", null, null, null)
         } else {
-            EditedModule(id, "", null, null, null)
+            val module = moduleService.findModulesByCourseId(courseId).find { it.id == id } ?: return notFound(request)
+            EditedModule(module.id, module.title, module.image, module.shortDescription, module.perex)
         }
         return renderEditForm(request, courseId, edited, ValidationResult.empty, null)
     }

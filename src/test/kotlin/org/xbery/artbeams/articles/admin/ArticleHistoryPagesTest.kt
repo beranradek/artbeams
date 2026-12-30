@@ -32,6 +32,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.xbery.artbeams.articles.ArticleTestServices
 import org.xbery.artbeams.articles.agent.ArticleEditingAgent
 import org.xbery.artbeams.articles.domain.ArticleSavedEvent
+import org.xbery.artbeams.articles.service.ArticleEditorService
 import org.xbery.artbeams.common.controller.ControllerComponents
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
 import org.xbery.artbeams.common.persistence.TestDatabase
@@ -251,6 +252,7 @@ class ArticleHistoryPagesTest :
         open fun articleController(components: ControllerComponents, context: ApplicationContext) =
             ArticleAdminController(
                 services.articleService,
+                ArticleEditorService(services.articleService, mockk()),
                 services.historyService,
                 services.articleBlocksService,
                 mockk { every { samples } returns emptyList() },

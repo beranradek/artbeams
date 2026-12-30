@@ -33,6 +33,7 @@ import org.springframework.web.util.HtmlUtils
 import org.xbery.artbeams.articles.ArticleTestServices
 import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleBlocksService
+import org.xbery.artbeams.articles.service.ArticleEditorService
 import org.xbery.artbeams.articles.service.ArticleService
 import org.xbery.artbeams.blocks.service.BlockArticleRenderer
 import org.xbery.artbeams.blocks.service.BlockImageChecker
@@ -337,6 +338,7 @@ class ArticleBlocksPagesTest :
         open fun articleController(components: ControllerComponents, blocks: ArticleBlocksService, context: ApplicationContext) =
             ArticleAdminController(
                 articleService,
+                ArticleEditorService(articleService, mockk()),
                 mockk(relaxed = true),
                 blocks,
                 samples,

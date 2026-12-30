@@ -180,9 +180,12 @@
 <#-- AI Agent for article editing -->
 <#if (articleAgentAvailable!false) && (canPublish!false)>
 <#include "/articles/agent/chat.ftl">
-<div class="article-agent-icon" onclick="window.ArticleAgent.openChat()" title="AI assistant for article editing">
+<div id="article-agent-icon" class="article-agent-icon" title="AI assistant for article editing">
     <i class="fas fa-robot"></i>
 </div>
+<script nonce="${_cspNonce}">
+document.getElementById('article-agent-icon').addEventListener('click', function () { window.ArticleAgent.openChat(); });
+</script>
 </#if>
 
 <script nonce="${_cspNonce}" src="/static/js/markdown-it.js?v190420"></script>
