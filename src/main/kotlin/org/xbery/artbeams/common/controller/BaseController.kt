@@ -156,6 +156,9 @@ abstract class BaseController(
         errorResponse(request, OperationException(CommonErrorCode.INTERNAL_ERROR, e.message ?: "", StatusCode.INTERNAL_ERROR, e))
     }
 
+    /** Message above a form that was not saved. Exceptions of the application have a message for the user, others are shown whole. */
+    protected fun formErrorMessage(ex: Exception): String = (ex as? OperationException)?.message ?: ex.toString()
+
     protected fun statusCodeToHttpStatus(statusCode: StatusCode): HttpStatusCode = when (statusCode) {
         StatusCode.EXPECTED -> HttpStatus.OK
         StatusCode.NOT_FOUND -> HttpStatus.NOT_FOUND

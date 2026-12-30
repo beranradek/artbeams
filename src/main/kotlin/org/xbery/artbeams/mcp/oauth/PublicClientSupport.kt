@@ -10,14 +10,18 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes
 import org.springframework.security.oauth2.core.OAuth2RefreshToken
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationCode
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator
 import org.springframework.security.web.authentication.AuthenticationConverter
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import java.security.MessageDigest
 import java.time.Clock
 import java.util.Base64
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import jakarta.servlet.http.HttpServletRequest
 
 /**
@@ -34,9 +38,11 @@ internal class RefreshTokenGenerator(
         if (context.tokenType != OAuth2TokenType.REFRESH_TOKEN) return null
         val now = clock.instant()
         // Reason: the id of the access is in the token, so also an old replaced token shows which access was stolen.
-        val accessId = requireNotNull(context.authorization) { "A refresh token without an access" }.id
+        val access = requireNotNull(context.authorization) { "A refresh token without an access" }
+        val code = requireNotNull(access.getToken(OAuth2AuthorizationCode::class.java)) { "A refresh token without a code" }
+        val value = access.id + SEPARATOR + keyGenerator.generateKey()
         return OAuth2RefreshToken(
-            accessId + ID_SEPARATOR + keyGenerator.generateKey(),
+            value + SEPARATOR + signature(value, TokenHashes.hashOf(code.token.tokenValue)),
             now,
             now.plus(context.registeredClient.tokenSettings.refreshTokenTimeToLive)
         )
@@ -44,10 +50,27 @@ internal class RefreshTokenGenerator(
 
     companion object {
         private const val TOKEN_BYTES = 96
-        private const val ID_SEPARATOR = '.'
+        private const val SEPARATOR = '.'
+        private const val SIGNATURE_ALGORITHM = "HmacSHA256"
 
         /** Id of the access from a refresh token, null when the text has another form. */
-        fun accessIdOf(refreshToken: String): String? = refreshToken.substringBefore(ID_SEPARATOR, "").ifEmpty { null }
+        fun accessIdOf(refreshToken: String): String? = refreshToken.substringBefore(SEPARATOR, "").ifEmpty { null }
+
+        /**
+         * Whether the token was really issued for the access, now or any time before. The id alone is not a secret.
+         * @param codeHash hash of the authorization code with which the access started
+         */
+        fun isIssuedFor(refreshToken: String, codeHash: String): Boolean {
+            val expected = signature(refreshToken.substringBeforeLast(SEPARATOR, ""), codeHash)
+            return MessageDigest.isEqual(expected.toByteArray(), refreshToken.substringAfterLast(SEPARATOR).toByteArray())
+        }
+
+        // Reason: the hash of the random code stays with the access all the time and is never sent anywhere, so it can be the key.
+        // Who knows the code can end the access anyway, by its second use.
+        private fun signature(value: String, codeHash: String): String {
+            val mac = Mac.getInstance(SIGNATURE_ALGORITHM).apply { init(SecretKeySpec(codeHash.toByteArray(), SIGNATURE_ALGORITHM)) }
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(value.toByteArray()))
+        }
     }
 }
 

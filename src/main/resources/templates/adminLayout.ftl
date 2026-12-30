@@ -23,7 +23,7 @@
     <link rel="stylesheet" type="text/css" href="/static/css/sales-styles.css" />
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <#-- Admin-only theme, must stay last to override the common styles -->
-    <link rel="stylesheet" type="text/css" href="/static/css/admin-ui.css?v17" />
+    <link rel="stylesheet" type="text/css" href="/static/css/admin-ui.css?v18" />
 
     <#include "/commonScripts.ftl">
   </head>

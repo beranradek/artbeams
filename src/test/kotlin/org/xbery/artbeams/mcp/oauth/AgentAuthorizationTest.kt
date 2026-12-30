@@ -196,6 +196,32 @@ class AgentAuthorizationTest :
             server.refresh(stolen.clientId, thief.refresh).status shouldBe 400
         }
 
+        "a made-up refresh token with the id of the access does not end the access" {
+            val tokens = server.connect("admin")
+            val (id, random, signature) = tokens.refresh.split('.')
+            pass(Duration.ofMinutes(1))
+            listOf("$id.x", "$id.", "$id.$random", "$id.x.$signature", "$id.$random.x", "$id..").forEach {
+                withClue(it) { server.refresh(tokens.clientId, it).status shouldBe 400 }
+            }
+            isAccepted(tokens.access) shouldBe true
+            server.refresh(tokens.clientId, tokens.refresh).status shouldBe 200
+        }
+
+        "a replaced refresh token from an older version of the application, without a signature, ends the access" {
+            val tokens = server.connect("admin")
+            val id = tokens.refresh.substringBefore('.')
+            val old = "$id.old"
+            server.database.dsl
+                .update(AGENT_AUTHORIZATIONS)
+                .set(AGENT_AUTHORIZATIONS.REFRESH_TOKEN_HASH, TokenHashes.hash(old))
+                .execute()
+            val renewed = server.tokens(tokens.clientId, server.refresh(tokens.clientId, old))
+            pass(Duration.ofMinutes(1))
+            isAccepted(renewed.access) shouldBe true
+            server.refresh(tokens.clientId, old).status shouldBe 400
+            isAccepted(renewed.access) shouldBe false
+        }
+
         "a repeated request does not end the access" {
             val first = server.connect("admin")
             val second = server.tokens(first.clientId, server.refresh(first.clientId, first.refresh))

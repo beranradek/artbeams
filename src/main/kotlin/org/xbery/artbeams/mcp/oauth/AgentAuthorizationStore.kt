@@ -96,6 +96,11 @@ class AgentAuthorizationStore(
 
     private fun rejectReplacedToken(token: String, hash: String): AgentAuthorization? {
         val authorization = RefreshTokenGenerator.accessIdOf(token)?.let(authorizationRepository::findById) ?: return null
+        // Reason: the id of the access is not a secret, a made-up token with it must not end the access. The previous token is compared
+        // also by its hash, because tokens issued by older versions of the application have no signature.
+        val wasIssued = authorization.previousRefreshTokenHash == hash ||
+            authorization.codeHash?.let { RefreshTokenGenerator.isIssuedFor(token, it) } == true
+        if (!wasIssued) return null
         // Reason: a client that did not get the response repeats the request soon. Later use means that the token was copied.
         val isRepeatedRequest = authorization.previousRefreshTokenHash == hash &&
             !authorization.modified.plus(REPEATED_REQUEST_TOLERANCE).isBefore(clock.instant())

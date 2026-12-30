@@ -129,19 +129,7 @@
                 return;
             }
             frame.contentWindow.scrollTo(0, scrollPosition);
-            // Reason: a link would open another page in the preview.
-            page.addEventListener('click', function (ev) {
-                var link = ev.target.closest('a');
-                if (!link) {
-                    return;
-                }
-                ev.preventDefault();
-                var address = link.getAttribute('href') || '';
-                var target = address.charAt(0) === '#' && address.length > 1 && page.getElementById(address.substring(1));
-                if (target) {
-                    target.scrollIntoView();
-                }
-            });
+            window.HtmlPreview.keepLinksInside(page);
         });
         container.addEventListener('click', function (ev) {
             var button = ev.target.closest('button');

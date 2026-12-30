@@ -1,8 +1,11 @@
 package org.xbery.artbeams.common.markdown
 
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.jupiter.api.Test
+import org.xbery.artbeams.common.error.InvalidInputException
 
 class MarkdownConverterTest {
     private val converter = MarkdownConverter()
@@ -26,6 +29,25 @@ class MarkdownConverterTest {
         val html = converter.markdownToHtml("![Alt](/media/a.jpg#left \"Title\")")
         html shouldContain "src=\"/media/a.jpg#left\""
         html shouldContain "title=\"Title\""
+    }
+
+    @Test
+    fun `refuses a text that is nested too deep`() {
+        listOf(
+            ">".repeat(20_000) + " x",
+            "- ".repeat(20_000) + "x",
+            (0..150).joinToString("\n") { "  ".repeat(it) + "- a" },
+            "![".repeat(5_000) + "a" + "](/media/a)".repeat(5_000)
+        ).forEach { text ->
+            shouldThrow<InvalidInputException> { converter.markdownToHtml(text) }.message shouldContain "nested too deep"
+        }
+    }
+
+    @Test
+    fun `accepts nesting of an ordinary text`() {
+        val html = converter.markdownToHtml((0..20).joinToString("\n") { "  ".repeat(it) + "- a" } + "\n\n" + "> ".repeat(20) + "quote")
+        Regex("<ul>").findAll(html).count() shouldBe 21
+        Regex("<blockquote>").findAll(html).count() shouldBe 20
     }
 
     @Test

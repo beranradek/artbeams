@@ -136,6 +136,12 @@
   font-size: 12px;
 }
 
+/* Preview of Markdown and HTML, see html-preview.js */
+.html-preview {
+  width: 100%;
+  border: 0;
+}
+
 /* Preview of a text with blocks */
 .blocks-preview__bar {
   display: flex;

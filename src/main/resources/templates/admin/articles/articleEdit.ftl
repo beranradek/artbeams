@@ -68,7 +68,8 @@
             | <a href="${xlat['markdown.examples.url']?no_esc}">${xlat['markdown.examples.title']?no_esc}</a>
             </#if>
         </div>
-        <div id="markdown-output" class="blog-main"></div>
+        <#-- Reason: without allow-scripts and allow-forms the text cannot run a script or send a form with the token of the administration. -->
+        <iframe id="html-preview" class="html-preview" title="Preview of the text" sandbox="allow-same-origin"></iframe>
         <#-- Preview of a text with blocks, made by the server -->
         <div id="blocks-preview" class="blocks-preview" hidden>
           <div class="blocks-preview__bar">
@@ -189,9 +190,10 @@ document.getElementById('article-agent-icon').addEventListener('click', function
 </#if>
 
 <script nonce="${_cspNonce}" src="/static/js/markdown-it.js?v190420"></script>
-<link rel="stylesheet" type="text/css" href="/static/css/markdown-toolbar.css?v2" />
+<link rel="stylesheet" type="text/css" href="/static/css/markdown-toolbar.css?v3" />
 <script nonce="${_cspNonce}" src="/static/js/markdown-toolbar.js?v2"></script>
-<script nonce="${_cspNonce}" src="/static/js/blocks-preview.js?v1"></script>
+<script nonce="${_cspNonce}" src="/static/js/html-preview.js?v1"></script>
+<script nonce="${_cspNonce}" src="/static/js/blocks-preview.js?v2"></script>
 <#--
 markdown-it-attrs is extension/plugin of markdown-it that allows custom styles using attributes such as {.text-box}
 Extracted from NPM package markdown-it-attrs-3.0.3.tgz:
@@ -212,13 +214,14 @@ function ready(callback) {
 
 var md = null;
 var blocksPreview = null;
+var htmlPreview = null;
 var editedContentElement = document.getElementById('markdown-content');
 function updateResult(md) {
     if (md) {
         if (editedContentElement) {
             var editorSelect = document.getElementById("${fields.editor.elementId}");
             var isBlocks = editorSelect && editorSelect.value === "blocks";
-            document.getElementById('markdown-output').hidden = isBlocks;
+            document.getElementById('html-preview').hidden = isBlocks;
             if (blocksPreview) {
                 blocksPreview.update(isBlocks);
             }
@@ -231,9 +234,8 @@ function updateResult(md) {
             } else {
                 html = md.render(editedContentElement.value);
             }
-            var markdownOutputElement = document.getElementById('markdown-output');
-            if (markdownOutputElement) {
-                markdownOutputElement.innerHTML = html;
+            if (htmlPreview) {
+                htmlPreview.show(html);
             }
         }
     }
@@ -244,6 +246,7 @@ ready(function() {
     md = window.markdownit().use(markdownItAttrs);
 
     var toolbarElement = document.getElementById('markdown-toolbar');
+    htmlPreview = window.HtmlPreview.init(document.getElementById('html-preview'));
     blocksPreview = window.BlocksPreview.init({
         container: document.getElementById('blocks-preview'),
         textarea: editedContentElement,

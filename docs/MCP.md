@@ -58,6 +58,8 @@ There is no tool for deleting. Orders, users, categories, configuration, payment
 **Articles: never.** An agent works only with drafts. It can read a public article (administrator only), but cannot change or publish it.
 A person publishes the article in the administration.
 
+A product cannot get the slug of another product or of a public article, because the address of the article would redirect to the product.
+
 **Products, courses and texts of the website: at once**, as in the web administration. New e-mail workflows are not active, unless the agent asks
 for something else.
 Only articles have a history (see [ARTICLE_TEXT_HISTORY.md](ARTICLE_TEXT_HISTORY.md)), so other changes cannot be taken back in the administration.
@@ -84,7 +86,8 @@ Texts are not recorded. The text of an article before and after a change is in t
 - **One set of permissions:** each tool names the matching request of the administration, and Spring Security answers by the rules in
   `SecurityConfig`. Roles are read from the database for each call. A new page of the administration does not become a tool by itself, tools are
   added by hand and a test checks the list.
-- Refresh tokens are replaced at each use. Use of an old one means that it was copied, and ends the access.
+- Refresh tokens are replaced at each use. Use of an old one means that it was copied, and ends the access. A token has a signature,
+  so a made-up token with the id of an access is only refused.
 
 ### Instructions hidden in texts
 
@@ -97,9 +100,10 @@ No technical protection finds them all. The server marks texts as data, and limi
 - Data of customers in e-mail templates (`{{email}}`) cannot become a part of an address. Templates with a login, password or confirmation link
   (`{{tokenUrl}}`, `{{confirmationUrl}}`, `{{memberLoginUrl}}`, `{{forgottenPasswordUrl}}`) can be changed only in the administration.
   An e-mail from an agent can have at most 200 placeholders.
-- The administration has a Content Security Policy: only scripts with the nonce of the request run. The preview in the article editor creates
-  HTML in the browser, where the check of the server cannot see it, so this policy is the protection there. Do not remove it or change it to
-  report-only without another protection of the preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
+- The preview in the article editor creates HTML in the browser, where the check of the server cannot see it. Therefore it is in a sandboxed
+  frame, where no script runs and no form is sent. Do not add `allow-scripts` or `allow-forms` to it.
+- The administration has a Content Security Policy: only scripts with the nonce of the request run. It is the second protection of the
+  preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
 
 What stays possible: a misled agent can save a wrong price, text of the website or link to another website, and activate an e-mail workflow. Therefore:
 
