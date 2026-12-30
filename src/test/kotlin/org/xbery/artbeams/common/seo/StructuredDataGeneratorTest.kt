@@ -30,11 +30,11 @@ class StructuredDataGeneratorTest :
 
             val jsonLd = StructuredDataGenerator.generateProductJsonLd(
                 product = product,
-                pageUrl = "https://www.vysnenezdravi.cz/produkt/${product.slug}",
+                pageUrl = "https://www.mujweb.cz/produkt/${product.slug}",
                 description = "Prakticky pruvodce ke spanku",
                 imageUrl = null,
-                siteName = "Vysnene Zdravi",
-                logoUrl = "https://www.vysnenezdravi.cz/media/logo.png"
+                siteName = "Muj Web",
+                logoUrl = "https://www.mujweb.cz/media/logo.png"
             )
 
             jsonLd shouldContain "\"shippingDetails\""
