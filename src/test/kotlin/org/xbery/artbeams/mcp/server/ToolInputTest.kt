@@ -52,6 +52,10 @@ class ToolInputTest :
             error("title", "") shouldContainExactly listOf("arguments.title must not be empty")
             error("title", "123456") shouldContainExactly listOf("arguments.title can have at most 5 characters")
             error("title", null) shouldContainExactly listOf("arguments.title must be string")
+            listOf("a\u0001", "a\u000C", "a\uFFFE").forEach {
+                error("title", it) shouldContainExactly listOf("arguments.title has a control character")
+            }
+            error("title", "a\r\n\tb").shouldBeEmpty()
             error("slug", "a-1\nb") shouldContainExactly listOf("arguments.slug must match $SLUG")
             error("editor", "blocks") shouldContainExactly listOf("arguments.editor must be one of markdown, html")
             error("days", 1.5) shouldContainExactly listOf("arguments.days must be integer or null")

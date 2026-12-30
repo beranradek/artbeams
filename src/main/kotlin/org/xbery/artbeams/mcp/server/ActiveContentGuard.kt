@@ -145,7 +145,7 @@ class ActiveContentGuard {
     }
 
     private fun isActive(name: String, value: String): Boolean =
-        name.startsWith("on") || name == "srcdoc" || name == "formaction" || isScriptAddress(value)
+        name.startsWith("on") || name in ACTIVE_ATTRIBUTES || isScriptAddress(value)
 
     private fun describe(found: String): String = if (found.startsWith("<")) found.substringBefore('>') + ">" else found.substringBefore('=') + "=..."
 
@@ -163,6 +163,9 @@ class ActiveContentGuard {
         private val WHOLE_TAG = Regex("<[^<>]*>")
         private val TAG_WITH_PLACEHOLDER_NAME = Regex("<[^\\s<>\"']*\\{\\{")
         private val ROOT_TAG = Regex("<(html|head|body|frameset)\\b[^<>]*", RegexOption.IGNORE_CASE)
+
+        // Reason of data-i18n-key: the website offers an administrator to edit such an element and saves it as a text of the website.
+        private val ACTIVE_ATTRIBUTES = setOf("srcdoc", "formaction", "data-i18n-key")
 
         /** Browsers ignore white space and control characters in the scheme of a URL. */
         private val IGNORED_IN_URL = Regex("[\\p{Cntrl}\\s]+")

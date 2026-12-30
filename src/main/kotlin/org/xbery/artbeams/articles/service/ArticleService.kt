@@ -16,7 +16,8 @@ interface ArticleService {
 
     fun findDraftArticles(pagination: Pagination): ResultPage<Article>
 
-    fun saveArticle(edited: EditedArticle, ctx: OperationCtx): Article?
+    /** @param alwaysArchiveText true to archive the replaced text also when it is new, see [ArticleUpdateService.update] */
+    fun saveArticle(edited: EditedArticle, ctx: OperationCtx, alwaysArchiveText: Boolean = false): Article?
 
     /**
      * Replaces the text of the article by its archived version, as a normal save of the article does.
@@ -33,6 +34,9 @@ interface ArticleService {
      * @throws UnauthorizedException if user is not authorized to access Google documents or authorization has expired
      */
     fun findEditedArticle(id: String, updateWithExternalData: Boolean, ctx: OperationCtx): EditedArticle
+
+    /** Whether the paired external document has another text than the article. The article is not changed. */
+    fun hasOtherExternalText(article: Article): Boolean
 
     fun findBySlug(slug: String): Article?
 

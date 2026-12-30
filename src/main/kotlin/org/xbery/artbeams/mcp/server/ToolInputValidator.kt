@@ -16,6 +16,7 @@ internal object ToolInputValidator {
         val types = (schema["type"] as? List<*>) ?: listOf(schema["type"])
         if (types.none { isOfType(it as String, value) }) return listOf("$path must be ${types.joinToString(" or ")}")
         if (value == null) return emptyList()
+        if (value is String && FORBIDDEN_CHARACTER.containsMatchIn(value)) return listOf("$path has a control character")
         return if (value is Map<*, *>) {
             findInObject(
                 path,
@@ -82,4 +83,7 @@ internal object ToolInputValidator {
     private fun toDecimal(value: Any?): BigDecimal = BigDecimal(value.toString())
 
     private const val MAX_NAME_LENGTH = 60
+
+    /** Reason: XML does not allow these characters, one in the title of a public article would break the whole feed.xml. */
+    private val FORBIDDEN_CHARACTER = Regex("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]")
 }

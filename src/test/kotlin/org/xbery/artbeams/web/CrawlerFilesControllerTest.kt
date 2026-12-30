@@ -19,6 +19,7 @@ import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
 import java.math.BigDecimal
+import javax.xml.parsers.DocumentBuilderFactory
 
 class CrawlerFilesControllerTest :
     StringSpec({
@@ -56,6 +57,20 @@ class CrawlerFilesControllerTest :
             val body = content("/llms-full.txt") { request, response -> controller.llmsTxt(request, response) }
 
             body shouldContain "### O [dobrém] spánku\n\nURL: https://www.example.com/clanek\n\nText článku.\n"
+        }
+
+        "feed shows the introduction of an article as plain text" {
+            every { articleService.findLatest(50) } returns listOf(article.copy(perex = "1 < 2 ]]><b>x</b>", body = ""))
+            val body = content("/feed.xml") { request, response -> controller.feed(request, response) }
+
+            val document = DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(body.byteInputStream())
+            document.getElementsByTagName("b").length shouldBe 0
+            document.getElementsByTagName("description").item(1).textContent shouldBe "1 < 2 ]]><b>x</b>"
+            // Reason: readers show this element as HTML.
+            document.getElementsByTagName("content:encoded").item(0).textContent shouldBe "1 &lt; 2 ]]&gt;&lt;b&gt;x&lt;/b&gt;"
         }
     }) {
     companion object {
@@ -99,7 +114,7 @@ class CrawlerFilesControllerTest :
                 articleService,
                 SitemapWriter(articleService, categoryService, publicContent),
                 LlmsTxtGenerator(articleService, categoryService, productService, publicContent, localisationRepository),
-                mockk(),
+                mockk { every { localisationRepository } returns this@Companion.localisationRepository },
                 DefaultResourceLoader()
             )
         }

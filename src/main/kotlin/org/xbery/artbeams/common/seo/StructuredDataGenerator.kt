@@ -40,7 +40,7 @@ object StructuredDataGenerator {
   "@type": "BlogPosting",
   "headline": "${escapeJson(article.title)}",
   "description": "${escapeJson(article.perex)}",
-  ${if (article.image != null) "\"image\": \"$siteUrl/media/${article.image}?size=1200\"," else ""}
+  ${if (article.image != null) "\"image\": \"$siteUrl/media/${escapeJson(article.image)}?size=1200\"," else ""}
   "datePublished": "${isoFormatter.format(article.validity.validFrom)}",
   "dateModified": "${isoFormatter.format(article.common.modified)}",
   "author": ${SiteIdentity.toJson(identity.person)},

@@ -243,14 +243,7 @@ class McpToolCallTest :
             answer.data.path("draft").booleanValue() shouldBe true
         }
 
-        "an agent of an administrator can read a public article, but not change or publish anything" {
-            val public = server.articles.createArticle("Public text")
-            server.callTool(admin.access, "article_get", "id" to public).data.toString() shouldContain "Public text"
-            val answer = update(public, "body" to "Text of the agent")
-            answer.isError shouldBe true
-            answer.data.path("error").stringValue() shouldContain "only drafts"
-            server.articles.currentText(public) shouldBe "Public text"
-
+        "an agent cannot publish a draft" {
             val draft = createDraft("Draft", "draft")
             update(draft, "draft" to false).data.path("error").stringValue() shouldContain "draft is not known"
             create("draft" to false).isError shouldBe true
