@@ -155,6 +155,7 @@ class ReleaseNotificationControllerTest :
             val google = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build()
             listOf(
                 "wrong" to """{"success": false, "error-codes": ["invalid-input-response"]}""",
+                "refused" to """{"success": false, "score": 0.9}""",
                 "good" to """{"success": true, "score": 0.9, "action": "submit"}"""
             ).forEach { (token, answer) ->
                 google
@@ -165,7 +166,7 @@ class ReleaseNotificationControllerTest :
             }
             val fixture = Fixture(recaptchaService = RecaptchaService(mockk { every { getSecretKey() } returns "key" }, restTemplate))
 
-            listOf(null, "wrong").forEach { token ->
+            listOf(null, "wrong", "refused").forEach { token ->
                 fixture.send("ctenar@example.com", token)["htmlContent"] as String shouldContain "captcha.invalid"
             }
             fixture.verifySent(0)

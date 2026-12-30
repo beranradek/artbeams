@@ -652,6 +652,13 @@
   width: 100%;
   max-height: 320px;
   object-fit: contain;
+  object-position: center;
+}
+
+@media (min-width: 576px) {
+  .blocks .b-hero__image img {
+    max-height: 460px;
+  }
 }
 
 .blocks .b-hero--background {
@@ -1139,10 +1146,6 @@
 @media (min-width: 992px) {
   .blocks .b-hero--side .b-hero__inner:has(.b-hero__image) {
     grid-template-columns: 1.25fr 1fr;
-  }
-
-  .blocks .b-hero__image img {
-    max-height: 460px;
   }
 
   .blocks .b-facts--4 .b-items {
