@@ -59,7 +59,7 @@ ArtBeams does not know the method and does **not** show the QR code (it never gu
 
 1. Requirement: a **Czech or Slovak IČO** [S1].
 2. Comgate requires the sales form on **your own website**. Comgate does not accept the URL of a SimpleShop hosted form [S1].
-   Use the product order page on www.vysnenezdravi.cz (`/produkt/{slug}/objednavka`) with the embedded SimpleShop form.
+   Use the product order page on www.mypage.com (`/produkt/{slug}/objednavka`) with the embedded SimpleShop form.
 3. Register at Comgate through the link in [S1] (it tells Comgate that you sell through SimpleShop).
 4. Wait until Comgate completes the approval process. Production use is possible only after that [S1].
 
@@ -91,10 +91,10 @@ In the Comgate client portal [S1]:
 
    ```text
    Webhook po objednání:
-   https://www.vysnenezdravi.cz/produkt/<slug>/ordered?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}
+   https://www.mypage.com/produkt/<slug>/ordered?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}
 
    Webhook po uhrazení:
-   https://www.vysnenezdravi.cz/produkt/<slug>/paid?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}
+   https://www.mypage.com/produkt/<slug>/paid?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}
    ```
 
    `{mail}` works only in the product webhooks, not in the global webhook [S3].
@@ -121,7 +121,7 @@ the ID is then recorded as `SIMPLESHOP`).
 
 1. In the product, tab **Obecné informace**, select **Testovací režim** [S7]. Optionally set a symbolic price.
    Test documents have their own number series, are watermarked and are not included in the SimpleShop fee [S7].
-2. Order the product on www.vysnenezdravi.cz with your own e-mail, select the Comgate method and pay in the Comgate
+2. Order the product on www.mypage.com with your own e-mail, select the Comgate method and pay in the Comgate
    test interface (you select the result there; Apple Pay and Google Pay cannot be fully tested) [S1].
 3. Check in ArtBeams:
    - Admin **Orders** (`/admin/orders`): the order exists, state `PAID`, payment method "Online platba (platební brána)"

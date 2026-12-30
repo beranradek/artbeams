@@ -149,7 +149,7 @@ QR code and logs an error. The QR code (QR Platba / SPD) uses IBAN, order total 
 
 1. Generate a new random secret (e.g. `openssl rand -hex 32`) and insert it as `invoicingSystem.webhookSecret`.
 2. In each product, tab "Ostatní", change "Webhook po objednání" and "Webhook po uhrazení" to use the new secret:
-   `https://www.vysnenezdravi.cz/produkt/<slug>/paid?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}`
+   `https://www.mypage.com/produkt/<slug>/paid?mail={mail}&cislo_objednavky={VS}&state=<webhookSecret>&id={id}&id_payment_method={id_payment_method}`
    (keep the variable used now for `cislo_objednavky`). Use the same parameters in the `/ordered` URL.
 3. Optionally rotate `invoicingSystem.secret` and update the "page after payment" (`/doruceni`) URLs.
 4. After a test order, enable `simpleshop.callback.verifyPaymentViaApi=true`.
