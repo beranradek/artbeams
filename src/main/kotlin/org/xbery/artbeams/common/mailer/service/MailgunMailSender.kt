@@ -27,27 +27,28 @@ open class MailgunMailSender(
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
 
     open fun sendMailWithText(recipientEmail: String, subject: String, body: String, replyTo: String? = null) {
-        logger.info("Sending email $subject to ${maskEmail(recipientEmail)}")
+        val subjectLine = toSingleLine(subject)
+        logger.info("Sending email $subjectLine to ${maskEmail(recipientEmail)}")
         try {
             val message = Message
                 .builder()
                 .from(mailerConfig.getFrom())
                 .replyTo(replyTo ?: mailerConfig.getReplyTo())
                 .to(recipientEmail)
-                .subject(subject)
+                .subject(subjectLine)
                 .text(body)
                 .build()
             mailgunMessagesApi.sendMessage(
                 mailerConfig.getDomain(),
                 message
             )
-            logger.info("Email $subject to ${maskEmail(recipientEmail)} was sent successfully.")
+            logger.info("Email $subjectLine to ${maskEmail(recipientEmail)} was sent successfully.")
         } catch (ex: FeignException) {
-            logMailerException(subject, recipientEmail, ex)
+            logMailerException(subjectLine, recipientEmail, ex)
             systemEventLogService.logError(
                 ctx = null,
                 eventType = SystemEventType.EMAIL_SEND_FAILED,
-                message = "Mailgun text email failed: subject='$subject', status=${ex.status()}",
+                message = "Mailgun text email failed: subject='$subjectLine', status=${ex.status()}",
                 throwable = ex,
                 entityType = "EMAIL",
                 entityId = recipientEmail,
@@ -55,11 +56,11 @@ open class MailgunMailSender(
             )
             throw ex
         } catch (ex: Exception) {
-            logMailerException(subject, recipientEmail, ex)
+            logMailerException(subjectLine, recipientEmail, ex)
             systemEventLogService.logError(
                 ctx = null,
                 eventType = SystemEventType.EMAIL_SEND_FAILED,
-                message = "Mailgun text email failed: subject='$subject'",
+                message = "Mailgun text email failed: subject='$subjectLine'",
                 throwable = ex,
                 entityType = "EMAIL",
                 entityId = recipientEmail,
@@ -76,14 +77,15 @@ open class MailgunMailSender(
         replyTo: String? = null,
         headers: Map<String, String> = emptyMap()
     ) {
-        logger.info("Sending HTML email $subject to ${maskEmail(recipientEmail)}")
+        val subjectLine = toSingleLine(subject)
+        logger.info("Sending HTML email $subjectLine to ${maskEmail(recipientEmail)}")
         try {
             val message = Message
                 .builder()
                 .from(mailerConfig.getFrom())
                 .replyTo(replyTo ?: mailerConfig.getReplyTo())
                 .to(recipientEmail)
-                .subject(subject)
+                .subject(subjectLine)
                 .html(htmlBody)
                 // Reason: mailgun-java adds the "h:" prefix of custom MIME headers itself.
                 .headers(headers)
@@ -92,13 +94,13 @@ open class MailgunMailSender(
                 mailerConfig.getDomain(),
                 message
             )
-            logger.info("Email $subject to ${maskEmail(recipientEmail)} was sent successfully.")
+            logger.info("Email $subjectLine to ${maskEmail(recipientEmail)} was sent successfully.")
         } catch (ex: FeignException) {
-            logMailerException(subject, recipientEmail, ex)
+            logMailerException(subjectLine, recipientEmail, ex)
             systemEventLogService.logError(
                 ctx = null,
                 eventType = SystemEventType.EMAIL_SEND_FAILED,
-                message = "Mailgun HTML email failed: subject='$subject', status=${ex.status()}",
+                message = "Mailgun HTML email failed: subject='$subjectLine', status=${ex.status()}",
                 throwable = ex,
                 entityType = "EMAIL",
                 entityId = recipientEmail,
@@ -106,11 +108,11 @@ open class MailgunMailSender(
             )
             throw ex
         } catch (ex: Exception) {
-            logMailerException(subject, recipientEmail, ex)
+            logMailerException(subjectLine, recipientEmail, ex)
             systemEventLogService.logError(
                 ctx = null,
                 eventType = SystemEventType.EMAIL_SEND_FAILED,
-                message = "Mailgun HTML email failed: subject='$subject'",
+                message = "Mailgun HTML email failed: subject='$subjectLine'",
                 throwable = ex,
                 entityType = "EMAIL",
                 entityId = recipientEmail,
@@ -120,6 +122,9 @@ open class MailgunMailSender(
         }
     }
 
+    // Reason: a subject can contain input of a visitor (for example a name). A line break must not get into a header or into the log.
+    private fun toSingleLine(subject: String): String = subject.replace(CONTROL_CHARACTERS, " ")
+
     // Reason: the message and stack trace of the exception contain the response body, where Mailgun may repeat data of the customer.
     // The stack trace without it is in System Events.
     private fun logMailerException(subject: String, recipientEmail: String, ex: Exception) {
@@ -127,5 +132,9 @@ open class MailgunMailSender(
             "Error while sending email $subject to ${maskEmail(recipientEmail)} by calling ${mailerConfig.getApiBaseUrl()}: " +
                 BackgroundTaskErrors.describe(ex)
         )
+    }
+
+    companion object {
+        private val CONTROL_CHARACTERS = Regex("(\\p{Cntrl}|\\R)+")
     }
 }

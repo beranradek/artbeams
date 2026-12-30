@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.springframework.web.util.HtmlUtils
+import org.xbery.artbeams.comments.domain.Comment
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.mailer.service.MailgunMailSender
 import org.xbery.artbeams.config.repository.AppConfig
@@ -83,6 +84,26 @@ class AdminNotificationServiceTest :
 
             verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
             body.captured shouldContain "Produkt ID: unavailable"
+        }
+
+        "spam notification escapes HTML in all values of the visitor" {
+            val f = Fixture()
+            val body = slot<String>()
+            val spam = Comment.EMPTY.copy(
+                comment = "<a href=\"https://evil.example.com\">Log in</a>\nsecond line",
+                userName = "<script>alert(1)</script>",
+                email = "\"<b>x</b>\"@example.com",
+                ip = "<i>192.0.2.1</i>"
+            )
+
+            f.service.sendSpamDetectedNotification(spam)
+
+            verify(exactly = 1) { f.mailSender.sendMailWithHtml("owner@example.com", any(), capture(body), any(), any()) }
+            listOf("<a href=\"https://evil", "<script>", "<b>x", "<i>").forEach { body.captured shouldNotContain it }
+            body.captured shouldContain "&lt;a href=&quot;https://evil.example.com&quot;&gt;Log in&lt;/a&gt;\nsecond line"
+            body.captured shouldContain "&lt;script&gt;alert(1)&lt;/script&gt;"
+            body.captured shouldContain "&quot;&lt;b&gt;x&lt;/b&gt;&quot;@example.com"
+            body.captured shouldContain "&lt;i&gt;192.0.2.1&lt;/i&gt;"
         }
 
         "summary of failed e-mails contains the day, total and one escaped row for each reason" {
