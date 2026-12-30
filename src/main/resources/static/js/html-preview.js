@@ -8,8 +8,11 @@
 
     var CONTENT_ID = 'markdown-output';
 
-    /** Reason: a link would open another page in the preview. Only links inside the page work. */
-    function keepLinksInside(page) {
+    /**
+     * Opens links of the preview in a new tab, and links inside the page (#name) in the preview.
+     * Reason: this script opens the tab, so the frame needs no allow-popups. The new page works as usual and has no access to the editor.
+     */
+    function handleLinks(page) {
         page.addEventListener('click', function (ev) {
             var link = ev.target.closest('a, area');
             if (!link) {
@@ -17,9 +20,13 @@
             }
             ev.preventDefault();
             var address = link.getAttribute('href') || '';
-            var target = address.charAt(0) === '#' && address.length > 1 && page.getElementById(address.substring(1));
-            if (target) {
-                target.scrollIntoView();
+            if (address.charAt(0) === '#') {
+                var target = address.length > 1 && page.getElementById(address.substring(1));
+                if (target) {
+                    target.scrollIntoView();
+                }
+            } else if (address && (link.protocol === 'https:' || link.protocol === 'http:')) {
+                window.open(link.href, '_blank', 'noopener,noreferrer');
             }
         });
     }
@@ -59,7 +66,7 @@
             if (!content) {
                 return;
             }
-            keepLinksInside(page);
+            handleLinks(page);
             print();
             observer.observe(content);
         });
@@ -73,5 +80,5 @@
         };
     }
 
-    window.HtmlPreview = {init: init, keepLinksInside: keepLinksInside};
+    window.HtmlPreview = {init: init, handleLinks: handleLinks};
 })();

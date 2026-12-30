@@ -129,7 +129,7 @@
                 return;
             }
             frame.contentWindow.scrollTo(0, scrollPosition);
-            window.HtmlPreview.keepLinksInside(page);
+            window.HtmlPreview.handleLinks(page);
         });
         container.addEventListener('click', function (ev) {
             var button = ev.target.closest('button');

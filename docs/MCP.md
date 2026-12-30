@@ -101,7 +101,8 @@ No technical protection finds them all. The server marks texts as data, and limi
   (`{{tokenUrl}}`, `{{confirmationUrl}}`, `{{memberLoginUrl}}`, `{{forgottenPasswordUrl}}`) can be changed only in the administration.
   An e-mail from an agent can have at most 200 placeholders.
 - The preview in the article editor creates HTML in the browser, where the check of the server cannot see it. Therefore it is in a sandboxed
-  frame, where no script runs and no form is sent. Do not add `allow-scripts` or `allow-forms` to it.
+  frame, where no script runs and no form is sent. Do not add `allow-scripts`, `allow-forms` or `allow-popups` to it.
+  The script of the editor opens links of the preview in a new tab, only `http` and `https`.
 - The administration has a Content Security Policy: only scripts with the nonce of the request run. It is the second protection of the
   preview. Do not write `onclick` and similar attributes in templates, use a script with a nonce.
 
