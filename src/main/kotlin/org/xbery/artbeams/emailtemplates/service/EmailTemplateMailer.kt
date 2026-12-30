@@ -14,7 +14,8 @@ data class RenderedEmail(
 @Service
 class EmailTemplateMailer(
     private val repository: EmailTemplateRepository,
-    private val mailSender: MailgunMailSender
+    private val mailSender: MailgunMailSender,
+    private val commonVariables: CommonEmailVariables
 ) {
     fun send(templateKey: String, recipient: String, variables: Map<String, String>) {
         send(recipient, render(requireTemplate(templateKey), variables))
@@ -28,10 +29,12 @@ class EmailTemplateMailer(
     fun requireTemplate(templateKey: String): EmailTemplate =
         requireNotNull(repository.findByKey(templateKey)) { "E-mail template '$templateKey' not found" }
 
-    /** Renders the template; [bodyHtmlSource] replaces the stored body source (e.g. with an appended footer). */
-    fun render(template: EmailTemplate, variables: Map<String, String>, bodyHtmlSource: String = template.bodyHtml): RenderedEmail =
-        RenderedEmail(
-            EmailTemplateRenderer.renderSubject(template.subject, variables),
-            EmailTemplateRenderer.renderHtml(bodyHtmlSource, variables)
+    /** Renders the template with given and common variables; [bodyHtmlSource] replaces the stored body source (e.g. with an appended footer). */
+    fun render(template: EmailTemplate, variables: Map<String, String>, bodyHtmlSource: String = template.bodyHtml): RenderedEmail {
+        val allVariables = commonVariables.values() + variables
+        return RenderedEmail(
+            EmailTemplateRenderer.renderSubject(template.subject, allVariables),
+            EmailTemplateRenderer.renderHtml(bodyHtmlSource, allVariables)
         )
+    }
 }

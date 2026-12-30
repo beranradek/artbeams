@@ -15,7 +15,7 @@
     <form action="${actionPath}" method="post">
       <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}"/>
       <input type="hidden" name="token" value="${token}"/>
-      <button type="submit" class="btn btn-primary w-100">${xlat[prefix + "button"]!"Potvrdit"}</button>
+      <button type="submit" class="btn btn-primary w-100">${xlat[prefix + "button"]!"Potvrdit souhlas"}</button>
     </form>
   </#if>
   <#if state == "DONE" || state == "INVALID"><p><a href="/produkt/${product.slug}">${product.title}</a></p></#if>

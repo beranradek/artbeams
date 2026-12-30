@@ -237,4 +237,4 @@ class EmailSeriesDeliveryHandlerTest :
 
 /** Uses the real renderer, so the test checks the final subject and HTML body. */
 private fun callOriginalRender(template: EmailTemplate, variables: Map<String, String>, bodyHtmlSource: String): RenderedEmail =
-    EmailTemplateMailer(mockk(), mockk()).render(template, variables, bodyHtmlSource)
+    EmailTemplateMailer(mockk(), mockk(), mockk { every { values() } returns emptyMap() }).render(template, variables, bodyHtmlSource)

@@ -134,7 +134,7 @@ INSERT INTO localisation (entry_key, entry_value) VALUES ('error.consent-require
 INSERT INTO localisation (entry_key, entry_value) VALUES
 ('release-notification.confirmation.title', 'Potvrzení e-mailu'),
 ('release-notification.confirmation.question', 'Chcete dostat zprávu, až e-book vyjde?'),
-('release-notification.confirmation.button', 'Potvrdit'),
+('release-notification.confirmation.button', 'Potvrdit souhlas'),
 ('release-notification.confirmation.done', 'Děkuji. Ozvu se, jakmile bude e-book připravený.'),
 ('release-notification.confirmation.invalid', 'Odkaz už neplatí. Zadejte prosím svůj e-mail na stránce e-booku znovu.')
 -- Reason: Flyway migrations already created these texts.

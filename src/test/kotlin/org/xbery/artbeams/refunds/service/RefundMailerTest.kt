@@ -8,7 +8,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.captureErrors
-import org.xbery.artbeams.config.repository.AppConfig
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.orders.domain.Order
 import org.xbery.artbeams.orders.domain.OrderState
@@ -24,13 +23,7 @@ class RefundMailerTest :
         class Fixture {
             val userService = mockk<UserService>()
             val mailer = mockk<EmailTemplateMailer>(relaxed = true)
-            val appConfig = mockk<AppConfig>()
-            val refundMailer = RefundMailer(userService, mailer, appConfig)
-
-            init {
-                every { appConfig.findConfig("web.name") } returns "Vysněné zdraví"
-                every { appConfig.findConfig("mailer.sender.name") } returns "Radek"
-            }
+            val refundMailer = RefundMailer(userService, mailer)
         }
 
         "sends the refund template to the customer of the order" {
@@ -44,7 +37,7 @@ class RefundMailerTest :
                 f.mailer.send(
                     "order-refunded",
                     "jana@example.com",
-                    mapOf("orderNumber" to "2026001", "webName" to "Vysněné zdraví", "senderName" to "Radek")
+                    mapOf("orderNumber" to "2026001")
                 )
             }
         }

@@ -461,7 +461,7 @@ CREATE TABLE consents (
     id VARCHAR(40) NOT NULL PRIMARY KEY,
     valid_from timestamp NOT NULL,
     valid_to timestamp NOT NULL,
-    login VARCHAR(64) NOT NULL,
+    login VARCHAR(254) NOT NULL,
     consent_type VARCHAR(20) NOT NULL,
     origin_product_id VARCHAR(40)
 );

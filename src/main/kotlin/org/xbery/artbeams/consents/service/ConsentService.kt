@@ -1,12 +1,13 @@
 package org.xbery.artbeams.consents.service
 
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import org.xbery.artbeams.common.Dates
 import org.xbery.artbeams.consents.domain.Consent
 import org.xbery.artbeams.consents.domain.ConsentType
 import org.xbery.artbeams.consents.repository.ConsentRepository
 import java.time.Instant
-import java.util.*
+import java.util.UUID
 
 /**
  * Service for managing user consents.
@@ -53,6 +54,19 @@ class ConsentService(
         consentType: ConsentType,
         originProductId: String? = null
     ): Consent = giveConsentFrom(login, consentType, Instant.now(), originProductId)
+
+    /**
+     * Creates a consent given on the page of a product. A valid consent from the same page stays as it is, with its original beginning.
+     * Consents from other places also stay valid.
+     */
+    @Transactional
+    fun giveConsentOnce(login: String, consentType: ConsentType, originProductId: String) {
+        // Reason: two parallel requests (a double click) would both find no consent and both create one.
+        consentRepository.lockLogin(login)
+        if (findValidConsents(login, consentType).none { it.originProductId == originProductId }) {
+            giveConsent(login, consentType, originProductId)
+        }
+    }
 
     /**
      * Creates a new consent for a user with a specific valid_from timestamp.

@@ -10,7 +10,8 @@ import org.xbery.artbeams.common.authcode.service.AuthorizationCodeValidator
 import org.xbery.artbeams.common.mailer.service.TemplateMailer
 import org.xbery.artbeams.common.security.RequestLimiter
 import org.xbery.artbeams.common.security.SecureTokens
-import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.consents.domain.ConsentType
+import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.products.domain.Product
@@ -30,7 +31,7 @@ class ReleaseNotificationService(
     private val emailTemplateMailer: EmailTemplateMailer,
     private val templateMailer: TemplateMailer,
     private val mailingApi: MailingApi,
-    private val appConfig: AppConfig,
+    private val consentService: ConsentService,
     private val clock: Clock
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
@@ -68,12 +69,13 @@ class ReleaseNotificationService(
     fun isValid(product: Product, token: String): Boolean = findEmail(product, token) != null
 
     /**
-     * Adds the confirmed address to the mailing group. A repeated confirmation does no harm.
+     * Adds the confirmed address to the mailing group and records the consent with news. A repeated confirmation does no harm.
      * @return false when the link is not valid
      */
     fun confirm(product: Product, token: String, mailingGroupId: String, ipAddress: String): Boolean {
         val email = findEmail(product, token) ?: return false
         mailingApi.subscribeToGroup(email, null, mailingGroupId, ipAddress)
+        consentService.giveConsentOnce(email, ConsentType.NEWS, product.id)
         logger.info("Visitor was added to the release notification of product ${product.slug}")
         return true
     }
@@ -85,10 +87,8 @@ class ReleaseNotificationService(
         EMAIL_TEMPLATE_KEY,
         email,
         mapOf(
-            "tokenUrl" to templateMailer.buildWebLink(confirmationPath(product), mapOf(SecureTokens.TOKEN_PARAM_NAME to token)),
-            "productTitle" to product.title,
-            "webName" to appConfig.findConfig("web.name").orEmpty(),
-            "senderName" to appConfig.findConfig("mailer.sender.name").orEmpty()
+            "confirmationUrl" to templateMailer.buildWebLink(confirmationPath(product), mapOf(SecureTokens.TOKEN_PARAM_NAME to token)),
+            "productTitle" to product.title
         )
     )
 

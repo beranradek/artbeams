@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.EnabledIf
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -20,16 +21,25 @@ import org.xbery.artbeams.common.persistence.MutableClock
 import org.xbery.artbeams.common.persistence.TestDatabase
 import org.xbery.artbeams.common.persistence.migration.DockerCondition
 import org.xbery.artbeams.config.repository.AppConfig
+import org.xbery.artbeams.consents.domain.ConsentType
+import org.xbery.artbeams.consents.repository.ConsentRepository
+import org.xbery.artbeams.consents.repository.mapper.ConsentMapper
+import org.xbery.artbeams.consents.repository.mapper.ConsentUnmapper
+import org.xbery.artbeams.consents.service.ConsentService
+import org.xbery.artbeams.emailtemplates.repository.EmailTemplateRepository
+import org.xbery.artbeams.emailtemplates.service.CommonEmailVariables
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
-import org.xbery.artbeams.emailtemplates.service.EmailTemplateRenderer
 import org.xbery.artbeams.jooq.schema.tables.references.AUTH_CODE
-import org.xbery.artbeams.jooq.schema.tables.references.EMAIL_TEMPLATES
+import org.xbery.artbeams.jooq.schema.tables.references.CONSENTS
 import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.products.domain.Product
 import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 
 /**
  * Service with real codes in a real database.
@@ -53,6 +63,7 @@ class ReleaseNotificationServiceTest :
             val repository = SqlAuthorizationCodeRepository(db.dsl)
             val mailer = mockk<EmailTemplateMailer>(relaxed = true)
             val mailingApi = mockk<MailingApi> { every { subscribeToGroup(any(), any(), any(), any()) } returns mockk() }
+            val consentService = db.transactional(ConsentService(ConsentRepository(db.dsl, ConsentMapper(), ConsentUnmapper())))
             val service = ReleaseNotificationService(
                 AuthorizationCodeGenerator(repository, appConfig),
                 AuthorizationCodeValidator(repository, appConfig),
@@ -64,17 +75,22 @@ class ReleaseNotificationServiceTest :
                     }
                 },
                 mailingApi,
-                appConfig,
+                consentService,
                 clock
             )
 
             fun verifyMailed(count: Int, recipient: String = email) =
                 verify(exactly = count) { mailer.send("release-notification-confirmation", recipient, any<Map<String, String>>()) }
 
+            fun consents(login: String = email) = consentService.findValidConsents(login, ConsentType.NEWS)
+
             fun verifySubscribed(count: Int) = verify(exactly = count) { mailingApi.subscribeToGroup(any(), any(), any(), any()) }
         }
 
-        beforeTest { db.dsl.deleteFrom(AUTH_CODE).execute() }
+        beforeTest {
+            db.dsl.deleteFrom(AUTH_CODE).execute()
+            db.dsl.deleteFrom(CONSENTS).execute()
+        }
 
         "address goes to the mailing group only after the confirmation" {
             val f = Fixture()
@@ -83,10 +99,51 @@ class ReleaseNotificationServiceTest :
             f.verifyMailed(1)
             f.service.isValid(product, f.tokens.single()) shouldBe true
             f.verifySubscribed(0)
+            f.consents().size shouldBe 0
 
             f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            val consent = f.consents().single()
+            consent.originProductId shouldBe product.id
             verify(exactly = 1) { f.mailingApi.subscribeToGroup(email, null, "123", "ip") }
             f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            f.consents().single().id shouldBe consent.id
+        }
+
+        "consents from more pages stay valid, a repeated click changes none of them" {
+            val f = Fixture()
+            val second = product.copy(common = product.common.copy(id = "second"))
+            f.consentService.giveConsent(email, ConsentType.NEWS)
+            f.service.request(product, email, "ip")
+            f.service.request(second, email, "ip")
+
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe true
+            f.service.confirm(second, f.tokens[1], "123", "ip") shouldBe true
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe true
+            f.consents().map { it.originProductId } shouldContainExactlyInAnyOrder listOf(null, product.id, "second")
+        }
+
+        "parallel clicks record one consent" {
+            val f = Fixture()
+            f.service.request(product, email, "ip")
+            val start = CountDownLatch(1)
+            val clicks = List(8) {
+                CompletableFuture.supplyAsync({
+                    start.await()
+                    f.service.confirm(product, f.tokens.single(), "123", "ip")
+                }, Executors.newVirtualThreadPerTaskExecutor())
+            }
+            start.countDown()
+            clicks.map { it.join() }.toSet() shouldBe setOf(true)
+            f.consents().size shouldBe 1
+        }
+
+        "consent is not recorded when the mailing service refuses the address" {
+            val f = Fixture()
+            every { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) } throws IllegalStateException("refused")
+            f.service.request(product, email, "ip")
+
+            shouldThrow<IllegalStateException> { f.service.confirm(product, f.tokens.single(), "123", "ip") }
+            f.consents().size shouldBe 0
         }
 
         "wrong, expired and foreign link confirms nothing" {
@@ -146,12 +203,37 @@ class ReleaseNotificationServiceTest :
             val f = Fixture()
             val variables = slot<Map<String, String>>()
             every { f.mailer.send(any<String>(), any<String>(), capture(variables)) } returns Unit
-            f.service.request(product.copy(title = "Kniha & text"), "a".repeat(242) + "@example.com", "ip") shouldBe true
+            val longEmail = "a".repeat(242) + "@example.com"
+            f.service.request(product.copy(title = "Kniha & text"), longEmail, "ip") shouldBe true
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            f.consents(longEmail).size shouldBe 1
 
             val migration = File("src/main/resources/db/migration/V13__release_notification_confirmation.sql").readText()
             db.dsl.execute(migration)
-            val template = db.dsl.fetchSingle(EMAIL_TEMPLATES)
-            val html = EmailTemplateRenderer.renderHtml(requireNotNull(template.bodyHtml), variables.captured)
+            val repository = EmailTemplateRepository(db.dsl)
+
+            fun render(name: String, address: String): String {
+                val config = mapOf("mailer.sender.name" to name, "mailer.sender.address" to address, "web.baseUrl" to "https://web")
+                val common = CommonEmailVariables(
+                    mockk { every { findConfig(any()) } answers { config[firstArg()] } },
+                    mockk { every { getEntries() } returns mapOf("personal-data.protection.url" to "/privacy") }
+                )
+                val mailer = EmailTemplateMailer(repository, mockk(), common)
+                return mailer.render(mailer.requireTemplate("release-notification-confirmation"), variables.captured).bodyHtml
+            }
+            val html = render("Jan", "Street 1")
+            html shouldContain "(Jan, Street 1) v souladu"
+            html shouldContain "<p>Jan<br>Street 1</p>"
+            html shouldContain "href=\"https://web/privacy\""
+            render("Jan", "").let {
+                it shouldContain "(Jan) v souladu"
+                it shouldContain "<p>Jan</p>"
+            }
+            render("", "").let {
+                it shouldNotContain "("
+                it shouldNotContain "<p></p>"
+                it shouldNotContain "{{"
+            }
             html shouldContain "href=\"https://web/${f.tokens.single()}\""
             html shouldContain "Kniha &amp; text"
             html shouldNotContain "{{"
