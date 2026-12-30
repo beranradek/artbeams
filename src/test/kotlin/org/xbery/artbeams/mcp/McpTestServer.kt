@@ -45,13 +45,17 @@ import org.xbery.artbeams.emailworkflows.service.EmailWorkflowService
 import org.xbery.artbeams.faq.service.FaqService
 import org.xbery.artbeams.jooq.schema.tables.references.AGENT_AUTHORIZATIONS
 import org.xbery.artbeams.jooq.schema.tables.references.AGENT_CLIENTS
+import org.xbery.artbeams.jooq.schema.tables.references.PRODUCTS
 import org.xbery.artbeams.jooq.schema.tables.references.USER_ACTIVITY_LOG
 import org.xbery.artbeams.jooq.schema.tables.references.USER_ROLE
 import org.xbery.artbeams.localisation.repository.LocalisationRepository
 import org.xbery.artbeams.localisation.service.LocalisationService
 import org.xbery.artbeams.media.repository.MediaRepository
 import org.xbery.artbeams.products.repository.ProductRepository
+import org.xbery.artbeams.products.repository.mapper.ProductMapper
+import org.xbery.artbeams.products.repository.mapper.ProductUnmapper
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.products.service.ProductServiceImpl
 import org.xbery.artbeams.testimonials.service.TestimonialService
 import org.xbery.artbeams.users.repository.RoleRepository
 import org.xbery.artbeams.users.repository.UserRepository
@@ -123,12 +127,12 @@ class McpTestServer(
         reset()
     }
 
-    /** Deletes articles, agents and records, and gives users back their roles. */
+    /** Deletes articles, products, agents and records, and gives users back their roles. */
     fun reset() {
         articles.reset()
         // Reason: Spring Security compares the validity of tokens with the real time.
         articles.clock.now = Instant.now().truncatedTo(ChronoUnit.MILLIS)
-        listOf(AGENT_AUTHORIZATIONS, AGENT_CLIENTS, USER_ACTIVITY_LOG, USER_ROLE).forEach { database.dsl.deleteFrom(it).execute() }
+        listOf(AGENT_AUTHORIZATIONS, AGENT_CLIENTS, USER_ACTIVITY_LOG, USER_ROLE, PRODUCTS).forEach { database.dsl.deleteFrom(it).execute() }
         ROLES.forEach {
             database.dsl
                 .insertInto(USER_ROLE)
@@ -345,10 +349,11 @@ class McpTestServer(
         open fun localisationService(): LocalisationService = mockk(relaxed = true)
 
         @Bean
-        open fun productService(): ProductService = mockk(relaxed = true)
+        open fun productService(products: ProductRepository): ProductService =
+            ProductServiceImpl(products, services.articleRepository, services.searchIndexer, services.eventPublisher)
 
         @Bean
-        open fun productRepository(): ProductRepository = mockk(relaxed = true)
+        open fun productRepository() = ProductRepository(dsl, ProductMapper(), ProductUnmapper())
 
         @Bean
         open fun faqService(): FaqService = mockk(relaxed = true)
