@@ -1,7 +1,7 @@
 package org.xbery.artbeams.articles.agent
 
 import org.slf4j.LoggerFactory
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Controller
@@ -28,7 +28,8 @@ import jakarta.servlet.http.HttpSession
  */
 @Controller
 @RequestMapping("/admin/articles/agent")
-@ConditionalOnBean(ArticleEditingAgent::class)
+// Reason: ConditionalOnBean on a scanned class depends on the order of the scan and left the assistant out.
+@ConditionalOnProperty(name = ["openai.enabled"], havingValue = "true")
 class ArticleEditingAgentController(
     private val articleEditingAgent: ArticleEditingAgent,
     private val jobExecutor: AgentJobExecutor,
