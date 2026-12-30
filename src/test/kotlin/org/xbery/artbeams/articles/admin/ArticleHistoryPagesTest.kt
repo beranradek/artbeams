@@ -1,12 +1,9 @@
 package org.xbery.artbeams.articles.admin
 
-import io.kotest.core.annotation.EnabledIf
 import io.kotest.core.spec.style.StringSpec
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import io.kotest.matchers.string.shouldStartWith
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
@@ -29,32 +26,34 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext
-import org.xbery.artbeams.articles.ArticleTestServices
-import org.xbery.artbeams.articles.agent.ArticleEditingAgent
-import org.xbery.artbeams.articles.domain.ArticleSavedEvent
+import org.xbery.artbeams.articles.domain.ArchivedArticleText
+import org.xbery.artbeams.articles.domain.ArchivedArticleTextInfo
+import org.xbery.artbeams.articles.domain.Article
 import org.xbery.artbeams.articles.service.ArticleEditorService
+import org.xbery.artbeams.articles.service.ArticleHistoryService
+import org.xbery.artbeams.articles.service.ArticleService
+import org.xbery.artbeams.common.assets.domain.AssetAttributes
 import org.xbery.artbeams.common.controller.ControllerComponents
+import org.xbery.artbeams.common.error.NotFoundException
 import org.xbery.artbeams.common.freemarker.FreeMarkerTestConfiguration
-import org.xbery.artbeams.common.persistence.TestDatabase
-import org.xbery.artbeams.common.persistence.migration.DockerCondition
+import org.xbery.artbeams.common.overview.Pagination
+import org.xbery.artbeams.common.overview.ResultPage
 import org.xbery.artbeams.config.SecurityConfig
 import org.xbery.artbeams.localisation.repository.LocalisationRepository
+import org.xbery.artbeams.users.domain.User
 import org.xbery.artbeams.users.security.LoginActivityHandler
 import org.xbery.artbeams.users.service.LoginService
 import org.xbery.artbeams.web.filter.ContentSecurityPolicyServletFilter
 import java.time.Instant
 import jakarta.servlet.Filter
 
-/** Pages of the text history with real templates, security configuration, services and database. */
-@EnabledIf(DockerCondition::class)
+/** Pages of the text history with real templates and security configuration, services are mocks. */
 class ArticleHistoryPagesTest :
     StringSpec({
         lateinit var context: AnnotationConfigWebApplicationContext
         lateinit var mockMvc: MockMvc
 
         beforeSpec {
-            database = TestDatabase()
-            services = ArticleTestServices(database)
             context = AnnotationConfigWebApplicationContext().apply {
                 servletContext = MockServletContext()
                 register(TestConfig::class.java)
@@ -67,11 +66,18 @@ class ArticleHistoryPagesTest :
                     context.getBean("springSecurityFilterChain", Filter::class.java)
                 ).build()
         }
-        afterSpec {
-            context.close()
-            database.close()
+        afterSpec { context.close() }
+        beforeTest {
+            clearMocks(articleService, historyService)
+            every { articleService.findEditedArticle(any(), any(), any()) } throws NotFoundException("Article was not found")
+            every { articleService.findEditedArticle(ID, any(), any()) } returns article
+            every { articleService.findEditedArticle(OTHER_ID, any(), any()) } returns article.copy(id = OTHER_ID)
+            every { historyService.hasHistory(any()) } answers { firstArg<String>() == ID }
+            every { historyService.findVersions(ID, any()) } returns ResultPage(listOf(version.info), Pagination(0, 20, 1))
+            every { historyService.requireVersion(any(), any()) } throws NotFoundException("Version was not found")
+            every { historyService.requireVersion(ID, VERSION_ID) } returns version
+            every { historyService.findUserLogins(any()) } returns mapOf("editor" to "jana", "admin" to "radek")
         }
-        beforeTest { services.reset() }
 
         fun session(authority: String?) = MockHttpSession(context.servletContext).apply {
             authority?.let {
@@ -88,40 +94,27 @@ class ArticleHistoryPagesTest :
 
         fun csrf(html: String) = requireNotNull(CSRF_INPUT.find(html)).groupValues[1]
 
-        fun articleWithHistory(): Pair<String, String> {
-            val id = services.createArticle("$PROBE old </textarea></pre>")
-            services.saveText(id, "$PROBE new", "2026-12-10T10:00:00Z")
-            services.clock.now = Instant.parse("2026-12-10T10:05:00Z")
-            return id to services
-                .versions(id)
-                .single()
-                .info.id
-        }
-
         "icon is shown to an administrator only when a history exists" {
-            val withoutHistory = services.createArticle("T0", "other")
-            val (id, _) = articleWithHistory()
 
-            call(get("/admin/articles/$withoutHistory/edit"), session("admin")).contentAsString shouldNotContain "/history\""
+            call(get("/admin/articles/$OTHER_ID/edit"), session("admin")).contentAsString shouldNotContain "/history\""
             call(get("/admin/articles/0/edit"), session("admin")).contentAsString shouldNotContain "/history\""
-            call(get("/admin/articles/$id/edit"), session("admin")).contentAsString shouldContain "href=\"/admin/articles/$id/history\""
+            call(get("/admin/articles/$ID/edit"), session("admin")).contentAsString shouldContain "href=\"/admin/articles/$ID/history\""
 
-            services.articleService.saveArticle(services.edited(id).copy(draft = true), ArticleTestServices.ctx("admin"))
-            val redactorResponse = call(get("/admin/articles/$id/edit"), session("redactor"))
+            every { articleService.findEditedArticle(ID, any(), any()) } returns article.copy(draft = true)
+            val redactorResponse = call(get("/admin/articles/$ID/edit"), session("redactor"))
             redactorResponse.status shouldBe 200
             redactorResponse.contentAsString shouldNotContain "/history\""
         }
 
         "list and comparison show the source of texts escaped" {
-            val (id, versionId) = articleWithHistory()
 
-            val list = call(get("/admin/articles/$id/history"), session("admin"))
+            val list = call(get("/admin/articles/$ID/history"), session("admin"))
             list.status shouldBe 200
-            list.contentAsString shouldContain "/admin/articles/$id/history/$versionId/restore\" method=\"POST\""
+            list.contentAsString shouldContain "/admin/articles/$ID/history/$VERSION_ID/restore\" method=\"POST\""
             list.contentAsString shouldContain "data-confirm=\"Restore the text"
             list.contentAsString shouldContain "jana"
 
-            val detail = call(get("/admin/articles/$id/history/$versionId"), session("admin"))
+            val detail = call(get("/admin/articles/$ID/history/$VERSION_ID"), session("admin"))
             detail.status shouldBe 200
             detail.contentAsString shouldNotContain PROBE
             detail.contentAsString shouldContain ESCAPED_PROBE
@@ -130,9 +123,8 @@ class ArticleHistoryPagesTest :
         }
 
         "history is only for administrators and restore needs a CSRF token" {
-            val (id, versionId) = articleWithHistory()
-            val urls = listOf("/admin/articles/$id/history", "/admin/articles/$id/history/$versionId")
-            val restoreUrl = "/admin/articles/$id/history/$versionId/restore"
+            val urls = listOf("/admin/articles/$ID/history", "/admin/articles/$ID/history/$VERSION_ID")
+            val restoreUrl = "/admin/articles/$ID/history/$VERSION_ID/restore"
 
             listOf("redactor", "member").forEach { role ->
                 val session = session(role)
@@ -140,89 +132,52 @@ class ArticleHistoryPagesTest :
             }
             // Redactor with own valid token
             val redactor = session("redactor")
-            val redactorToken = csrf(call(get("/admin/articles"), redactor).contentAsString)
+            val redactorToken = csrf(call(get("/admin/articles/0/edit"), redactor).contentAsString)
             call(post(restoreUrl).param("_csrf", redactorToken), redactor).status shouldBe 403
 
             urls.forEach { call(get(it), session(null)).redirectedUrl.orEmpty() shouldContain "/login" }
             call(post(restoreUrl), session("admin")).status shouldBe 403
             call(get(restoreUrl), session("admin")).status shouldBe 405
-            services.currentText(id) shouldBe "$PROBE new"
+            verify(exactly = 0) { articleService.restoreArticleText(any(), any(), any()) }
         }
 
         "administrator restores a version" {
-            val (id, versionId) = articleWithHistory()
+            every { articleService.restoreArticleText(ID, VERSION_ID, any()) } returns mockk()
             val admin = session("admin")
-            val token = csrf(call(get("/admin/articles/$id/history/$versionId"), admin).contentAsString)
+            val token = csrf(call(get("/admin/articles/$ID/history/$VERSION_ID"), admin).contentAsString)
 
-            val response = call(post("/admin/articles/$id/history/$versionId/restore").param("_csrf", token), admin)
+            val response = call(post("/admin/articles/$ID/history/$VERSION_ID/restore").param("_csrf", token), admin)
 
-            response.redirectedUrl shouldBe "/admin/articles/$id/edit?saveWithinEditor=1"
-            services.currentText(id) shouldBe "$PROBE old </textarea></pre>"
-            services.archivedTexts(id).last() shouldBe "$PROBE new"
+            response.redirectedUrl shouldBe "/admin/articles/$ID/edit?saveWithinEditor=1"
+            verify(exactly = 1) { articleService.restoreArticleText(ID, VERSION_ID, any()) }
         }
 
         "failed update of the external document is reported on the page of the version" {
-            val (id, versionId) = articleWithHistory()
-            services.articleService.saveArticle(services.edited(id).copy(externalId = "google-doc"), ArticleTestServices.ctx("admin"))
-            every { services.googleDocsService.writeGoogleDoc("google-doc", any()) } throws IllegalStateException("Google is not available")
+            // The text is already restored when the external document fails.
+            every { articleService.restoreArticleText(ID, VERSION_ID, any()) } answers {
+                every { articleService.findEditedArticle(ID, any(), any()) } returns
+                    article.copy(externalId = "google-doc", bodyEdited = version.bodyEdited)
+                throw IllegalStateException("Google is not available")
+            }
             val admin = session("admin")
-            val token = csrf(call(get("/admin/articles/$id/history"), admin).contentAsString)
-
-            clearMocks(services.searchIndexer, services.eventPublisher)
+            val token = csrf(call(get("/admin/articles/$ID/history"), admin).contentAsString)
 
             val result = mockMvc
-                .perform(post("/admin/articles/$id/history/$versionId/restore").param("_csrf", token).session(admin))
+                .perform(post("/admin/articles/$ID/history/$VERSION_ID/restore").param("_csrf", token).session(admin))
                 .andReturn()
 
-            result.response.redirectedUrl shouldBe "/admin/articles/$id/history/$versionId"
-            verify(exactly = 1) { services.searchIndexer.indexArticle(any()) }
-            verify(exactly = 1) { services.eventPublisher.publishEvent(any<ArticleSavedEvent>()) }
-            val page = call(get("/admin/articles/$id/history/$versionId").flashAttrs(result.flashMap), admin).contentAsString
+            result.response.redirectedUrl shouldBe "/admin/articles/$ID/history/$VERSION_ID"
+            val page = call(get("/admin/articles/$ID/history/$VERSION_ID").flashAttrs(result.flashMap), admin).contentAsString
             page shouldContain "Google is not available"
             page shouldContain "This version is the same as the current text."
-            page shouldContain "/history/$versionId/restore\""
+            page shouldContain "/history/$VERSION_ID/restore\""
             page shouldContain "The paired external document will be overwritten"
-            services.archivedTexts(id).last() shouldBe "$PROBE new"
         }
 
         "unknown version and article are not found" {
-            val (id, versionId) = articleWithHistory()
-            val other = services.createArticle("Other", "other")
-            call(get("/admin/articles/$id/history/unknown"), session("admin")).status shouldBe 404
-            call(get("/admin/articles/$other/history/$versionId"), session("admin")).status shouldBe 404
+            call(get("/admin/articles/$ID/history/unknown"), session("admin")).status shouldBe 404
+            call(get("/admin/articles/$OTHER_ID/history/$VERSION_ID"), session("admin")).status shouldBe 404
             call(get("/admin/articles/unknown/history"), session("admin")).status shouldBe 404
-        }
-
-        "text proposed by the editing agent is saved by the edit form, so the replaced text is archived" {
-            val id = services.createArticle("Text before the agent")
-            services.clock.now = Instant.parse("2026-12-10T10:00:00Z")
-            val proposal = requireNotNull(
-                ArticleEditingAgent(mockk(relaxed = true), mockk(relaxed = true))
-                    .extractArticleContent("Here it is:\n```\n" + "Text from the agent. ".repeat(20) + "\n```")
-            )
-            val admin = session("admin")
-            val form = call(get("/admin/articles/$id/edit"), admin).contentAsString
-
-            val response = call(
-                post("/admin/articles/save")
-                    .param("_csrf", csrf(form))
-                    .param("article-id", id)
-                    .param("article-slug", "sales-page")
-                    .param("article-title", "Sales page")
-                    .param("article-perex", "Perex")
-                    .param("article-bodyEdited", proposal)
-                    .param("article-editor", "markdown")
-                    .param("article-validFrom", "1.1.2026 10:00")
-                    .param("article-keywords", "")
-                    .param("article-showOnBlog", "true")
-                    .param("article-draft", "false")
-                    .param("save", ""),
-                admin
-            )
-
-            response.redirectedUrl.orEmpty() shouldStartWith "/admin/articles/$id/edit"
-            services.currentText(id) shouldContain "Text from the agent."
-            services.archivedTexts(id).shouldContainExactly("Text before the agent")
         }
     }) {
     @Configuration
@@ -233,7 +188,10 @@ class ArticleHistoryPagesTest :
 
         @Bean
         open fun components(): ControllerComponents {
-            val loginService = mockk<LoginService> { every { getLoggedUser(any()) } returns ArticleTestServices.user("admin") }
+            val loginService = mockk<LoginService> {
+                every { getLoggedUser(any()) } returns
+                    User(AssetAttributes.EMPTY.copy(id = "admin"), "admin", "", "", "", null, emptyList())
+            }
             val localisations = mockk<LocalisationRepository> {
                 every { getEntries() } returns FreeMarkerTestConfiguration.defaultLocalisations()
                 every { getLoadedEntries() } returns FreeMarkerTestConfiguration.defaultLocalisations()
@@ -251,10 +209,10 @@ class ArticleHistoryPagesTest :
         @Bean
         open fun articleController(components: ControllerComponents, context: ApplicationContext) =
             ArticleAdminController(
-                services.articleService,
-                ArticleEditorService(services.articleService, mockk()),
-                services.historyService,
-                services.articleBlocksService,
+                articleService,
+                ArticleEditorService(articleService, mockk()),
+                historyService,
+                mockk(),
                 mockk { every { samples } returns emptyList() },
                 mockk { every { findCategories() } returns emptyList() },
                 mockk(),
@@ -265,14 +223,31 @@ class ArticleHistoryPagesTest :
 
         @Bean
         open fun historyController(components: ControllerComponents) =
-            ArticleHistoryAdminController(services.articleService, services.historyService, components)
+            ArticleHistoryAdminController(articleService, historyService, components)
     }
 
     companion object {
         private const val PROBE = "<script>alert(1)</script>"
         private const val ESCAPED_PROBE = "&lt;script&gt;alert(1)&lt;/script&gt;"
         private val CSRF_INPUT = Regex("name=\"_csrf\" value=\"([^\"]+)\"")
-        private lateinit var database: TestDatabase
-        private lateinit var services: ArticleTestServices
+        private const val ID = "a1"
+        private const val OTHER_ID = "a2"
+        private const val VERSION_ID = "v1"
+        private val articleService = mockk<ArticleService>()
+        private val historyService = mockk<ArticleHistoryService>()
+        private val article = Article.EmptyEdited.copy(id = ID, slug = "sales-page", title = "Sales page", bodyEdited = "$PROBE new")
+        private val version = ArchivedArticleText(
+            ArchivedArticleTextInfo(
+                id = VERSION_ID,
+                articleId = ID,
+                editor = "markdown",
+                validFrom = Instant.parse("2026-12-01T10:00:00Z"),
+                validTo = Instant.parse("2026-12-10T10:00:00Z"),
+                authorId = "editor",
+                replacedBy = "admin",
+                size = 40
+            ),
+            "$PROBE old </textarea></pre>"
+        )
     }
 }

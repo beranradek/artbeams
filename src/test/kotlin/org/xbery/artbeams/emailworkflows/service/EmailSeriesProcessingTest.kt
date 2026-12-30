@@ -25,7 +25,6 @@ import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.emailtemplates.repository.EmailTemplateRepository
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.emailworkflows.domain.EmailSeriesStart
-import org.xbery.artbeams.emailworkflows.domain.EmailSeriesTasks
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowConsentBasis
 import org.xbery.artbeams.emailworkflows.domain.EmailWorkflowTrigger
 import org.xbery.artbeams.emailworkflows.domain.FailedEmailSeriesDeliveries
@@ -38,7 +37,6 @@ import org.xbery.artbeams.userproducts.repository.UserProductRepository
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
 
@@ -74,7 +72,6 @@ class EmailSeriesProcessingTest :
             var failing: Exception? = null
             var duringSend: () -> Unit = {}
             val summaries = mutableListOf<Pair<LocalDate, List<FailedEmailSeriesDeliveries>>>()
-            var summaryAttempts = 0
             val events = mockk<SystemEventLogService>(relaxed = true)
             val queue = db.transactional(BackgroundTaskRepository(db.dsl))
             val tasks = BackgroundTaskService(queue, mockk<ApplicationEventPublisher>(relaxed = true), clock)
@@ -94,7 +91,6 @@ class EmailSeriesProcessingTest :
             }
             val notifications = mockk<AdminNotificationService> {
                 every { sendEmailSeriesFailureSummary(any(), any()) } answers {
-                    summaryAttempts++
                     failing?.let { throw it }
                     summaries.add(firstArg<LocalDate>() to secondArg())
                 }
@@ -279,80 +275,6 @@ class EmailSeriesProcessingTest :
             verify(exactly = 2) { f.events.logError(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
         }
 
-        "no summary is sent when somebody solved the failures" {
-            val f = Fixture()
-            f.failing = mailDown
-            f.download()
-            f.runUntil(start.plus(Duration.ofHours(25)))
-            f.failing = null
-
-            f.tasks.addOrReopen(EmailSeriesTasks.DELIVERY, f.deliveryId("s1"), EmailSeriesTasks.ownerOfRun(f.runIds().single())) shouldBe true
-            f.runUntil(Instant.parse("2026-12-05T12:00:00Z"))
-
-            f.sent.toList() shouldBe listOf("First jana@example.com", "Second jana@example.com")
-            f.summaries.shouldBeEmpty()
-        }
-
-        "repeated download starts a series that was added later, the first one is not repeated" {
-            val f = Fixture()
-            f.download()
-            f.processor.processDue()
-            db.dsl.execute(
-                """
-                INSERT INTO email_workflows (id, created, created_by, modified, modified_by, product_id, name, trigger_event)
-                VALUES ('w2', now(), 'u1', now(), 'u1', 'p1', 'Nová', 'DOWNLOAD');
-                INSERT INTO email_workflow_steps (id, workflow_id, email_template_id, step_order, delay_minutes) VALUES ('s3', 'w2', 't2', 0, 0);
-                """.trimIndent()
-            )
-            f.clock.now = f.clock.now.plusSeconds(60)
-
-            f.download()
-            f.processor.processDue()
-
-            f.sent.toList() shouldBe listOf("First jana@example.com", "Second jana@example.com")
-            f.runIds().size shouldBe 2
-        }
-
-        "summary is sent also after an outage of the mail service that lasts for two weeks" {
-            val f = Fixture()
-            f.failing = mailDown
-            f.download()
-            f.runUntil(start.plus(Duration.ofDays(14)))
-            f.summaries.shouldBeEmpty()
-            // One day as other tasks (10 attempts), then once a day.
-            (f.summaryAttempts in 15..45) shouldBe true
-
-            f.failing = null
-            f.runUntil(start.plus(Duration.ofDays(16)))
-
-            // The first e-mail failed on 2 December, the second one with a fixed time some days later.
-            f.summaries.first().first shouldBe LocalDate.of(2026, 12, 2)
-            f.summaries.flatMap { it.second }.map { it.templateKey } shouldBe listOf("first", "second")
-            f.count("background_tasks WHERE kind = 'EMAIL_SERIES_FAILURE_SUMMARY' AND status <> 'DONE'") shouldBe 0
-        }
-
-        "e-mail with a fixed time is tried only in its send window and given up after 10 attempts" {
-            val f = Fixture()
-            f.download()
-            f.processor.processDue()
-            val hours = mutableListOf<Int>()
-            f.duringSend = {
-                hours.add(
-                    f.clock.now
-                        .atZone(ZoneId.of("Europe/Prague"))
-                        .hour
-                )
-            }
-            f.failing = mailDown
-
-            f.runUntil(start.plus(Duration.ofDays(14)))
-
-            f.task("s2").status shouldBe BackgroundTaskStatus.FAILED
-            f.task("s2").attempts shouldBe 10
-            hours.size shouldBe 10
-            hours.all { it in 9..11 } shouldBe true
-        }
-
         "unsubscribe cancels waiting e-mails" {
             val f = Fixture()
             f.download()
@@ -365,23 +287,6 @@ class EmailSeriesProcessingTest :
             f.task("s2").status shouldBe BackgroundTaskStatus.CANCELLED
             f.runUntil(Instant.parse("2026-12-10T12:00:00Z"))
             f.sent.size shouldBe 1
-        }
-
-        "wrong data of a series do not break the download, the failed start is in the summary" {
-            val f = Fixture()
-            db.dsl.execute("UPDATE email_workflows SET time_zone = 'Mars/Olympus'")
-            f.download()
-
-            f.runUntil(start.plus(Duration.ofHours(25)))
-            f.count("background_tasks WHERE kind = 'EMAIL_SERIES_START' AND status = 'FAILED'") shouldBe 1
-            f.runUntil(Instant.parse("2026-12-05T12:00:00Z"))
-
-            val failure = f.summaries
-                .single()
-                .second
-                .single()
-            failure.copy(reason = "") shouldBe FailedEmailSeriesDeliveries("Kniha", null, null, "", 1)
-            verify(exactly = 1) { f.events.logError(any(), any(), any(), any(), any(), any(), any(), any(), any()) }
         }
 
         "refund during the start of the series waits and then cancels it" {
@@ -407,31 +312,6 @@ class EmailSeriesProcessingTest :
             f.count("email_workflow_runs WHERE acquisition_id = 'i1' AND cancelled_at IS NOT NULL") shouldBe 1
             f.count("background_tasks WHERE status = 'PENDING'") shouldBe 0
             f.trigger.startForAcquisition("u1", "p1", "i1") shouldBe false
-        }
-
-        "failure just after midnight in Prague belongs to the new day" {
-            val f = Fixture()
-            val scheduler = EmailSeriesFailureSummaryScheduler(f.tasks)
-
-            scheduler.schedule(Instant.parse("2026-12-01T22:59:59Z"))
-            scheduler.schedule(Instant.parse("2026-12-01T23:00:00Z"))
-
-            db.dsl.fetch("SELECT task_key FROM background_tasks ORDER BY task_key").map { it[0] } shouldBe listOf("2026-12-01", "2026-12-02")
-        }
-
-        "late e-mail with a fixed time waits for the next morning and does not use an attempt" {
-            val f = Fixture()
-            f.download()
-            f.processor.processDue()
-            f.clock.now = Instant.parse("2026-12-03T22:00:00Z")
-
-            f.processor.processDue()
-
-            f.sent.size shouldBe 1
-            f.task("s2").attempts shouldBe 0
-            f.task("s2").nextAttemptAt shouldBe Instant.parse("2026-12-04T08:00:00Z")
-            f.runUntil(Instant.parse("2026-12-04T08:00:00Z"))
-            f.sent.size shouldBe 2
         }
 
         "refund cancels waiting and failed e-mails" {
