@@ -7,6 +7,7 @@ import io.kotest.matchers.shouldNotBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import net.formio.servlet.ServletRequestParams
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.mock.web.MockHttpServletRequest
@@ -21,6 +22,8 @@ import org.xbery.artbeams.consents.repository.mapper.ConsentMapper
 import org.xbery.artbeams.consents.repository.mapper.ConsentUnmapper
 import org.xbery.artbeams.consents.service.ConsentService
 import org.xbery.artbeams.mailing.api.MailingApi
+import org.xbery.artbeams.news.controller.NewsSubscriptionController
+import org.xbery.artbeams.news.service.NewsSubscriptionService
 import org.xbery.artbeams.orders.domain.PaymentMethod
 import org.xbery.artbeams.orders.repository.OrderItemRepository
 import org.xbery.artbeams.orders.repository.OrderRepository
@@ -32,6 +35,7 @@ import org.xbery.artbeams.orders.service.OrderServiceImpl
 import org.xbery.artbeams.prices.domain.Price
 import org.xbery.artbeams.products.domain.Product
 import org.xbery.artbeams.products.service.ProductService
+import org.xbery.artbeams.users.admin.UserForm
 import org.xbery.artbeams.users.repository.RoleRepository
 import org.xbery.artbeams.users.repository.UserRepository
 import org.xbery.artbeams.users.repository.mapper.RoleMapper
@@ -159,15 +163,42 @@ class LongEmailAddressTest :
             ChainedEmailValidator.isValidEmail(emailOf("over", 254)) shouldBe true
         }
 
+        "login in the administration has the same limit, but does not have to be an address" {
+            fun isValid(login: String) = UserForm.definition
+                .bind(
+                    ServletRequestParams(
+                        MockHttpServletRequest().apply {
+                            listOf("id", "password", "password2", "firstName", "lastName", "roleIds").forEach { addParameter("user-$it", "") }
+                            addParameter("user-login", login)
+                        }
+                    )
+                ).isValid
+
+            isValid("admin") shouldBe true
+            isValid(emailOf("user", 254)) shouldBe true
+            isValid(emailOf("user", 255)) shouldBe false
+        }
+
+        "link of the newsletter with a wrong address changes nothing" {
+            val newsletter = mockk<NewsSubscriptionService> { every { confirmSubscription(any(), any()) } returns true }
+            val controller = NewsSubscriptionController(mockk(relaxed = true), newsletter, mockk(), mockk())
+
+            fun open(email: String) = controller.confirmSubscription(MockHttpServletRequest().apply { addParameter("email", email) })
+
+            listOf(emailOf("news", 255), "nonsense").forEach { (open(it) as ModelAndView).status shouldBe HttpStatus.BAD_REQUEST }
+            verify(exactly = 0) { newsletter.confirmSubscription(any(), any()) }
+            open(emailOf("news", 254)) shouldBe "redirect:/news/confirmed"
+        }
+
         "all columns for addresses and logins have the same length" {
             val lengths = db.dsl
                 .fetch(
                     "SELECT table_name || '.' || column_name, character_maximum_length FROM information_schema.columns " +
-                        "WHERE table_schema = 'public' AND column_name IN ('email', 'login')"
+                        "WHERE table_schema = 'public' AND (column_name IN ('email', 'login') OR (table_name = 'auth_code' AND column_name = 'user_id'))"
                 ).associate { it.get(0, String::class.java) to it.get(1, Int::class.java) }
 
             lengths shouldBe
-                listOf("users.login", "users.email", "comments.email", "news_subscription.email", "consents.login")
+                listOf("users.login", "users.email", "comments.email", "news_subscription.email", "consents.login", "auth_code.user_id")
                     .associateWith { ChainedEmailValidator.MAX_LENGTH }
         }
     }) {

@@ -17,7 +17,7 @@ open class UserForm {
             Forms
                 .basic(EditedUser::class.java, "user")
                 .field<String>("id", Field.HIDDEN)
-                .field<String>("login", Field.EMAIL)
+                .field(Forms.field<String>("login", Field.EMAIL).validator(LoginLengthValidator()).build())
                 .field<String>("password", Field.PASSWORD)
                 .field<String>("password2", Field.PASSWORD)
                 .field<String>("firstName", Field.TEXT)

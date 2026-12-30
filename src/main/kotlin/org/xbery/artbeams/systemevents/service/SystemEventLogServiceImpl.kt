@@ -112,7 +112,7 @@ class SystemEventLogServiceImpl(
                     details = sanitizedDetails,
                     stackTrace = stack,
                     entityType = entityType,
-                    entityId = entityId?.let { if (it.contains("@")) PersonalDataMasker.maskEmail(it) else it },
+                    entityId = entityId?.let { if (it.contains("@")) PersonalDataMasker.maskEmail(it).take(ENTITY_ID_MAX_CHARS) else it },
                     userId = userId ?: ctx?.loggedUser?.id,
                     ipAddress = request?.remoteAddr?.let { maskIp(it) },
                     userAgent = request?.storedUserAgent(),
@@ -144,5 +144,8 @@ class SystemEventLogServiceImpl(
         const val MESSAGE_MAX_CHARS: Int = 2000
         const val DETAILS_MAX_CHARS: Int = 10_000
         const val STACK_TRACE_MAX_CHARS: Int = 20_000
+
+        /** Length of the column system_event_log.entity_id, a masked address can be longer. */
+        const val ENTITY_ID_MAX_CHARS: Int = 40
     }
 }
