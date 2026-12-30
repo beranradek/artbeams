@@ -5,6 +5,7 @@ import io.kotest.core.annotation.EnabledIf
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -31,6 +32,7 @@ import org.xbery.artbeams.emailtemplates.service.CommonEmailVariables
 import org.xbery.artbeams.emailtemplates.service.EmailTemplateMailer
 import org.xbery.artbeams.jooq.schema.tables.references.AUTH_CODE
 import org.xbery.artbeams.jooq.schema.tables.references.CONSENTS
+import org.xbery.artbeams.mailing.api.ConfirmedSubscriptionResult
 import org.xbery.artbeams.mailing.api.MailingApi
 import org.xbery.artbeams.products.domain.Product
 import java.io.File
@@ -62,7 +64,9 @@ class ReleaseNotificationServiceTest :
             }
             val repository = SqlAuthorizationCodeRepository(db.dsl)
             val mailer = mockk<EmailTemplateMailer>(relaxed = true)
-            val mailingApi = mockk<MailingApi> { every { subscribeToGroup(any(), any(), any(), any()) } returns mockk() }
+            val mailingApi = mockk<MailingApi> {
+                every { subscribeWithConfirmedConsent(any(), any(), any()) } returns ConfirmedSubscriptionResult.SUBSCRIBED
+            }
             val consentService = db.transactional(ConsentService(ConsentRepository(db.dsl, ConsentMapper(), ConsentUnmapper())))
             val service = ReleaseNotificationService(
                 AuthorizationCodeGenerator(repository, appConfig),
@@ -84,7 +88,7 @@ class ReleaseNotificationServiceTest :
 
             fun consents(login: String = email) = consentService.findValidConsents(login, ConsentType.NEWS)
 
-            fun verifySubscribed(count: Int) = verify(exactly = count) { mailingApi.subscribeToGroup(any(), any(), any(), any()) }
+            fun verifySubscribed(count: Int) = verify(exactly = count) { mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) }
         }
 
         beforeTest {
@@ -101,11 +105,11 @@ class ReleaseNotificationServiceTest :
             f.verifySubscribed(0)
             f.consents().size shouldBe 0
 
-            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
             val consent = f.consents().single()
             consent.originProductId shouldBe product.id
-            verify(exactly = 1) { f.mailingApi.subscribeToGroup(email, null, "123", "ip") }
-            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            verify(exactly = 1) { f.mailingApi.subscribeWithConfirmedConsent(email, "123", "ip") }
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
             f.consents().single().id shouldBe consent.id
         }
 
@@ -116,9 +120,9 @@ class ReleaseNotificationServiceTest :
             f.service.request(product, email, "ip")
             f.service.request(second, email, "ip")
 
-            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe true
-            f.service.confirm(second, f.tokens[1], "123", "ip") shouldBe true
-            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe true
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.service.confirm(second, f.tokens[1], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.DONE
             f.consents().map { it.originProductId } shouldContainExactlyInAnyOrder listOf(null, product.id, "second")
         }
 
@@ -133,13 +137,64 @@ class ReleaseNotificationServiceTest :
                 }, Executors.newVirtualThreadPerTaskExecutor())
             }
             start.countDown()
-            clicks.map { it.join() }.toSet() shouldBe setOf(true)
+            clicks.map { it.join() }.toSet() shouldBe setOf(ReleaseNotificationResult.DONE)
             f.consents().size shouldBe 1
+        }
+
+        "new consent replaces the earlier ones when the person unsubscribed before" {
+            val f = Fixture()
+            f.consentService.giveConsent(email, ConsentType.NEWS)
+            f.consentService.giveConsent(email, ConsentType.NEWS, product.id)
+            val earlier = f.consents().map { it.id }
+            every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } returns ConfirmedSubscriptionResult.RESUBSCRIBED
+            f.service.request(product, email, "ip")
+
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consents().single().let {
+                it.originProductId shouldBe product.id
+                earlier shouldNotContain it.id
+            }
+        }
+
+        "used link does not subscribe a person who unsubscribed after it, a new request does" {
+            val f = Fixture()
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consentService.revokeConsent(email, ConsentType.NEWS)
+
+            f.service.confirm(product, f.tokens[0], "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.verifySubscribed(1)
+            f.consents().size shouldBe 0
+
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens[1], "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consents().size shouldBe 1
+        }
+
+        "used link does not work after unsubscribing also when there was an earlier consent" {
+            val f = Fixture()
+            f.consentService.giveConsent(email, ConsentType.NEWS, product.id)
+            f.service.request(product, email, "ip")
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
+            f.consents().size shouldBe 2
+            f.consentService.revokeConsent(email, ConsentType.NEWS)
+
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.verifySubscribed(1)
+        }
+
+        "address that cannot get e-mails gets no consent" {
+            val f = Fixture()
+            every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } returns ConfirmedSubscriptionResult.REFUSED
+            f.service.request(product, email, "ip")
+
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.REFUSED
+            f.consents().size shouldBe 0
         }
 
         "consent is not recorded when the mailing service refuses the address" {
             val f = Fixture()
-            every { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) } throws IllegalStateException("refused")
+            every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } throws IllegalStateException("refused")
             f.service.request(product, email, "ip")
 
             shouldThrow<IllegalStateException> { f.service.confirm(product, f.tokens.single(), "123", "ip") }
@@ -151,15 +206,15 @@ class ReleaseNotificationServiceTest :
             f.service.request(product, email, "ip")
             val token = f.tokens.single()
 
-            f.service.confirm(product, "", "123", "ip") shouldBe false
-            f.service.confirm(product, "nonsense", "123", "ip") shouldBe false
-            f.service.confirm(product.copy(common = product.common.copy(id = "other")), token, "123", "ip") shouldBe false
+            f.service.confirm(product, "", "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.service.confirm(product, "nonsense", "123", "ip") shouldBe ReleaseNotificationResult.INVALID
+            f.service.confirm(product.copy(common = product.common.copy(id = "other")), token, "123", "ip") shouldBe ReleaseNotificationResult.INVALID
             db.dsl
                 .update(AUTH_CODE)
                 .set(AUTH_CODE.VALID_TO, Instant.now().minusSeconds(5))
                 .execute()
             f.service.isValid(product, token) shouldBe false
-            f.service.confirm(product, token, "123", "ip") shouldBe false
+            f.service.confirm(product, token, "123", "ip") shouldBe ReleaseNotificationResult.INVALID
             f.verifySubscribed(0)
         }
 
@@ -195,7 +250,7 @@ class ReleaseNotificationServiceTest :
             f.service.request(product, email, "ip") shouldBe true
             f.verifyMailed(4)
 
-            every { f.mailingApi.subscribeToGroup(any(), any(), any(), any()) } throws IllegalStateException("down")
+            every { f.mailingApi.subscribeWithConfirmedConsent(any(), any(), any()) } throws IllegalStateException("down")
             shouldThrow<IllegalStateException> { f.service.confirm(product, f.tokens.last(), "123", "ip") }
         }
 
@@ -205,7 +260,7 @@ class ReleaseNotificationServiceTest :
             every { f.mailer.send(any<String>(), any<String>(), capture(variables)) } returns Unit
             val longEmail = "a".repeat(242) + "@example.com"
             f.service.request(product.copy(title = "Kniha & text"), longEmail, "ip") shouldBe true
-            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe true
+            f.service.confirm(product, f.tokens.single(), "123", "ip") shouldBe ReleaseNotificationResult.DONE
             f.consents(longEmail).size shouldBe 1
 
             val migration = File("src/main/resources/db/migration/V13__release_notification_confirmation.sql").readText()
@@ -241,7 +296,8 @@ class ReleaseNotificationServiceTest :
             val newInstallation = File("src/main/resources/sql/insert_config.sql").readText() +
                 File("src/main/resources/sql/insert_localisation.sql").readText()
             val consent = File("src/main/resources/db/migration/V14__release_notification_consent.sql").readText()
-            (migration + consent).lines().filter { it.startsWith("('") }.also { it.size shouldBe 7 }.forEach {
+            val refused = File("src/main/resources/db/migration/V15__release_notification_refused.sql").readText()
+            (migration + consent + refused).lines().filter { it.startsWith("('") }.also { it.size shouldBe 8 }.forEach {
                 newInstallation shouldContain it.removeSuffix(",")
             }
         }

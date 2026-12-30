@@ -38,6 +38,8 @@ An article with the slug of a product is the page of this product. It can also u
   address by a link in our e-mail (template `release-notification-confirmation`), only then it goes to the MailerLite group of the product
   ("Waitlist mailing group id"). Without the group, only the text is shown. Texts of the confirmation page: localisations
   `release-notification.confirmation.*`. The confirmation is also recorded in `consents` (news, origin is the product).
+- A person who unsubscribed before is subscribed again by the confirmation (`resubscribe` in the MailerLite API). An address with the status
+  bounced or junk is never activated, the visitor sees `release-notification.confirmation.refused` and no consent is recorded.
 - The e-mail takes the sender from the configuration: `mailer.sender.name`, `mailer.sender.address` (empty after the installation),
   `web.name`, `web.baseUrl`. All e-mail templates can use them, see the help on the page of e-mail templates.
 - The link is valid 2 days (`auth_code`), the next night job deletes the address. Limits: 3 e-mails a day to one address for one product,

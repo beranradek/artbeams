@@ -9,6 +9,8 @@
     <p>${xlat[prefix + "done"]!"Děkuji."}</p>
   <#elseif state == "INVALID">
     <p>${xlat[prefix + "invalid"]!"Odkaz už neplatí."}</p>
+  <#elseif state == "REFUSED">
+    <p>${xlat[prefix + "refused"]!"Na tento e-mail vám bohužel nemohu psát. Zadejte prosím jiný."}</p>
   <#else>
     <#if state == "FAILED"><p class="text-danger" role="alert">${(xlat["form-processing.error"]!"Akce se nezdařila. Zkuste to prosím znovu.")?no_esc}</p></#if>
     <p>${xlat[prefix + "question"]!product.title}</p>
@@ -18,6 +20,6 @@
       <button type="submit" class="btn btn-primary w-100">${xlat[prefix + "button"]!"Potvrdit souhlas"}</button>
     </form>
   </#if>
-  <#if state == "DONE" || state == "INVALID"><p><a href="/produkt/${product.slug}">${product.title}</a></p></#if>
+  <#if ["DONE", "INVALID", "REFUSED"]?seq_contains(state)><p><a href="/produkt/${product.slug}">${product.title}</a></p></#if>
 </div>
 </@layout.page>
