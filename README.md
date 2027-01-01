@@ -61,7 +61,7 @@ To enable automatic synchronization of subscriber unsubscribe events with your A
 
 ## Contact form domain blacklist
 
-Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default value is `ultraleadgeneration.com`.
+Set `contact.blacklistedEmailDomains` in the `config` table to a comma-separated list of e-mail domains whose contact-form submissions must be ignored. The default domains are `ultraleadgeneration.com` and `boostleadgen.com`.
 
 ## Availability and returns of paid products
 

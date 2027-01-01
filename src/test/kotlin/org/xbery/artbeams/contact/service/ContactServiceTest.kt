@@ -61,6 +61,19 @@ class ContactServiceTest :
             }
         }
 
+        "does not send contact requests from boostleadgen.com alongside the existing blocked domain" {
+            val (service, mailSender) = serviceWith("ultraleadgeneration.com,boostleadgen.com")
+
+            service.sendContactRequest(
+                contactRequest("person@BoostLeadGen.com"),
+                "127.0.0.1",
+                "test-agent",
+                mockk<OperationCtx>()
+            )
+
+            verify(exactly = 0) { mailSender.sendMailWithText(any(), any(), any(), any()) }
+        }
+
         "sends contact requests when the blacklist configuration is absent" {
             val (service, mailSender) = serviceWith(null)
 
